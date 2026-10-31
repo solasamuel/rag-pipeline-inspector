@@ -81,6 +81,17 @@ type Responder =
   | Response
   | ((req: RecordedClaudeRequest, signal?: AbortSignal | null) => Response | Promise<Response>);
 
+/**
+ * Builds a fresh copy of a fixture response. Clones would share a teed body: when the SDK cancels
+ * a retried response's body, a teed branch only settles once every branch is cancelled, which hangs.
+ */
+const bodies = new WeakMap<Response, Promise<string>>();
+async function fresh(response: Response): Promise<Response> {
+  if (!bodies.has(response)) bodies.set(response, response.text());
+  const body = await bodies.get(response)!;
+  return new Response(body, { status: response.status, headers: response.headers });
+}
+
 /** A fetch that answers successive calls from `responders` (the last one repeats). */
 export function claudeFixtureFetch(...responders: Responder[]) {
   const requests: RecordedClaudeRequest[] = [];
@@ -92,7 +103,7 @@ export function claudeFixtureFetch(...responders: Responder[]) {
     };
     requests.push(req);
     const responder = responders[Math.min(requests.length, responders.length) - 1]!;
-    return typeof responder === "function" ? responder(req, init?.signal) : responder.clone();
+    return typeof responder === "function" ? responder(req, init?.signal) : fresh(responder);
   }) as typeof globalThis.fetch;
   return { fetch, requests };
 }
