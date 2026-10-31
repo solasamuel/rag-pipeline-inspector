@@ -54,7 +54,12 @@ describe("TC-FND-010 invalid configuration fails fast with a readable message", 
   });
 
   it("does not warn about the API key in test mode", () => {
-    const { warnings } = loadConfig({ argv: [], env: { RPI_TEST_MODE: "1" }, cwd: "/w", readFile: files({}) });
+    const { warnings } = loadConfig({
+      argv: [],
+      env: { RPI_TEST_MODE: "1" },
+      cwd: "/w",
+      readFile: files({}),
+    });
     expect(warnings).toEqual([]);
   });
 });
