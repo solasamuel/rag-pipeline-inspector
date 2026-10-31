@@ -2333,7 +2333,7 @@
       ],
       "expected": [
         "Chunks in system prompt",
-        "Query substituted and not duplicated in user message",
+        "Query substituted in the system prompt; the user message still carries the query (the Messages API requires a user turn, and inventing one would hide content)",
         "Chunks block prepended to user message",
         "{{foo}} left literally and warning emitted"
       ]
