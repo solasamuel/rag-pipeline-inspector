@@ -1,0 +1,1129 @@
+{
+  "meta": {
+    "product": "RAG Pipeline Inspector",
+    "tagline": "Visual debugger that makes retrieval-augmented generation pipelines fully transparent",
+    "documentVersion": "1.0",
+    "date": "2026-10-31",
+    "owner": "Sola Samuel / Spearhead Finance Ltd",
+    "sourceSpec": "RAG Pipeline Inspector — Spec v1.0 (May 2026)",
+    "architecture": "docs/ARCHITECTURE.md",
+    "testPlan": "docs/test-plan.json"
+  },
+  "conventions": {
+    "hierarchy": "epic (EP-NN) → feature (FT-NN.NN) → task (TK-NN.NN.NN)",
+    "priority": "MoSCoW: must | should | could | wont",
+    "milestones": {
+      "M1": "Evening 1 — server scaffold, three-panel UI, in-memory adapter, prompt builder, basic generation",
+      "M2": "Evening 2 — Chroma + Supabase adapters, normalisation, threshold slider, histogram, rejected chunks, token estimates",
+      "M3": "Evening 3 — embeddings + cache, file directory adapter, two-pass attribution, attribution rendering, template editor",
+      "M4": "Evening 4 (optional) — comparison mode, session history, export/import, SSE streaming",
+      "M5": "Release hardening — security, performance, docs, distribution"
+    },
+    "estimates": "features: story points (Fibonacci); tasks: ideal hours",
+    "taskTypes": ["setup", "dev", "test", "docs", "design", "ops"],
+    "status": "todo | in_progress | done (all items start as todo)",
+    "definitionOfDone": [
+      "Code merged to main via PR with green CI (lint, typecheck, unit, integration, e2e where applicable)",
+      "Linked test cases in docs/test-plan.json implemented and passing",
+      "Public types/contracts match docs/ARCHITECTURE.md or the doc is updated in the same PR",
+      "No secrets or customer content in logs, fixtures or snapshots",
+      "User-visible behaviour documented in README when it changes setup or usage"
+    ]
+  },
+  "epics": [
+    {
+      "id": "EP-01",
+      "title": "Project Foundation & Tooling",
+      "description": "Monorepo, shared contracts, configuration and test/CI infrastructure that every other epic builds on.",
+      "goal": "A contributor can clone, install, run dev servers and the full test suite with one command each, offline.",
+      "priority": "must",
+      "milestone": "M1",
+      "architectureRefs": ["§3", "§6", "§12.1", "§14"],
+      "dependsOn": [],
+      "acceptanceCriteria": [
+        "`pnpm install && pnpm dev` starts server on 127.0.0.1:3333 and web on Vite dev port",
+        "`pnpm test` runs all unit/integration tests with no network access and no API keys",
+        "CI runs lint, typecheck, unit, integration and e2e on every PR"
+      ],
+      "features": [
+        {
+          "id": "FT-01.01",
+          "title": "Monorepo scaffold",
+          "userStory": "As a contributor, I want a consistent workspace layout so that server, web and shared code build and test together.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Workspace contains apps/server, apps/web, packages/shared, packages/core per ARCHITECTURE §3.2",
+            "TypeScript strict mode enabled everywhere; `pnpm typecheck` passes",
+            ".rag-inspector/, .env and build outputs are gitignored"
+          ],
+          "tasks": [
+            { "id": "TK-01.01.01", "title": "Initialise pnpm workspace with apps/server, apps/web, packages/shared, packages/core", "type": "setup", "estimateHours": 1, "details": "pnpm-workspace.yaml, package.json per package, internal deps via workspace:*." },
+            { "id": "TK-01.01.02", "title": "Create strict tsconfig base and project references", "type": "setup", "estimateHours": 0.5, "details": "strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes; shared package compiled as ESM consumable by Vite and Node." },
+            { "id": "TK-01.01.03", "title": "Configure ESLint, Prettier, .editorconfig and .gitignore", "type": "setup", "estimateHours": 0.5, "details": "Include react-hooks and jsx-a11y plugins; gitignore .rag-inspector/, .env*, dist/, coverage/." },
+            { "id": "TK-01.01.04", "title": "Add root scripts: dev, build, test, test:e2e, lint, typecheck", "type": "setup", "estimateHours": 0.5, "details": "`dev` runs server (tsx watch) and web (vite) concurrently." }
+          ]
+        },
+        {
+          "id": "FT-01.02",
+          "title": "Shared types, schemas and error model",
+          "userStory": "As a developer, I want one source of truth for contracts so that server and UI cannot drift.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "All types in ARCHITECTURE §6 exported from packages/shared",
+            "Each type has a zod schema; a compile-time test asserts z.infer<schema> equals the TS type",
+            "AppError hierarchy and error codes exported and used by server error mapping"
+          ],
+          "tasks": [
+            { "id": "TK-01.02.01", "title": "Define shared TypeScript types (RetrievedChunk, SearchOptions, QueryRequest, InspectionPayload, Attribution, PromptSection)", "type": "dev", "estimateHours": 1, "details": "Exactly as ARCHITECTURE §6.1–§6.3, including schemaVersion and added fields." },
+            { "id": "TK-01.02.02", "title": "Implement zod schemas mirroring types with type-equality tests", "type": "dev", "estimateHours": 1.5, "details": "Schemas enforce ranges (score 0..1, topK 1..50, query 1..4000 chars, template ≤ 20000 chars)." },
+            { "id": "TK-01.02.03", "title": "Implement AppError hierarchy and error code enum", "type": "dev", "estimateHours": 1, "details": "AppError, AdapterError, EmbeddingError, GenerationError, ValidationError; codes per ARCHITECTURE §6.4; each carries httpStatus and remediation hint." }
+          ]
+        },
+        {
+          "id": "FT-01.03",
+          "title": "Test and CI infrastructure",
+          "userStory": "As a maintainer, I want deterministic offline tests and CI so that regressions are caught before merge.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Vitest workspace runs unit + integration tests across all packages with coverage report",
+            "Playwright runs against a built app using fake embeddings and recorded Claude responses",
+            "GitHub Actions pipeline is green on main and required on PRs",
+            "Network access is blocked in unit/integration tests (unexpected outbound HTTP fails the test)"
+          ],
+          "tasks": [
+            { "id": "TK-01.03.01", "title": "Configure Vitest workspace with coverage thresholds", "type": "setup", "estimateHours": 1, "details": "Coverage gates: packages/shared ≥ 90% lines, packages/core ≥ 80%, apps ≥ 70%." },
+            { "id": "TK-01.03.02", "title": "Configure Playwright with server + web webServer entries", "type": "setup", "estimateHours": 1, "details": "Server started with RPI_TEST_MODE=1 (fake embeddings, fixture Claude transport)." },
+            { "id": "TK-01.03.03", "title": "Create GitHub Actions workflow (lint, typecheck, unit, integration with service containers, e2e)", "type": "ops", "estimateHours": 1.5, "details": "Chroma and pgvector Postgres as service containers for integration job; cache pnpm store." },
+            { "id": "TK-01.03.04", "title": "Build test utilities: FakeEmbeddingProvider, Claude fixture transport, MSW handlers, network guard", "type": "test", "estimateHours": 2, "details": "Fake embeddings are deterministic hash-seeded unit vectors with controllable similarity; Claude transport replays JSON fixtures keyed by request hash." }
+          ]
+        },
+        {
+          "id": "FT-01.04",
+          "title": "Configuration loader",
+          "userStory": "As a user, I want to configure API keys, models and adapters via env or a config file so that I can point the inspector at a customer's setup quickly.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Precedence CLI flags → env → rag-inspector.config.json → defaults is honoured",
+            "Invalid config fails fast at startup with a human-readable message naming the bad key",
+            "With zero configuration the app starts with the bundled sample in-memory adapter"
+          ],
+          "tasks": [
+            { "id": "TK-01.04.01", "title": "Implement zod config schema and precedence merge", "type": "dev", "estimateHours": 1.5, "details": "Keys per ARCHITECTURE §12.1 including per-adapter embeddingProvider override." },
+            { "id": "TK-01.04.02", "title": "Ship .env.example and rag-inspector.config.example.json", "type": "docs", "estimateHours": 0.5, "details": "One example adapter of each kind, commented." },
+            { "id": "TK-01.04.03", "title": "Implement fail-fast startup validation with formatted errors", "type": "dev", "estimateHours": 0.5, "details": "Missing ANTHROPIC_API_KEY is a warning (retrieval-only mode), not a fatal error." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-02",
+      "title": "API Server & Query Orchestration",
+      "description": "Hono HTTP server and the pipeline orchestrator that runs retrieval → prompt → generation → attribution and assembles the InspectionPayload.",
+      "goal": "POST /query returns a complete, schema-valid InspectionPayload, and degrades gracefully when later stages fail.",
+      "priority": "must",
+      "milestone": "M1",
+      "architectureRefs": ["§4", "§5", "§6.4", "§12.3"],
+      "dependsOn": ["EP-01"],
+      "acceptanceCriteria": [
+        "POST /query validates input and returns InspectionPayload matching the shared zod schema",
+        "Generation or attribution failures return 200 with partial payload and error/status fields",
+        "All non-2xx responses use the standard error envelope with code, message and requestId"
+      ],
+      "features": [
+        {
+          "id": "FT-02.01",
+          "title": "Hono server bootstrap and middleware",
+          "userStory": "As a user, I want the API to start locally on port 3333 so that the UI can talk to it.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Server listens on 127.0.0.1:3333 by default; port/host configurable",
+            "GET /health returns status, configured adapters and booleans for API key presence",
+            "Every response carries an X-Request-Id header"
+          ],
+          "tasks": [
+            { "id": "TK-02.01.01", "title": "Create Hono app factory and Node serve entrypoint", "type": "dev", "estimateHours": 0.5, "details": "createApp(deps) returns Hono instance for in-process testing via app.request()." },
+            { "id": "TK-02.01.02", "title": "Implement GET /health", "type": "dev", "estimateHours": 0.5, "details": "Never returns secret values, only presence booleans." },
+            { "id": "TK-02.01.03", "title": "Add request-id, structured logging, CORS and body-limit middleware", "type": "dev", "estimateHours": 1, "details": "Body limit 1 MB; CORS restricted per ARCHITECTURE §12.2." },
+            { "id": "TK-02.01.04", "title": "Implement central onError mapping AppError → HTTP error envelope", "type": "dev", "estimateHours": 1, "details": "Unknown errors → 500 INTERNAL_ERROR with generic message; stack only in debug logs." }
+          ]
+        },
+        {
+          "id": "FT-02.02",
+          "title": "POST /query endpoint",
+          "userStory": "As a user, I want to submit a query with retrieval settings and get back the full inspection so that I can debug a specific failing question.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Accepts { query, adapterId, topK, threshold, systemPromptTemplate, model?, maxTokens?, chunkOrdering?, attribution? }",
+            "Missing optional fields are filled with defaults and echoed in payload.request",
+            "Invalid input → 400 VALIDATION_ERROR with field-level details; unknown adapterId → 404 ADAPTER_NOT_FOUND"
+          ],
+          "tasks": [
+            { "id": "TK-02.02.01", "title": "Implement request validation with zod and default filling", "type": "dev", "estimateHours": 1, "details": "Defaults: topK 5, threshold 0.7, default template, ordering 'score', attribution {enabled: true, llmPass: 'auto'}." },
+            { "id": "TK-02.02.02", "title": "Wire /query route to runInspection and return payload", "type": "dev", "estimateHours": 0.5, "details": "Route is thin: validate → resolve adapter → pipeline → JSON." },
+            { "id": "TK-02.02.03", "title": "Write route integration tests via app.request()", "type": "test", "estimateHours": 1.5, "details": "Happy path, validation errors, unknown adapter, upstream failure mapping." }
+          ]
+        },
+        {
+          "id": "FT-02.03",
+          "title": "Pipeline orchestrator (runInspection)",
+          "userStory": "As a user, I want every stage timed and reported, and partial results when something breaks, so that I can see exactly where the pipeline failed.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Executes stages in the order of ARCHITECTURE §5 and records searchDurationMs, generationDurationMs, attributionDurationMs",
+            "Fail-soft behaviour per ARCHITECTURE §5.1 table",
+            "Warnings from all stages are aggregated into metadata.warnings without duplicates",
+            "fullPrompt is byte-identical to the system + user content sent to the Claude client"
+          ],
+          "tasks": [
+            { "id": "TK-02.03.01", "title": "Implement runInspection stage sequence with injected dependencies", "type": "dev", "estimateHours": 2, "details": "Dependencies (adapter, embeddings, claude, attributor, clock) injected for testability." },
+            { "id": "TK-02.03.02", "title": "Add stage timers and metadata assembly (histogram, adapter info, warnings)", "type": "dev", "estimateHours": 1, "details": "Uses monotonic clock; histogram over all candidates." },
+            { "id": "TK-02.03.03", "title": "Implement fail-soft handling for generation and attribution stages", "type": "dev", "estimateHours": 1, "details": "response.error populated; attributionStatus set to partial/failed/skipped." },
+            { "id": "TK-02.03.04", "title": "Write orchestrator unit tests with fakes for each stage outcome", "type": "test", "estimateHours": 2, "details": "Covers success, each failure mode, warning aggregation and fidelity assertion." }
+          ]
+        },
+        {
+          "id": "FT-02.04",
+          "title": "Adapter and defaults endpoints",
+          "userStory": "As a user, I want to see configured adapters and test their connections from the UI so that setup problems are obvious before I run a query.",
+          "priority": "should",
+          "milestone": "M2",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "GET /adapters lists id, kind, status (unconnected|connected|error), capabilities and redacted options",
+            "POST /adapters/:id/connect (re)tests connectivity and returns status or ADAPTER_CONNECT_FAILED",
+            "GET /config/defaults returns default template, topK, threshold, model"
+          ],
+          "tasks": [
+            { "id": "TK-02.04.01", "title": "Implement GET /adapters with secret redaction", "type": "dev", "estimateHours": 1, "details": "Redact keys matching /key|secret|token|password|connection/i to first 3 + last 4 chars." },
+            { "id": "TK-02.04.02", "title": "Implement POST /adapters/:id/connect", "type": "dev", "estimateHours": 0.5, "details": "Returns capabilities on success; includes remediation hint on failure." },
+            { "id": "TK-02.04.03", "title": "Implement GET /config/defaults", "type": "dev", "estimateHours": 0.5, "details": "Source of truth for UI initial state." }
+          ]
+        },
+        {
+          "id": "FT-02.05",
+          "title": "Streaming inspection endpoint (SSE)",
+          "userStory": "As a user, I want retrieved chunks and the prompt to appear before generation finishes so that I can start diagnosing immediately.",
+          "priority": "could",
+          "milestone": "M4",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "POST /query/stream emits retrieval, prompt, delta*, generation_done, attribution, done events in order",
+            "Errors emitted as an error event followed by stream close",
+            "Final assembled payload equals the /query payload for the same inputs (excluding id/createdAt/timings)"
+          ],
+          "tasks": [
+            { "id": "TK-02.05.01", "title": "Add event sink to runInspection", "type": "dev", "estimateHours": 1, "details": "No-op sink for /query; SSE sink for /query/stream." },
+            { "id": "TK-02.05.02", "title": "Implement SSE route with Hono streamSSE", "type": "dev", "estimateHours": 1.5, "details": "Handles client abort by cancelling the Claude stream." },
+            { "id": "TK-02.05.03", "title": "Implement web client SSE consumption and progressive panel rendering", "type": "dev", "estimateHours": 2, "details": "fetch + ReadableStream parser (POST body not supported by EventSource)." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-03",
+      "title": "Vector Store Adapters",
+      "description": "Adapter interface, registry and concrete adapters for in-memory JSON, Chroma, Supabase pgvector and file directories.",
+      "goal": "Any supported store can be connected by config and returns normalised, contract-compliant RetrievedChunk[] including rejected candidates.",
+      "priority": "must",
+      "milestone": "M1",
+      "architectureRefs": ["§6.1", "§7"],
+      "dependsOn": ["EP-01", "EP-04"],
+      "acceptanceCriteria": [
+        "All adapters pass the shared adapter contract suite (ARCHITECTURE §6.1 invariants)",
+        "Adding a new adapter requires only a new adapter file and a registry entry",
+        "Store-specific errors are surfaced as AdapterError with actionable remediation hints"
+      ],
+      "features": [
+        {
+          "id": "FT-03.01",
+          "title": "Adapter interface, registry and contract suite",
+          "userStory": "As a developer, I want a single adapter contract with a reusable test suite so that every store behaves identically to the pipeline and UI.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "VectorStoreAdapter, AdapterCapabilities and AdapterConfig defined per ARCHITECTURE §6.1",
+            "Registry instantiates adapters from config, connects lazily and caches connections",
+            "Contract test suite is parameterised and runnable against any adapter factory"
+          ],
+          "tasks": [
+            { "id": "TK-03.01.01", "title": "Define VectorStoreAdapter interface and capabilities", "type": "dev", "estimateHours": 0.5, "details": "Includes optional dispose()." },
+            { "id": "TK-03.01.02", "title": "Implement adapter registry with lazy idempotent connect", "type": "dev", "estimateHours": 1, "details": "Concurrent first queries share one connect promise; failed connect is retried on next call." },
+            { "id": "TK-03.01.03", "title": "Implement BruteForceIndex (cosine over in-memory vectors) and accept/reject partitioner", "type": "dev", "estimateHours": 1.5, "details": "Shared by in-memory and file adapters; partitioner enforces invariants 1–6." },
+            { "id": "TK-03.01.04", "title": "Write parameterised adapter contract test suite", "type": "test", "estimateHours": 2, "details": "Sorting, score range, rejected flag, topK cap, includeRejected=false, unique ids, error type." }
+          ]
+        },
+        {
+          "id": "FT-03.02",
+          "title": "InMemoryAdapter",
+          "userStory": "As a user, I want to load a JSON file of pre-embedded chunks so that I can inspect retrieval with no external database.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Loads Array<{id, text, source, embedding, metadata?}> and rejects malformed files with a line-level message",
+            "Search computes cosine similarity against all chunks and returns normalised scores",
+            "Query/chunk embedding dimension mismatch raises EMBEDDING_DIMENSION_MISMATCH naming both dimensions",
+            "Bundled fixtures/sample.json works out of the box with the fake or configured provider"
+          ],
+          "tasks": [
+            { "id": "TK-03.02.01", "title": "Implement JSON loading with zod validation and dimension consistency check", "type": "dev", "estimateHours": 1, "details": "Precompute vector norms; reject zero vectors." },
+            { "id": "TK-03.02.02", "title": "Implement search via BruteForceIndex and query embedding", "type": "dev", "estimateHours": 1, "details": "Metric cosine_similarity; over-fetch topK × candidateMultiplier." },
+            { "id": "TK-03.02.03", "title": "Create sample fixture dataset and generation script", "type": "dev", "estimateHours": 1, "details": "~60 chunks from a fictional product handbook, including near-duplicate and off-topic chunks to demonstrate rejections." },
+            { "id": "TK-03.02.04", "title": "Run contract suite and adapter-specific tests for InMemoryAdapter", "type": "test", "estimateHours": 1, "details": "Includes malformed file and dimension mismatch cases." }
+          ]
+        },
+        {
+          "id": "FT-03.03",
+          "title": "ChromaAdapter",
+          "userStory": "As an FDE, I want to connect to a customer's Chroma collection by name so that I can run their failing query against their real data.",
+          "priority": "must",
+          "milestone": "M2",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Connects with { url, collection, tenant?, database? }; unknown collection error lists available collections",
+            "Distance metric discovered from collection metadata hnsw:space and normalised correctly for l2, cosine and ip",
+            "Over-fetches candidates and returns rejected chunks flagged rejected: true",
+            "source resolved from metadata keys source → filename → url → doc_id → id"
+          ],
+          "tasks": [
+            { "id": "TK-03.03.01", "title": "Implement Chroma connect and collection resolution", "type": "dev", "estimateHours": 1, "details": "Uses chromadb npm client; heartbeat to validate connectivity." },
+            { "id": "TK-03.03.02", "title": "Implement metric discovery from hnsw:space", "type": "dev", "estimateHours": 1, "details": "Default l2 (squared) when absent; ip distance converted to dot product before normalising." },
+            { "id": "TK-03.03.03", "title": "Implement search: query embeddings or server-side embedding, map results to RetrievedChunk", "type": "dev", "estimateHours": 1.5, "details": "include: documents, metadatas, distances; embedVia option." },
+            { "id": "TK-03.03.04", "title": "Map Chroma client errors to AdapterError with remediation hints", "type": "dev", "estimateHours": 0.5, "details": "Unreachable host, 404 collection, dimension mismatch." },
+            { "id": "TK-03.03.05", "title": "Integration tests against Chroma container for each distance space", "type": "test", "estimateHours": 2, "details": "Seed three collections (l2, cosine, ip) with identical vectors; assert identical normalised ranking." }
+          ]
+        },
+        {
+          "id": "FT-03.04",
+          "title": "SupabaseAdapter (pgvector)",
+          "userStory": "As an FDE, I want to connect to a Supabase pgvector table so that I can inspect retrieval in Postgres-backed RAG apps.",
+          "priority": "must",
+          "milestone": "M2",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Connects with { url, key, rpcName?, embeddingDimensions }; warns when a service-role key is used",
+            "Calls rpc(match_documents) with match_threshold -1 and match_count topK × candidateMultiplier",
+            "Thresholding done in the adapter so rejected chunks are returned",
+            "Missing RPC function produces an error pointing to sql/match_documents.sql"
+          ],
+          "tasks": [
+            { "id": "TK-03.04.01", "title": "Implement Supabase client creation and connectivity check", "type": "dev", "estimateHours": 1, "details": "Connectivity check calls rpc with a zero vector and match_count 1." },
+            { "id": "TK-03.04.02", "title": "Implement search with over-fetch and adapter-side thresholding", "type": "dev", "estimateHours": 1, "details": "Score mapping clamp (default) or rescale per config." },
+            { "id": "TK-03.04.03", "title": "Ship sql/match_documents.sql with index-friendly ORDER BY", "type": "dev", "estimateHours": 0.5, "details": "Per ARCHITECTURE §7.4; dimension comment prominent." },
+            { "id": "TK-03.04.04", "title": "Map PostgREST errors (PGRST202 missing function, dimension mismatch, auth) to AdapterError", "type": "dev", "estimateHours": 0.5, "details": "Each with remediation hint." },
+            { "id": "TK-03.04.05", "title": "Integration tests against Postgres + pgvector + PostgREST containers", "type": "test", "estimateHours": 2.5, "details": "Includes negative-similarity rows to verify they appear as rejected." }
+          ]
+        },
+        {
+          "id": "FT-03.05",
+          "title": "FileDirectoryAdapter",
+          "userStory": "As a user, I want to point the inspector at a folder of .txt/.md files so that I can test retrieval over raw documents without building a vector store.",
+          "priority": "must",
+          "milestone": "M3",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Reads .txt and .md files recursively under root; never reads outside root (symlinks included)",
+            "Chunks by paragraph with min 100 / max 500 chars per ARCHITECTURE §7.5",
+            "Embeds via the disk cache; second startup with unchanged files makes zero embedding calls",
+            "Chunk ids are stable: relativePath#ordinal; metadata includes path, ordinal, charStart, charEnd"
+          ],
+          "tasks": [
+            { "id": "TK-03.05.01", "title": "Implement confined directory scan with include globs, size limit and extension allowlist", "type": "dev", "estimateHours": 1, "details": "realpath-based confinement; skip hidden dirs and .rag-inspector/." },
+            { "id": "TK-03.05.02", "title": "Implement paragraph chunker with min/max bounds and sentence-boundary splitting", "type": "dev", "estimateHours": 2, "details": "Algorithm per ARCHITECTURE §7.5 steps 1–5; records char offsets." },
+            { "id": "TK-03.05.03", "title": "Build index on connect via getOrEmbedMany and BruteForceIndex", "type": "dev", "estimateHours": 1, "details": "Reports indexing progress and cache stats." },
+            { "id": "TK-03.05.04", "title": "Implement reindex operation", "type": "dev", "estimateHours": 0.5, "details": "Rescans; only changed content triggers embedding." },
+            { "id": "TK-03.05.05", "title": "Unit tests for chunker and integration tests for adapter with temp directories", "type": "test", "estimateHours": 2, "details": "Includes CRLF files, huge paragraphs, tiny paragraphs, empty files, symlink escape." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-04",
+      "title": "Embeddings & Caching",
+      "description": "Pluggable embedding providers and a content-addressed disk cache for document embeddings.",
+      "goal": "Queries and documents are embedded with the same configurable model, cheaply and reliably.",
+      "priority": "must",
+      "milestone": "M1",
+      "architectureRefs": ["§9", "§13 D-01", "§13 D-05"],
+      "dependsOn": ["EP-01"],
+      "acceptanceCriteria": [
+        "At least Voyage, OpenAI-compatible and Fake providers implement EmbeddingProvider",
+        "Cache keys include provider id; switching providers never returns stale vectors",
+        "Cache survives crashes without corruption"
+      ],
+      "features": [
+        {
+          "id": "FT-04.01",
+          "title": "EmbeddingProvider abstraction and implementations",
+          "userStory": "As an FDE, I want to choose the embedding model that matches the customer's store so that query vectors are comparable to stored vectors.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "EmbeddingProvider exposes id, dimensions and embed(texts, kind)",
+            "Requests are batched (default 64) and retried with exponential backoff on 429/5xx, with a 30 s timeout",
+            "Provider selectable globally and per adapter via config",
+            "FakeEmbeddingProvider is deterministic across runs and platforms"
+          ],
+          "tasks": [
+            { "id": "TK-04.01.01", "title": "Define EmbeddingProvider interface and provider factory from config", "type": "dev", "estimateHours": 0.5, "details": "Factory parses ids like 'voyage:voyage-3.5' and 'openai:text-embedding-3-small'." },
+            { "id": "TK-04.01.02", "title": "Implement VoyageEmbeddingProvider", "type": "dev", "estimateHours": 1, "details": "Passes input_type query/document." },
+            { "id": "TK-04.01.03", "title": "Implement OpenAICompatibleEmbeddingProvider", "type": "dev", "estimateHours": 1, "details": "Configurable baseURL for local servers (e.g. Ollama)." },
+            { "id": "TK-04.01.04", "title": "Implement batching, retry/backoff and timeout wrapper", "type": "dev", "estimateHours": 1, "details": "Shared by all network providers; respects Retry-After." },
+            { "id": "TK-04.01.05", "title": "Implement FakeEmbeddingProvider", "type": "test", "estimateHours": 1, "details": "Bag-of-words hashed into fixed dims then L2-normalised, so related texts score higher (useful for demos and e2e)." }
+          ]
+        },
+        {
+          "id": "FT-04.02",
+          "title": "Content-addressed embedding disk cache",
+          "userStory": "As a user, I want document embeddings cached on disk so that restarting the app is fast and does not cost API credits.",
+          "priority": "must",
+          "milestone": "M3",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Cache at .rag-inspector/embeddings-cache.json keyed by sha256(providerId + NUL + text)",
+            "Writes are atomic (tmp + rename); a corrupt file is quarantined and the app starts with an empty cache",
+            "getOrEmbedMany embeds only misses, in batches",
+            "Cache stats (hits, misses, entries, bytes) available to /adapters"
+          ],
+          "tasks": [
+            { "id": "TK-04.02.01", "title": "Implement cache key derivation and in-memory map with lazy load", "type": "dev", "estimateHours": 1, "details": "Validates entry dimensions against provider on read; mismatched entries ignored." },
+            { "id": "TK-04.02.02", "title": "Implement atomic flush and corruption quarantine", "type": "dev", "estimateHours": 1, "details": "Rename corrupt file to embeddings-cache.json.corrupt-<timestamp>." },
+            { "id": "TK-04.02.03", "title": "Implement getOrEmbedMany with batched misses", "type": "dev", "estimateHours": 1, "details": "Preserves input order in output; dedupes identical texts within a batch." },
+            { "id": "TK-04.02.04", "title": "Expose cache stats and unit-test cache behaviour", "type": "test", "estimateHours": 1.5, "details": "Hit/miss, provider switch, corruption, concurrent flush." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-05",
+      "title": "Retrieval Analysis",
+      "description": "Score normalisation, histogram, threshold slider and rejected-chunk visibility — the core of diagnosing retrieval failures.",
+      "goal": "A user can see whether the right chunks were retrieved and whether the threshold is cutting out relevant content, without re-querying.",
+      "priority": "must",
+      "milestone": "M2",
+      "architectureRefs": ["§10", "§13 D-02", "§13 D-07"],
+      "dependsOn": ["EP-03", "EP-09"],
+      "acceptanceCriteria": [
+        "Scores from every store are shown on a 0–1 scale with raw score available",
+        "Moving the threshold slider re-partitions chunks, prompt and token counts with no network request",
+        "Below-threshold chunks are visible in a collapsed section"
+      ],
+      "features": [
+        {
+          "id": "FT-05.01",
+          "title": "Cross-store score normalisation",
+          "userStory": "As a user, I want all similarity scores on the same 0–1 scale so that I can compare stores and set one threshold.",
+          "priority": "must",
+          "milestone": "M2",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "normaliseScore handles cosine_similarity, cosine_distance, l2 (plain and squared) and inner_product per ARCHITECTURE §10.1",
+            "Output always finite and within [0, 1]; NaN/Infinity map to 0 with a warning",
+            "Unknown metric throws"
+          ],
+          "tasks": [
+            { "id": "TK-05.01.01", "title": "Implement normaliseScore in packages/shared", "type": "dev", "estimateHours": 1, "details": "Pure function plus warning collector for non-unit inner products." },
+            { "id": "TK-05.01.02", "title": "Unit and property-based tests for normaliseScore", "type": "test", "estimateHours": 1, "details": "fast-check: range, monotonicity (higher similarity / lower distance → higher score)." }
+          ]
+        },
+        {
+          "id": "FT-05.02",
+          "title": "Score histogram",
+          "userStory": "As a user, I want to see the score distribution so that I can judge whether the threshold is well placed.",
+          "priority": "must",
+          "milestone": "M2",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "10 buckets over [0,1]; score 1.0 counted in the last bucket",
+            "Histogram covers accepted and rejected candidates",
+            "Current threshold drawn as a marker; buckets coloured accepted vs rejected and update with the slider",
+            "Bars have accessible labels (bucket range and count)"
+          ],
+          "tasks": [
+            { "id": "TK-05.02.01", "title": "Implement buildHistogram in packages/shared", "type": "dev", "estimateHours": 0.5, "details": "Used by server for payload and by client on recomputation." },
+            { "id": "TK-05.02.02", "title": "Build ScoreHistogram React component (SVG)", "type": "dev", "estimateHours": 2, "details": "No chart library required; threshold marker and tooltips." },
+            { "id": "TK-05.02.03", "title": "Tests for buildHistogram and ScoreHistogram rendering", "type": "test", "estimateHours": 1, "details": "Boundary values 0, 0.1, 0.95, 1.0." }
+          ]
+        },
+        {
+          "id": "FT-05.03",
+          "title": "Threshold slider with real-time client-side filtering",
+          "userStory": "As a user, I want to drag a threshold slider and immediately see which chunks drop in or out so that I can find the right cutoff.",
+          "priority": "must",
+          "milestone": "M2",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Slider 0–1, step 0.05, initialised to the request threshold",
+            "Accepted set recomputed as candidates with score ≥ t, capped at topK, with no network request",
+            "Prompt preview and token breakdown update within one frame for ≤ 100 candidates",
+            "Hint shown when the candidate pool is exhausted (cannot reveal chunks the store never returned)"
+          ],
+          "tasks": [
+            { "id": "TK-05.03.01", "title": "Implement selectAcceptedChunks / partition selector in shared", "type": "dev", "estimateHours": 1, "details": "Same partition logic as server partitioner to guarantee identical results." },
+            { "id": "TK-05.03.02", "title": "Build ThresholdSlider component with keyboard support and aria-valuetext", "type": "dev", "estimateHours": 1, "details": "Shift+arrow steps 0.1." },
+            { "id": "TK-05.03.03", "title": "Wire slider to inspection state and memoised derived prompt", "type": "dev", "estimateHours": 1.5, "details": "Derived values via useMemo from payload + threshold + template." },
+            { "id": "TK-05.03.04", "title": "Component and e2e tests for slider filtering", "type": "test", "estimateHours": 1.5, "details": "Asserts no fetch on slider change and correct chunk movement." }
+          ]
+        },
+        {
+          "id": "FT-05.04",
+          "title": "Rejected chunks section",
+          "userStory": "As a user, I want to see chunks that scored below the threshold so that I can spot relevant content that was missed.",
+          "priority": "must",
+          "milestone": "M2",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Collapsed 'Below threshold (n)' section at the bottom of Panel 1, expandable",
+            "Rejected chunks show score, raw score, source and text with distinct styling",
+            "Count updates as the slider moves"
+          ],
+          "tasks": [
+            { "id": "TK-05.04.01", "title": "Build RejectedSection component", "type": "dev", "estimateHours": 1, "details": "Native <details>/<summary> for accessibility." },
+            { "id": "TK-05.04.02", "title": "Component tests for rejected section", "type": "test", "estimateHours": 0.5, "details": "Empty state, expand/collapse, count updates." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-06",
+      "title": "Prompt Construction Analysis",
+      "description": "Deterministic prompt builder, token estimation, chunk ordering strategies, template editor and preview drift detection.",
+      "goal": "A user can see exactly what was sent to Claude, how context budget was used, and experiment with templates safely.",
+      "priority": "must",
+      "milestone": "M1",
+      "architectureRefs": ["§8", "§10.3", "§13 D-06", "§13 D-08"],
+      "dependsOn": ["EP-01"],
+      "acceptanceCriteria": [
+        "Displayed prompt is byte-identical to the request sent to Claude",
+        "Token estimate shown per section and total",
+        "Template edits and threshold changes update the preview live and flag drift from the executed prompt"
+      ],
+      "features": [
+        {
+          "id": "FT-06.01",
+          "title": "Shared prompt builder",
+          "userStory": "As a user, I want to see the system prompt, injected chunks with [Source: X] labels and the user query as distinct sections so that I can check the context was constructed correctly.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "build(template, chunks, query, options) is pure and deterministic, returning systemPrompt, chunksBlock, userQuery, fullPrompt, sections and includedChunkIds",
+            "Chunks formatted with [Source: <source>] prefix per ARCHITECTURE §8.3",
+            "Supports {{chunks}} and {{query}} placeholders; missing {{chunks}} appends the block to the user message; unknown placeholders produce warnings",
+            "Section offsets exactly cover their substrings"
+          ],
+          "tasks": [
+            { "id": "TK-06.01.01", "title": "Implement template rendering with placeholder handling", "type": "dev", "estimateHours": 1, "details": "Literal replacement only; no evaluation." },
+            { "id": "TK-06.01.02", "title": "Implement chunk block formatter and section offset tracking", "type": "dev", "estimateHours": 1.5, "details": "Optional includeScoresInPrompt flag." },
+            { "id": "TK-06.01.03", "title": "Implement system/user message split and canonical fullPrompt rendering", "type": "dev", "estimateHours": 1, "details": "Per ARCHITECTURE §8.1." },
+            { "id": "TK-06.01.04", "title": "Unit and snapshot tests for prompt builder", "type": "test", "estimateHours": 1.5, "details": "Zero chunks, special characters, placeholder positions, offset integrity property test." }
+          ]
+        },
+        {
+          "id": "FT-06.02",
+          "title": "Token estimation and breakdown",
+          "userStory": "As a user, I want token counts per prompt section so that I can see whether the context window is being used efficiently.",
+          "priority": "must",
+          "milestone": "M2",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Estimate = ceil(chars / 4) per section, labelled approximate (≈)",
+            "Breakdown shows system, chunks (and per chunk), query and total",
+            "Context-window gauge warns above 80% of the configured model's window",
+            "Actual inputTokens from the Claude response shown alongside the estimate after a run"
+          ],
+          "tasks": [
+            { "id": "TK-06.02.01", "title": "Implement estimateTokens and breakdown in shared", "type": "dev", "estimateHours": 0.5, "details": "Model context window map in config." },
+            { "id": "TK-06.02.02", "title": "Build TokenBreakdown component with context gauge", "type": "dev", "estimateHours": 1.5, "details": "Shows estimate vs actual delta." },
+            { "id": "TK-06.02.03", "title": "Tests for token estimation and breakdown component", "type": "test", "estimateHours": 0.5, "details": "Empty strings, multi-byte characters." }
+          ]
+        },
+        {
+          "id": "FT-06.03",
+          "title": "Chunk ordering strategies and visualisation",
+          "userStory": "As a user, I want to see and change the order chunks are injected in so that I can test whether ordering affects the answer.",
+          "priority": "should",
+          "milestone": "M3",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Ordering options score (default), reverse_score and document",
+            "Visualisation shows injected position vs score rank for each chunk",
+            "Chosen ordering recorded in payload.request"
+          ],
+          "tasks": [
+            { "id": "TK-06.03.01", "title": "Implement ordering strategies in prompt builder", "type": "dev", "estimateHours": 1, "details": "document ordering sorts by source then metadata.ordinal, stable." },
+            { "id": "TK-06.03.02", "title": "Build OrderingViz component", "type": "dev", "estimateHours": 1.5, "details": "Compact position/rank strip with crossing lines when non-score ordering." },
+            { "id": "TK-06.03.03", "title": "Tests for ordering strategies and visualisation", "type": "test", "estimateHours": 1, "details": "Ties, missing ordinal metadata." }
+          ]
+        },
+        {
+          "id": "FT-06.04",
+          "title": "System prompt template editor",
+          "userStory": "As a user, I want to edit the system prompt template and see the prompt preview update instantly so that I can try fixes without re-querying.",
+          "priority": "must",
+          "milestone": "M3",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Textarea above Panel 2 initialised with the template used for the current payload",
+            "Preview updates within 50 ms after a 100 ms debounce; no network request",
+            "Reset to default and reset to executed template actions",
+            "Re-run uses the edited template"
+          ],
+          "tasks": [
+            { "id": "TK-06.04.01", "title": "Build TemplateEditor component with debounce and reset actions", "type": "dev", "estimateHours": 1.5, "details": "Shows placeholder help and unknown-placeholder warnings inline." },
+            { "id": "TK-06.04.02", "title": "Wire template into inspection state and Run request", "type": "dev", "estimateHours": 0.5, "details": "Template persisted to localStorage between sessions." },
+            { "id": "TK-06.04.03", "title": "Component and e2e tests for template editor", "type": "test", "estimateHours": 1, "details": "Live preview, reset, re-run uses edited template." }
+          ]
+        },
+        {
+          "id": "FT-06.05",
+          "title": "Preview drift detection",
+          "userStory": "As a user, I want to be warned when the prompt preview no longer matches the prompt that produced the response so that I don't misattribute the answer.",
+          "priority": "must",
+          "milestone": "M2",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Drift detected when client threshold, template or ordering differs from payload.request",
+            "Banner in Panel 2 and dimmed 'stale' indicator on Panel 3 while drifted",
+            "Banner offers 'Re-run with these settings' and 'Revert to executed'"
+          ],
+          "tasks": [
+            { "id": "TK-06.05.01", "title": "Implement drift selector comparing client settings to payload.request", "type": "dev", "estimateHours": 0.5, "details": "Pure selector; threshold compared with epsilon 1e-9." },
+            { "id": "TK-06.05.02", "title": "Build DriftBanner and stale indicator", "type": "dev", "estimateHours": 1, "details": "role=status for screen readers." },
+            { "id": "TK-06.05.03", "title": "Tests for drift detection and banner actions", "type": "test", "estimateHours": 0.5, "details": "Each drift source, revert, re-run." }
+          ]
+        },
+        {
+          "id": "FT-06.06",
+          "title": "Exact token counting",
+          "userStory": "As a user, I want an exact token count from Claude so that I can trust context budget numbers for non-English or code-heavy content.",
+          "priority": "could",
+          "milestone": "M4",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "POST /tokens/count returns exact input tokens for the current system + user content",
+            "UI shows exact vs estimate and the delta; button disabled without API key"
+          ],
+          "tasks": [
+            { "id": "TK-06.06.01", "title": "Implement /tokens/count via Claude token counting API", "type": "dev", "estimateHours": 1, "details": "Uses the configured generation model." },
+            { "id": "TK-06.06.02", "title": "Add 'Count exactly' action to TokenBreakdown", "type": "dev", "estimateHours": 0.5, "details": "Result invalidated on drift." },
+            { "id": "TK-06.06.03", "title": "Tests for token count endpoint and UI action", "type": "test", "estimateHours": 0.5, "details": "Mocked Claude transport." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-07",
+      "title": "Generation via Claude",
+      "description": "Claude Messages API client with streaming, usage capture and resilience.",
+      "goal": "Generation is reliable, observable and never hides what was sent or why it stopped.",
+      "priority": "must",
+      "milestone": "M1",
+      "architectureRefs": ["§5.2", "§8.1", "§12.1"],
+      "dependsOn": ["EP-01", "EP-06"],
+      "acceptanceCriteria": [
+        "Response text, model, input/output tokens and stop reason captured in payload",
+        "Timeouts, rate limits and upstream errors are surfaced fail-soft with clear codes",
+        "Model is configurable per request and via config"
+      ],
+      "features": [
+        {
+          "id": "FT-07.01",
+          "title": "Claude client wrapper",
+          "userStory": "As a user, I want the inspector to call Claude with the exact built prompt so that the response reflects my pipeline.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Uses @anthropic-ai/sdk streaming and assembles the final text",
+            "Sends system and user content exactly as produced by the prompt builder",
+            "Captures model, usage.input_tokens, usage.output_tokens and stop_reason",
+            "Transport injectable for fixture-based tests"
+          ],
+          "tasks": [
+            { "id": "TK-07.01.01", "title": "Implement ClaudeClient.generate with streaming and final message assembly", "type": "dev", "estimateHours": 1.5, "details": "Supports optional onDelta callback for SSE." },
+            { "id": "TK-07.01.02", "title": "Implement injectable transport and fixture recorder", "type": "test", "estimateHours": 1, "details": "Record mode writes sanitised fixtures (no API key headers)." },
+            { "id": "TK-07.01.03", "title": "Unit tests for request fidelity and usage capture", "type": "test", "estimateHours": 1, "details": "Asserts SDK request body equals builder output." }
+          ]
+        },
+        {
+          "id": "FT-07.02",
+          "title": "Generation resilience",
+          "userStory": "As a user, I want slow or failing Claude calls to fail clearly without losing my retrieval results.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Configurable timeout (default 120 s) → UPSTREAM_TIMEOUT in response.error",
+            "429/529 retried with backoff up to 2 times, then RATE_LIMITED",
+            "Missing API key → response.error GENERATION_FAILED with setup hint; retrieval still shown",
+            "stop_reason max_tokens surfaces a 'response truncated' warning"
+          ],
+          "tasks": [
+            { "id": "TK-07.02.01", "title": "Implement timeout, retry and error classification", "type": "dev", "estimateHours": 1, "details": "Abort via AbortController; classify SDK errors to app codes." },
+            { "id": "TK-07.02.02", "title": "Add truncation and missing-key warnings", "type": "dev", "estimateHours": 0.5, "details": "Warnings flow into metadata.warnings." },
+            { "id": "TK-07.02.03", "title": "Tests for each resilience path", "type": "test", "estimateHours": 1, "details": "Fake timers for timeout; fixture 429 then 200." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-08",
+      "title": "Chunk Attribution",
+      "description": "Two-pass mapping of response sentences to source chunks with confidence: substring matching then Claude-assisted attribution.",
+      "goal": "A user can see whether Claude used the retrieved content or relied on its own knowledge, with honest confidence.",
+      "priority": "must",
+      "milestone": "M3",
+      "architectureRefs": ["§11", "§13 D-09"],
+      "dependsOn": ["EP-07", "EP-06"],
+      "acceptanceCriteria": [
+        "Each response sentence has an Attribution with chunkId or null, method and confidence",
+        "Pass 2 runs only when needed (auto mode, < 50% attributed) or when forced",
+        "Malformed LLM output never fails the request; status partial with pass-1 results"
+      ],
+      "features": [
+        {
+          "id": "FT-08.01",
+          "title": "Sentence segmentation with offsets",
+          "userStory": "As a developer, I want reliable sentence boundaries with character offsets so that attribution highlights exactly the right text.",
+          "priority": "must",
+          "milestone": "M3",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Uses Intl.Segmenter with regex fallback",
+            "Offsets satisfy text.slice(start, end) === sentence",
+            "Markdown list items and fenced code blocks treated as single units; abbreviations like 'e.g.' do not split"
+          ],
+          "tasks": [
+            { "id": "TK-08.01.01", "title": "Implement segmentSentences in shared", "type": "dev", "estimateHours": 1.5, "details": "Whitespace-only segments dropped." },
+            { "id": "TK-08.01.02", "title": "Unit tests for segmentation edge cases", "type": "test", "estimateHours": 1, "details": "Lists, code fences, decimals, URLs, abbreviations, no terminal punctuation." }
+          ]
+        },
+        {
+          "id": "FT-08.02",
+          "title": "Pass 1 — substring attribution",
+          "userStory": "As a user, I want direct quotes from chunks detected instantly so that obvious attributions are evidence-backed.",
+          "priority": "must",
+          "milestone": "M3",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "A sentence is attributed when it shares a ≥ 20-char normalised substring with an included chunk (threshold configurable)",
+            "Ties resolved to the highest-scoring chunk; matchedSpan recorded",
+            "Confidence = min(1, 0.6 + 0.4 × matchLen / sentenceLen)",
+            "Runs in < 20 ms for a 2,000-char response and 10 × 500-char chunks"
+          ],
+          "tasks": [
+            { "id": "TK-08.02.01", "title": "Implement normalisation and rolling-hash window index", "type": "dev", "estimateHours": 1.5, "details": "Lowercase, collapse whitespace, strip smart quotes." },
+            { "id": "TK-08.02.02", "title": "Implement longest-match extension, tie-break and confidence", "type": "dev", "estimateHours": 1, "details": "Hash collisions verified by string comparison." },
+            { "id": "TK-08.02.03", "title": "Unit tests and benchmark for substring pass", "type": "test", "estimateHours": 1, "details": "Exact quote, paraphrase (no match), 19 vs 20 chars, multiple chunks." }
+          ]
+        },
+        {
+          "id": "FT-08.03",
+          "title": "Pass 2 — Claude-assisted attribution",
+          "userStory": "As a user, I want paraphrased content traced back to chunks so that I can tell synthesis from hallucination.",
+          "priority": "must",
+          "milestone": "M3",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Triggered when llmPass=always, or auto and < 50% of sentences attributed by pass 1; skipped when never",
+            "Prompt contains numbered chunks and numbered sentences; output via record_attributions tool with JSON schema",
+            "Out-of-range indices become null; unknown sentence indices dropped; malformed output retried once then partial",
+            "Uses configurable attribution model with temperature 0"
+          ],
+          "tasks": [
+            { "id": "TK-08.03.01", "title": "Design attribution prompt and record_attributions tool schema", "type": "design", "estimateHours": 1, "details": "Confidence enum high/medium/low mapped to 0.9/0.6/0.3." },
+            { "id": "TK-08.03.02", "title": "Implement LLM pass call, parsing and validation", "type": "dev", "estimateHours": 2, "details": "zod-validate tool input; clamp and sanitise indices." },
+            { "id": "TK-08.03.03", "title": "Implement retry-once and graceful degradation", "type": "dev", "estimateHours": 0.5, "details": "Warning text explains attribution is partial." },
+            { "id": "TK-08.03.04", "title": "Tests with fixture responses including malformed and adversarial outputs", "type": "test", "estimateHours": 1.5, "details": "Missing tool call, wrong types, extra sentences, index 99." }
+          ]
+        },
+        {
+          "id": "FT-08.04",
+          "title": "Attribution merge, status and summary",
+          "userStory": "As a user, I want one coherent attribution result with a summary so that I can judge at a glance how grounded the answer is.",
+          "priority": "must",
+          "milestone": "M3",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Pass-1 attributions take precedence; pass 2 fills unattributed sentences",
+            "attributionStatus is complete, partial, skipped or failed per rules in ARCHITECTURE §11.3",
+            "Summary: attributed count, model-knowledge count, per-chunk usage counts"
+          ],
+          "tasks": [
+            { "id": "TK-08.04.01", "title": "Implement merge and status computation", "type": "dev", "estimateHours": 1, "details": "Every sentence appears exactly once in the result, in order." },
+            { "id": "TK-08.04.02", "title": "Implement attribution summary computation", "type": "dev", "estimateHours": 0.5, "details": "Pure function in shared for UI reuse." },
+            { "id": "TK-08.04.03", "title": "Unit tests for merge, status and summary", "type": "test", "estimateHours": 1, "details": "All status transitions." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-09",
+      "title": "Inspection UI",
+      "description": "React three-panel inspection interface: query bar, retrieved chunks, injected prompt and attributed response.",
+      "goal": "Within 30 seconds of running a query a user can see what was retrieved, what was sent and what was used.",
+      "priority": "must",
+      "milestone": "M1",
+      "architectureRefs": ["§4.1", "§10.3", "§11.4", "§12.6"],
+      "dependsOn": ["EP-02"],
+      "acceptanceCriteria": [
+        "Three equal-width, independently scrollable panels under a query bar",
+        "All loading, empty and error states are explicit",
+        "Fully keyboard operable and WCAG AA compliant (axe: no serious/critical violations)"
+      ],
+      "features": [
+        {
+          "id": "FT-09.01",
+          "title": "App shell and three-panel layout",
+          "userStory": "As a user, I want chunks, prompt and response side by side so that I can trace the pipeline left to right.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Equal thirds on ≥ 1280 px; stacked tabs below 900 px",
+            "Each panel scrolls independently and is a labelled landmark region",
+            "Inspection state provided via context + useReducer"
+          ],
+          "tasks": [
+            { "id": "TK-09.01.01", "title": "Scaffold Vite React app with typed API client", "type": "setup", "estimateHours": 1, "details": "API client validates responses with shared zod schemas in dev." },
+            { "id": "TK-09.01.02", "title": "Implement layout with responsive panels", "type": "dev", "estimateHours": 1, "details": "CSS grid; panel headers with titles and counts." },
+            { "id": "TK-09.01.03", "title": "Implement inspection reducer, context and derived selectors", "type": "dev", "estimateHours": 1.5, "details": "Actions: RUN_START, RUN_SUCCESS, RUN_ERROR, SET_THRESHOLD, SET_TEMPLATE, SET_ORDERING, LOAD_PAYLOAD." }
+          ]
+        },
+        {
+          "id": "FT-09.02",
+          "title": "Query bar and run lifecycle",
+          "userStory": "As a user, I want to enter a query, choose an adapter and settings and run it so that I can reproduce a customer's failing question.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Query input, adapter selector (from /adapters), topK, threshold and Run button",
+            "Enter/Cmd+Enter runs; Run disabled while running and when query empty",
+            "In-flight request cancellable; a new run aborts the previous one",
+            "Server errors shown with code, message and remediation hint"
+          ],
+          "tasks": [
+            { "id": "TK-09.02.01", "title": "Build QueryBar component", "type": "dev", "estimateHours": 1.5, "details": "Adapter status dot; disabled options for errored adapters with tooltip." },
+            { "id": "TK-09.02.02", "title": "Implement run lifecycle with AbortController", "type": "dev", "estimateHours": 1, "details": "Stale responses ignored by run id." },
+            { "id": "TK-09.02.03", "title": "Build error display component", "type": "dev", "estimateHours": 0.5, "details": "Shows requestId for log correlation." },
+            { "id": "TK-09.02.04", "title": "Component tests for query bar and lifecycle", "type": "test", "estimateHours": 1, "details": "MSW for API." }
+          ]
+        },
+        {
+          "id": "FT-09.03",
+          "title": "Panel 1 — Retrieved chunks",
+          "userStory": "As a user, I want each retrieved chunk with score, source and text so that I can judge relevance.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Each chunk shows rank, source, score as bar + number, first 100 chars",
+            "Expand shows full text, raw score with metric, and metadata",
+            "Chunk colour swatch matches attribution colour in Panel 3; hover in Panel 3 highlights the chunk here",
+            "Histogram, slider and rejected section (EP-05) hosted in this panel"
+          ],
+          "tasks": [
+            { "id": "TK-09.03.01", "title": "Build ChunkCard and ScoreBar components", "type": "dev", "estimateHours": 1.5, "details": "Text rendered as text nodes only." },
+            { "id": "TK-09.03.02", "title": "Implement expand/collapse with metadata table", "type": "dev", "estimateHours": 0.5, "details": "Metadata values JSON-stringified safely." },
+            { "id": "TK-09.03.03", "title": "Implement cross-panel highlight linkage", "type": "dev", "estimateHours": 1, "details": "Shared hoveredChunkId in state; scrollIntoView on focus." },
+            { "id": "TK-09.03.04", "title": "Component tests for chunks panel", "type": "test", "estimateHours": 1, "details": "Truncation, expansion, linkage, HTML-in-text safety." }
+          ]
+        },
+        {
+          "id": "FT-09.04",
+          "title": "Panel 2 — Injected prompt",
+          "userStory": "As a user, I want the exact prompt with system, chunk and query sections coloured so that I can verify chunks were injected correctly.",
+          "priority": "must",
+          "milestone": "M1",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Renders fullPrompt using section offsets; system, chunks and query sections coloured differently",
+            "System/user boundary visibly marked",
+            "Copy-to-clipboard copies the exact fullPrompt",
+            "Hosts TokenBreakdown, TemplateEditor, OrderingViz and DriftBanner"
+          ],
+          "tasks": [
+            { "id": "TK-09.04.01", "title": "Build SectionedPrompt component", "type": "dev", "estimateHours": 1.5, "details": "Monospace, preserves whitespace; per-chunk sub-highlight." },
+            { "id": "TK-09.04.02", "title": "Add boundary marker and copy action", "type": "dev", "estimateHours": 0.5, "details": "Copy verified byte-identical." },
+            { "id": "TK-09.04.03", "title": "Component tests for prompt panel", "type": "test", "estimateHours": 1, "details": "Offsets render correct substrings; copy content." }
+          ]
+        },
+        {
+          "id": "FT-09.05",
+          "title": "Panel 3 — Response with attribution",
+          "userStory": "As a user, I want response sentences highlighted by source chunk with confidence so that I can see whether Claude used the context.",
+          "priority": "must",
+          "milestone": "M3",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "M1: plain response text with model and token usage",
+            "M3: sentences coloured by chunk; null attribution gray; opacity = 0.35 + 0.65 × confidence",
+            "Hover/focus tooltip shows chunk source, method and confidence and highlights chunk in Panel 1",
+            "Persistent disclaimer that attribution is approximate; summary line of attributed vs model-knowledge sentences",
+            "Colour is not the only signal (chunk badge/underline); palette colour-blind safe"
+          ],
+          "tasks": [
+            { "id": "TK-09.05.01", "title": "Render plain response with usage metadata and error state", "type": "dev", "estimateHours": 0.5, "details": "Shows response.error when generation failed." },
+            { "id": "TK-09.05.02", "title": "Build AttributedText component using attribution offsets", "type": "dev", "estimateHours": 2, "details": "Gaps between sentences rendered unstyled." },
+            { "id": "TK-09.05.03", "title": "Build attribution tooltip, legend, disclaimer and summary", "type": "dev", "estimateHours": 1.5, "details": "Keyboard focusable sentences." },
+            { "id": "TK-09.05.04", "title": "Component tests for attribution rendering", "type": "test", "estimateHours": 1, "details": "Null, low/high confidence, partial status, offsets." }
+          ]
+        },
+        {
+          "id": "FT-09.06",
+          "title": "Accessibility, empty and onboarding states",
+          "userStory": "As a first-time user, I want guidance and accessible controls so that I can get value immediately regardless of how I use the app.",
+          "priority": "should",
+          "milestone": "M3",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Empty state explains the debugging workflow (spec §5.3 steps) and offers a sample query",
+            "axe-core scan reports no serious or critical violations on all states",
+            "All interactive elements reachable and operable by keyboard with visible focus"
+          ],
+          "tasks": [
+            { "id": "TK-09.06.01", "title": "Build empty/onboarding state with sample query", "type": "dev", "estimateHours": 1, "details": "Sample query targets bundled fixture." },
+            { "id": "TK-09.06.02", "title": "Accessibility pass and axe integration in Playwright", "type": "test", "estimateHours": 1.5, "details": "Contrast, focus order, aria labels." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-10",
+      "title": "Comparison, History & Export",
+      "description": "Side-by-side comparison of runs, session history and JSON export/import of inspection payloads.",
+      "goal": "A user can compare retrieval configurations and share or replay an inspection offline.",
+      "priority": "could",
+      "milestone": "M4",
+      "architectureRefs": ["§13 D-12", "§6.3"],
+      "dependsOn": ["EP-09"],
+      "acceptanceCriteria": [
+        "Last 10 inspections persisted locally and reloadable",
+        "Two runs comparable side by side with diffs highlighted",
+        "Exported payload re-imports to an identical view"
+      ],
+      "features": [
+        {
+          "id": "FT-10.01",
+          "title": "Session history",
+          "userStory": "As a user, I want my last 10 queries saved with full payloads so that I can return to earlier findings.",
+          "priority": "could",
+          "milestone": "M4",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "History stored in localStorage, max 10 entries, FIFO eviction, ~5 MB guard",
+            "Selecting an entry restores payload, threshold and template",
+            "Clear history action with confirmation"
+          ],
+          "tasks": [
+            { "id": "TK-10.01.01", "title": "Implement history store with size guard and schema validation on load", "type": "dev", "estimateHours": 1, "details": "Invalid/old-version entries discarded with notice." },
+            { "id": "TK-10.01.02", "title": "Build History drawer UI", "type": "dev", "estimateHours": 1.5, "details": "Shows query, adapter, time, accepted count." },
+            { "id": "TK-10.01.03", "title": "Tests for history store and UI", "type": "test", "estimateHours": 1, "details": "Eviction, quota exceeded, restore." }
+          ]
+        },
+        {
+          "id": "FT-10.02",
+          "title": "Side-by-side comparison mode",
+          "userStory": "As a user, I want to run the same query against two adapters or thresholds side by side so that I can see how retrieval quality differs.",
+          "priority": "could",
+          "milestone": "M4",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Compare view with two configurations (adapter, topK, threshold, template) run in parallel",
+            "Chunks present in only one side highlighted; overlap count shown",
+            "Score histograms overlaid or aligned; responses side by side"
+          ],
+          "tasks": [
+            { "id": "TK-10.02.01", "title": "Implement comparison state and parallel runs", "type": "dev", "estimateHours": 1.5, "details": "Reuses run lifecycle per side." },
+            { "id": "TK-10.02.02", "title": "Implement chunk set diff by id and text hash", "type": "dev", "estimateHours": 1, "details": "Text hash used across different stores." },
+            { "id": "TK-10.02.03", "title": "Build Compare view", "type": "dev", "estimateHours": 2.5, "details": "Two columns: chunks, histogram, response summary." },
+            { "id": "TK-10.02.04", "title": "Tests for diff logic and compare view", "type": "test", "estimateHours": 1, "details": "Identical, disjoint, partial overlap." }
+          ]
+        },
+        {
+          "id": "FT-10.03",
+          "title": "Export and import inspection JSON",
+          "userStory": "As an FDE, I want to export an inspection as JSON so that I can share it with the customer or replay it in a demo offline.",
+          "priority": "could",
+          "milestone": "M4",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Export downloads schema-valid payload including schemaVersion; filename includes timestamp",
+            "Export dialog warns the file may contain customer data",
+            "Import validates and loads into the inspector; invalid files rejected with reason"
+          ],
+          "tasks": [
+            { "id": "TK-10.03.01", "title": "Implement export with data warning", "type": "dev", "estimateHours": 0.5, "details": "Blob download; secrets never present in payload." },
+            { "id": "TK-10.03.02", "title": "Implement import with schema validation", "type": "dev", "estimateHours": 1, "details": "Drag-and-drop and file picker." },
+            { "id": "TK-10.03.03", "title": "Round-trip tests for export/import", "type": "test", "estimateHours": 0.5, "details": "Export → import → identical rendered state." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-11",
+      "title": "Security, Quality & Observability",
+      "description": "Localhost hardening, secret handling, structured logging and performance budgets.",
+      "goal": "The inspector is safe to run against customer data and fast enough to debug live.",
+      "priority": "must",
+      "milestone": "M5",
+      "architectureRefs": ["§12.2", "§12.4", "§12.5"],
+      "dependsOn": ["EP-02", "EP-03"],
+      "acceptanceCriteria": [
+        "Security checklist in ARCHITECTURE §12.2 verified by automated tests where possible",
+        "No secret value appears in any log, response, export or cache file",
+        "Performance budgets in ARCHITECTURE §12.5 met and enforced by benchmarks in CI"
+      ],
+      "features": [
+        {
+          "id": "FT-11.01",
+          "title": "Local security hardening",
+          "userStory": "As an FDE, I want the inspector locked down to my machine so that customer data and credentials cannot leak.",
+          "priority": "must",
+          "milestone": "M5",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Binds 127.0.0.1 by default; non-loopback bind requires --allow-remote and logs a warning",
+            "Host header allowlist and strict CORS reject cross-origin and DNS-rebinding requests",
+            "Request size and field limits enforced",
+            "pnpm audit has no high/critical advisories in CI"
+          ],
+          "tasks": [
+            { "id": "TK-11.01.01", "title": "Implement host allowlist middleware and bind guard", "type": "dev", "estimateHours": 1, "details": "Allow localhost, 127.0.0.1, [::1] with configured port." },
+            { "id": "TK-11.01.02", "title": "Enforce input limits across endpoints", "type": "dev", "estimateHours": 0.5, "details": "Via shared zod schemas and body limit." },
+            { "id": "TK-11.01.03", "title": "Add dependency audit to CI", "type": "ops", "estimateHours": 0.5, "details": "Fails on high/critical." },
+            { "id": "TK-11.01.04", "title": "Security tests: CORS, host header, path traversal, XSS rendering", "type": "test", "estimateHours": 2, "details": "Includes malicious chunk text with <script> and prompt-injection strings." }
+          ]
+        },
+        {
+          "id": "FT-11.02",
+          "title": "Structured logging and secret redaction",
+          "userStory": "As a maintainer, I want structured logs without customer content or secrets so that I can debug the tool safely.",
+          "priority": "must",
+          "milestone": "M5",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "pino JSON logs with requestId, stage, durationMs, adapter, model",
+            "Prompt/chunk/response content only logged at debug level when explicitly enabled",
+            "Redaction applied to keys matching secret patterns in logs and /adapters output"
+          ],
+          "tasks": [
+            { "id": "TK-11.02.01", "title": "Configure pino logger with redaction paths", "type": "dev", "estimateHours": 1, "details": "Shared redact() utility reused by /adapters." },
+            { "id": "TK-11.02.02", "title": "Instrument pipeline stages with log events", "type": "dev", "estimateHours": 0.5, "details": "stage_start / stage_end with duration." },
+            { "id": "TK-11.02.03", "title": "Secret-leak tests scanning logs, responses, exports and cache", "type": "test", "estimateHours": 1, "details": "Canary secrets injected via config." }
+          ]
+        },
+        {
+          "id": "FT-11.03",
+          "title": "Performance budgets and benchmarks",
+          "userStory": "As a user, I want the UI and server to feel instant so that I can iterate during a live customer session.",
+          "priority": "should",
+          "milestone": "M5",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Vitest bench suites for search, chunking, substring attribution and prompt rebuild",
+            "CI fails when a benchmark regresses > 25% vs baseline or exceeds budget",
+            "Slider interaction measured in Playwright under 16 ms per update for 100 candidates"
+          ],
+          "tasks": [
+            { "id": "TK-11.03.01", "title": "Write benchmark suites for hot paths", "type": "test", "estimateHours": 1.5, "details": "Synthetic 10k × 1024 dataset for search." },
+            { "id": "TK-11.03.02", "title": "Add UI interaction performance test", "type": "test", "estimateHours": 1, "details": "Performance.mark around slider input to render commit." },
+            { "id": "TK-11.03.03", "title": "Wire benchmark regression check into CI", "type": "ops", "estimateHours": 0.5, "details": "Baseline JSON committed." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-12",
+      "title": "Documentation, Packaging & Distribution",
+      "description": "README, setup guides, release packaging and launch content.",
+      "goal": "A new user goes from discovery to first inspection in under 5 minutes, and the project reaches its target audience.",
+      "priority": "should",
+      "milestone": "M5",
+      "architectureRefs": ["§1.1", "§7.4"],
+      "dependsOn": ["EP-03", "EP-09"],
+      "acceptanceCriteria": [
+        "README quickstart verified on a clean machine in < 5 minutes",
+        "Tagged GitHub release with changelog",
+        "Launch posts published to planned channels"
+      ],
+      "features": [
+        {
+          "id": "FT-12.01",
+          "title": "README and setup guides",
+          "userStory": "As a new user, I want clear setup docs for each adapter so that I can connect to my store without reading code.",
+          "priority": "must",
+          "milestone": "M5",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Quickstart with bundled sample data and no external database",
+            "Per-adapter guides: in-memory JSON format, Chroma connection, Supabase SQL function (with dimension note), file directory",
+            "Debugging playbook mirroring spec §5.3 with screenshots",
+            "Troubleshooting section covering embedding model mismatch and missing RPC function"
+          ],
+          "tasks": [
+            { "id": "TK-12.01.01", "title": "Write README quickstart and feature overview", "type": "docs", "estimateHours": 1.5, "details": "Includes demo GIF." },
+            { "id": "TK-12.01.02", "title": "Write per-adapter setup guides including match_documents.sql", "type": "docs", "estimateHours": 1.5, "details": "Links to sql/match_documents.sql." },
+            { "id": "TK-12.01.03", "title": "Write debugging playbook and troubleshooting guide", "type": "docs", "estimateHours": 1, "details": "Maps symptoms to panels." },
+            { "id": "TK-12.01.04", "title": "Clean-machine quickstart verification", "type": "test", "estimateHours": 0.5, "details": "Fresh container, follow README verbatim, time it." }
+          ]
+        },
+        {
+          "id": "FT-12.02",
+          "title": "Release packaging",
+          "userStory": "As a user, I want to install and run the inspector with a single command so that setup friction is minimal.",
+          "priority": "should",
+          "milestone": "M5",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Production build serves the web app from the Hono server on one port",
+            "`npx rag-pipeline-inspector --config ./rag-inspector.config.json` starts the app",
+            "Semantic-versioned GitHub release with changelog generated from conventional commits"
+          ],
+          "tasks": [
+            { "id": "TK-12.02.01", "title": "Serve built web assets from Hono in production mode", "type": "dev", "estimateHours": 1, "details": "serveStatic with SPA fallback." },
+            { "id": "TK-12.02.02", "title": "Create CLI entrypoint and npm package configuration", "type": "dev", "estimateHours": 1, "details": "bin field; --port, --config, --allow-remote flags." },
+            { "id": "TK-12.02.03", "title": "Set up release workflow and changelog", "type": "ops", "estimateHours": 1, "details": "Tag-triggered GitHub Action." },
+            { "id": "TK-12.02.04", "title": "Smoke test packaged CLI in CI", "type": "test", "estimateHours": 0.5, "details": "npm pack → install → start → GET /health." }
+          ]
+        },
+        {
+          "id": "FT-12.03",
+          "title": "Distribution and launch",
+          "userStory": "As the author, I want the project in front of AI engineers and FDEs so that it builds credibility and gets feedback.",
+          "priority": "could",
+          "milestone": "M5",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "dev.to article: '90% of RAG failures I've debugged were retrieval problems' published",
+            "Posts on r/LocalLLaMA and r/ClaudeAI; X/Twitter post tagging Chroma and Supabase",
+            "Submissions to Claude-ecosystem community tool lists"
+          ],
+          "tasks": [
+            { "id": "TK-12.03.01", "title": "Record demo video/GIF of the diagnostic workflow", "type": "docs", "estimateHours": 1, "details": "Uses bundled sample with a seeded retrieval failure." },
+            { "id": "TK-12.03.02", "title": "Write and publish dev.to article", "type": "docs", "estimateHours": 2, "details": "Walks through a real-looking failure diagnosed with the tool." },
+            { "id": "TK-12.03.03", "title": "Publish community posts and directory submissions", "type": "docs", "estimateHours": 1, "details": "Track links in README." }
+          ]
+        }
+      ]
+    }
+  ]
+}
