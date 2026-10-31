@@ -39,6 +39,8 @@ export const ConfigSchema = z.object({
     .array(AdapterConfigSchema.extend({ options: AdapterConfigSchema.shape.options.default({}) }))
     .default([]),
   testMode: z.boolean().default(false),
+  /** Browser origins allowed to call the API (the web UI). */
+  corsOrigins: z.array(z.url()).default(["http://localhost:5173", "http://127.0.0.1:5173"]),
 });
 
 export type Config = z.infer<typeof ConfigSchema> & {
@@ -97,6 +99,8 @@ function envLayer(env: LoadConfigInput["env"]) {
     Object.fromEntries(Object.entries(ENV_TIMEOUTS).map(([e, k]) => [k, env[e]])),
   );
   if (Object.keys(timeouts).length) layer.timeouts = timeouts;
+  if (env.RPI_CORS_ORIGINS)
+    layer.corsOrigins = env.RPI_CORS_ORIGINS.split(",").map((o) => o.trim());
   if (env.RPI_TEST_MODE) layer.testMode = env.RPI_TEST_MODE === "1" || env.RPI_TEST_MODE === "true";
   return compact(layer);
 }
@@ -172,7 +176,8 @@ export function loadConfig({
   if (config.adapters.length === 0) config.adapters = DEFAULT_ADAPTERS.map((a) => ({ ...a }));
 
   const warnings: string[] = [];
-  if (!config.anthropicApiKey) {
+  // Test mode uses an offline Claude transport, so no key is needed.
+  if (!config.anthropicApiKey && !config.testMode) {
     warnings.push(
       "ANTHROPIC_API_KEY is not set: generation is disabled (retrieval and prompt inspection still work).",
     );

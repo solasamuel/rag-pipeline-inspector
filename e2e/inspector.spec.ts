@@ -1,0 +1,68 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+const panel = (page: Page, name: RegExp) => page.getByRole("region", { name });
+
+async function runQuery(
+  page: Page,
+  query: string,
+  settings: { topK?: number; threshold?: number } = {},
+) {
+  await page.goto("/");
+  await expect(page.getByRole("combobox", { name: "Adapter" })).toHaveValue("sample");
+  if (settings.topK !== undefined)
+    await page.getByRole("spinbutton", { name: "Top K" }).fill(String(settings.topK));
+  if (settings.threshold !== undefined)
+    await page.getByRole("spinbutton", { name: "Threshold" }).fill(String(settings.threshold));
+  await page.getByRole("textbox", { name: "Query" }).fill(query);
+  await page.getByRole("button", { name: "Run" }).click();
+}
+
+test("TC-E2E-004 zero-config time-to-first-insight", async ({ page }) => {
+  const started = Date.now();
+  await runQuery(page, "How do I reset my password?");
+
+  const chunks = panel(page, /retrieved chunks/i);
+  await expect(chunks.getByRole("article").first()).toContainText("help/accounts.md");
+  await expect(panel(page, /injected prompt/i).getByTestId("full-prompt")).toContainText(
+    "[Source: help/accounts.md]",
+  );
+  await expect(panel(page, /response/i)).toContainText("According to help/accounts.md");
+  expect(Date.now() - started).toBeLessThan(5000);
+});
+
+test("TC-UI-001 three equal panels scroll independently", async ({ page }) => {
+  await runQuery(page, "How many days do I have to return an item for a refund?", {
+    topK: 15,
+    threshold: 0.5,
+  });
+  const regions = [
+    panel(page, /retrieved chunks/i),
+    panel(page, /injected prompt/i),
+    panel(page, /^response$/i),
+  ];
+  await expect(regions[0]!.getByRole("article")).toHaveCount(15);
+
+  const widths = await Promise.all(regions.map(async (r) => (await r.boundingBox())!.width));
+  for (const w of widths) expect(Math.abs(w - widths[0]!)).toBeLessThanOrEqual(2);
+
+  await regions[0]!.evaluate((el) => el.scrollTo(0, 400));
+  expect(await regions[0]!.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await regions[1]!.evaluate((el) => el.scrollTop)).toBe(0);
+  expect(await regions[2]!.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
+test("seeded failure: the threshold cuts out the answer and the inspector says so", async ({
+  page,
+}) => {
+  await runQuery(page, "How long does express shipping take?");
+  const chunks = panel(page, /retrieved chunks/i);
+  await expect(chunks).toContainText("No chunk scored above the threshold.");
+  await expect(chunks).toContainText(/candidates below the 0\.70 threshold/);
+  await expect(page.getByRole("list", { name: "Warnings" })).toContainText(
+    "No chunks passed the threshold",
+  );
+  await expect(panel(page, /^response$/i)).toContainText(
+    "I could not find the answer in the provided context.",
+  );
+});

@@ -13,7 +13,7 @@ const renderApp = (api: ApiClient) => {
 
 describe("TC-UI-005 query bar populates adapters and enforces run rules", () => {
   it("disables errored adapters, requires a query and submits with Cmd+Enter", async () => {
-    const query = vi.fn(async () => makePayload());
+    const query = vi.fn<ApiClient["query"]>(async () => makePayload());
     const user = renderApp(fakeApi(query));
 
     const adapter = await screen.findByRole("combobox", { name: /adapter/i });

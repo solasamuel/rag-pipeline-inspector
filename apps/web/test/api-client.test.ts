@@ -27,9 +27,11 @@ describe("TC-UI-004 API client validates responses against the shared schema", (
       fetch: respond(broken),
       validate: true,
     });
-    await expect(api.query({ query: "q", adapterId: "sample" })).rejects.toThrow(
-      /prompt\.fullPrompt/,
-    );
+    // toThrow(regex) misreads errors under jsdom (cross-realm Error), so match the message directly.
+    await expect(api.query({ query: "q", adapterId: "sample" })).rejects.toMatchObject({
+      code: "INVALID_RESPONSE",
+      message: expect.stringMatching(/prompt\.fullPrompt/),
+    });
   });
 
   it("maps the server error envelope to ApiError", async () => {

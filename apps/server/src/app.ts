@@ -17,7 +17,6 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Config } from "./config";
 import { redactOptions } from "./redact";
 
-export const ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"];
 const MAX_BODY_BYTES = 1024 * 1024;
 
 export interface AppDeps {
@@ -50,7 +49,7 @@ export function createApp({ config, registry, claude, log = () => {} }: AppDeps)
   const app = new Hono<Env>();
 
   app.use(requestId());
-  app.use(cors({ origin: (origin) => (ALLOWED_ORIGINS.includes(origin) ? origin : null) }));
+  app.use(cors({ origin: (origin) => (config.corsOrigins.includes(origin) ? origin : null) }));
   app.use(async (c, next) => {
     const start = performance.now();
     await next();
