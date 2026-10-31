@@ -1,0 +1,246 @@
+import { InspectionPayloadSchema } from "@rpi/shared";
+import { describe, expect, it } from "vitest";
+import { postJson, testApp } from "./helpers";
+
+const CANARY = "sk-ant-CANARY-91c2d0";
+
+describe("TC-API-002 GET /health reports status without secret values", () => {
+  it("returns adapters and key presence booleans only", async () => {
+    const { app } = testApp({ ANTHROPIC_API_KEY: CANARY });
+    const res = await app.request("/health");
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).not.toContain(CANARY);
+    expect(JSON.parse(text)).toMatchObject({
+      status: "ok",
+      testMode: true,
+      keys: { anthropic: true, voyage: false, openai: false },
+      adapters: [{ id: "sample", kind: "in-memory", status: "unconnected" }],
+    });
+  });
+});
+
+describe("TC-API-003 request ids and the error envelope", () => {
+  it("sets X-Request-Id on every response and echoes it in errors", async () => {
+    const { app } = testApp();
+    const ok = await app.request("/health");
+    expect(ok.headers.get("x-request-id")).toBeTruthy();
+
+    const bad = await app.request("/query", postJson({ query: "" }));
+    expect(bad.status).toBe(400);
+    const body = await bad.json();
+    expect(body).toMatchObject({
+      error: { code: "VALIDATION_ERROR", requestId: bad.headers.get("x-request-id") },
+    });
+  });
+
+  it("hides internals for unexpected errors", async () => {
+    const { app } = testApp();
+    app.get("/__boom", () => {
+      throw new Error("secret stack detail");
+    });
+    const res = await app.request("/__boom");
+    expect(res.status).toBe(500);
+    const text = await res.text();
+    expect(JSON.parse(text)).toMatchObject({
+      error: { code: "INTERNAL_ERROR", message: "Internal server error" },
+    });
+    expect(text).not.toContain("secret stack detail");
+  });
+});
+
+describe("TC-API-004 POST /query happy path", () => {
+  it("returns a schema-valid payload from the sample adapter", async () => {
+    const { app } = testApp();
+    const res = await app.request(
+      "/query",
+      postJson({ query: "How do I reset my password?", adapterId: "sample" }),
+    );
+    expect(res.status).toBe(200);
+    const payload = InspectionPayloadSchema.parse(await res.json());
+    expect(payload.schemaVersion).toBe("1");
+    expect(payload.retrievedChunks.length).toBeGreaterThan(0);
+    expect(payload.retrievedChunks[0]!.source).toBe("help/accounts.md");
+    const scores = payload.retrievedChunks.map((c) => c.score);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
+    expect(payload.response.text).toMatch(/help\/accounts\.md/);
+    expect(payload.response.error).toBeUndefined();
+  });
+});
+
+describe("TC-API-005 defaults are echoed in payload.request", () => {
+  it("fills topK, threshold, template, ordering, attribution and model", async () => {
+    const { app } = testApp();
+    const payload = await (
+      await app.request("/query", postJson({ query: "q?", adapterId: "sample" }))
+    ).json();
+    expect(payload.request).toMatchObject({
+      adapterId: "sample",
+      topK: 5,
+      threshold: 0.7,
+      chunkOrdering: "score",
+      attribution: { enabled: true, llmPass: "auto" },
+      model: "claude-sonnet-5-5",
+      maxTokens: 1024,
+    });
+    expect(payload.request.systemPromptTemplate).toContain("{{chunks}}");
+  });
+});
+
+describe("TC-API-006 invalid input and unknown adapters are rejected", () => {
+  it("400 with field details for a bad threshold", async () => {
+    const { app } = testApp();
+    const res = await app.request(
+      "/query",
+      postJson({ query: "q", adapterId: "sample", threshold: "high" }),
+    );
+    expect(res.status).toBe(400);
+    const { error } = await res.json();
+    expect(error.code).toBe("VALIDATION_ERROR");
+    expect(error.details.issues.map((i: { path: string }) => i.path)).toContain("threshold");
+  });
+
+  it("404 listing available adapters", async () => {
+    const { app } = testApp();
+    const res = await app.request("/query", postJson({ query: "q", adapterId: "nope" }));
+    expect(res.status).toBe(404);
+    expect((await res.json()).error).toMatchObject({
+      code: "ADAPTER_NOT_FOUND",
+      message: expect.stringMatching(/sample/),
+    });
+  });
+
+  it("400 for malformed JSON", async () => {
+    const { app } = testApp();
+    const res = await app.request("/query", postJson("{ nope"));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("413 for bodies over 1 MB", async () => {
+    const { app } = testApp();
+    const res = await app.request(
+      "/query",
+      postJson({ query: "q", adapterId: "sample", pad: "x".repeat(1_100_000) }),
+    );
+    expect(res.status).toBe(413);
+    expect((await res.json()).error.code).toBe("VALIDATION_ERROR");
+  });
+});
+
+describe("TC-API-010 adapter connect failures map to 502 with a hint", () => {
+  it("returns ADAPTER_CONNECT_FAILED for a missing store file", async () => {
+    const { app } = testApp(
+      {},
+      { adapters: [{ id: "broken", kind: "in-memory", options: { path: "nope.json" } }] },
+    );
+    const res = await app.request("/query", postJson({ query: "q", adapterId: "broken" }));
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toMatchObject({
+      code: "ADAPTER_CONNECT_FAILED",
+      message: expect.stringMatching(/nope\.json/),
+    });
+  });
+});
+
+describe("TC-API-011 GET /adapters lists adapters with redacted options", () => {
+  it("redacts secret-looking option values", async () => {
+    const { app } = testApp(
+      {},
+      {
+        adapters: [
+          {
+            id: "sample",
+            kind: "in-memory",
+            options: { path: "fixtures/sample.json" },
+            embeddingProvider: "fake:256",
+          },
+          { id: "sb", kind: "supabase", options: { url: "https://x.supabase.co", key: CANARY } },
+        ],
+      },
+    );
+    const res = await app.request("/adapters");
+    const text = await res.text();
+    expect(text).not.toContain(CANARY);
+    const { adapters } = JSON.parse(text);
+    expect(adapters[1]).toMatchObject({
+      id: "sb",
+      kind: "supabase",
+      status: "unconnected",
+      options: { url: "https://x.supabase.co", key: "sk-…c2d0" },
+    });
+    expect(adapters[0].options).toEqual({ path: "fixtures/sample.json" });
+  });
+
+  it("shows capabilities once connected", async () => {
+    const { app } = testApp();
+    await app.request("/query", postJson({ query: "q?", adapterId: "sample" }));
+    const { adapters } = await (await app.request("/adapters")).json();
+    expect(adapters[0]).toMatchObject({
+      status: "connected",
+      capabilities: { nativeMetric: "cosine_similarity", embeddingDimensions: 256 },
+    });
+  });
+});
+
+describe("TC-API-013 GET /config/defaults returns the UI's initial state", () => {
+  it("returns template, topK, threshold and model", async () => {
+    const { app } = testApp();
+    const defaults = await (await app.request("/config/defaults")).json();
+    expect(defaults).toMatchObject({
+      topK: 5,
+      threshold: 0.7,
+      model: "claude-sonnet-5-5",
+      chunkOrdering: "score",
+      generationEnabled: true,
+    });
+    expect(defaults.systemPromptTemplate).toContain("{{chunks}}");
+  });
+});
+
+describe("TC-GEN-006 missing API key yields a retrieval-only payload", () => {
+  it("returns 200 with chunks, prompt and a generation error", async () => {
+    const { app } = testApp(
+      { RPI_TEST_MODE: "0" },
+      {
+        adapters: [
+          {
+            id: "sample",
+            kind: "in-memory",
+            options: { path: "fixtures/sample.json" },
+            embeddingProvider: "fake:256",
+          },
+        ],
+      },
+    );
+    const res = await app.request(
+      "/query",
+      postJson({ query: "How do I reset my password?", adapterId: "sample" }),
+    );
+    expect(res.status).toBe(200);
+    const payload = await res.json();
+    expect(payload.retrievedChunks.length).toBeGreaterThan(0);
+    expect(payload.prompt.fullPrompt).toContain("[Source: help/accounts.md]");
+    expect(payload.response.error).toMatchObject({
+      code: "GENERATION_FAILED",
+      hint: expect.stringMatching(/ANTHROPIC_API_KEY/),
+    });
+  });
+});
+
+describe("CORS only allows the local web origins", () => {
+  it("allows the Vite dev origin and not others", async () => {
+    const { app } = testApp();
+    const preflight = (origin: string) =>
+      app.request("/query", {
+        method: "OPTIONS",
+        headers: { origin, "access-control-request-method": "POST" },
+      });
+    expect(
+      (await preflight("http://localhost:5173")).headers.get("access-control-allow-origin"),
+    ).toBe("http://localhost:5173");
+    expect(
+      (await preflight("https://evil.example")).headers.get("access-control-allow-origin"),
+    ).toBeNull();
+  });
+});
