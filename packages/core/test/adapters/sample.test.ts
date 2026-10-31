@@ -34,3 +34,11 @@ describe("TC-ADP-009 sample fixture demonstrates accepted and rejected chunks", 
     expect(sources).toContain("archive/refunds-2023.md");
   });
 });
+
+describe("fixtures/sample.json is in sync with fixtures/sample-source.json", () => {
+  it("matches a fresh build", async () => {
+    const { buildSample } = await import("../../../../scripts/build-sample");
+    const committed = JSON.parse(await readFile(`${repoRoot}fixtures/sample.json`, "utf8"));
+    expect(committed).toEqual(await buildSample(`${repoRoot}fixtures/sample-source.json`));
+  });
+});

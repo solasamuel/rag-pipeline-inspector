@@ -3,3 +3,4 @@ docs/test-plan.json
 coverage
 dist
 docs/
+fixtures/sample.json
