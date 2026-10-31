@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`TC-PRM-006 system/user split and canonical fullPrompt > renders [SYSTEM] and [USER] blocks 1`] = `
+"[SYSTEM]
+You are a helpful assistant. Answer the user's question using only the context below.
+If the context does not contain the answer, say so.
+
+<context>
+[Source: a.md]
+Refunds are accepted within 30 days.
+
+[Source: b.txt]
+Shipping takes 5 working days.
+</context>
+
+[USER]
+What is the refund window?"
+`;
