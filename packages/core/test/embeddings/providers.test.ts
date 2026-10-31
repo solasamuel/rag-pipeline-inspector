@@ -8,7 +8,7 @@ import {
 } from "../../src";
 import { embeddingsResponse, fakeFetch, status } from "./helpers";
 
-const noSleep = () => Promise.resolve();
+const noSleep = (_ms: number) => Promise.resolve();
 
 describe("TC-EMB-001 provider factory parses provider ids", () => {
   const keys = { voyageApiKey: "vk", openaiApiKey: "ok" };
