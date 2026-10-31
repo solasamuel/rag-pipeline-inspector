@@ -1,6 +1,6 @@
 import { InspectionPayloadSchema } from "@rpi/shared";
 import { describe, expect, it } from "vitest";
-import { postJson, testApp } from "./helpers";
+import { postJson, readJson, testApp } from "./helpers";
 
 const CANARY = "sk-ant-CANARY-91c2d0";
 
@@ -28,7 +28,7 @@ describe("TC-API-003 request ids and the error envelope", () => {
 
     const bad = await app.request("/query", postJson({ query: "" }));
     expect(bad.status).toBe(400);
-    const body = await bad.json();
+    const body = await readJson(bad);
     expect(body).toMatchObject({
       error: { code: "VALIDATION_ERROR", requestId: bad.headers.get("x-request-id") },
     });
@@ -57,7 +57,7 @@ describe("TC-API-004 POST /query happy path", () => {
       postJson({ query: "How do I reset my password?", adapterId: "sample" }),
     );
     expect(res.status).toBe(200);
-    const payload = InspectionPayloadSchema.parse(await res.json());
+    const payload = InspectionPayloadSchema.parse(await readJson(res));
     expect(payload.schemaVersion).toBe("1");
     expect(payload.retrievedChunks.length).toBeGreaterThan(0);
     expect(payload.retrievedChunks[0]!.source).toBe("help/accounts.md");
@@ -71,9 +71,9 @@ describe("TC-API-004 POST /query happy path", () => {
 describe("TC-API-005 defaults are echoed in payload.request", () => {
   it("fills topK, threshold, template, ordering, attribution and model", async () => {
     const { app } = testApp();
-    const payload = await (
-      await app.request("/query", postJson({ query: "q?", adapterId: "sample" }))
-    ).json();
+    const payload = await readJson(
+      await app.request("/query", postJson({ query: "q?", adapterId: "sample" })),
+    );
     expect(payload.request).toMatchObject({
       adapterId: "sample",
       topK: 5,
@@ -95,7 +95,7 @@ describe("TC-API-006 invalid input and unknown adapters are rejected", () => {
       postJson({ query: "q", adapterId: "sample", threshold: "high" }),
     );
     expect(res.status).toBe(400);
-    const { error } = await res.json();
+    const { error } = await readJson(res);
     expect(error.code).toBe("VALIDATION_ERROR");
     expect(error.details.issues.map((i: { path: string }) => i.path)).toContain("threshold");
   });
@@ -104,7 +104,7 @@ describe("TC-API-006 invalid input and unknown adapters are rejected", () => {
     const { app } = testApp();
     const res = await app.request("/query", postJson({ query: "q", adapterId: "nope" }));
     expect(res.status).toBe(404);
-    expect((await res.json()).error).toMatchObject({
+    expect((await readJson(res)).error).toMatchObject({
       code: "ADAPTER_NOT_FOUND",
       message: expect.stringMatching(/sample/),
     });
@@ -114,7 +114,7 @@ describe("TC-API-006 invalid input and unknown adapters are rejected", () => {
     const { app } = testApp();
     const res = await app.request("/query", postJson("{ nope"));
     expect(res.status).toBe(400);
-    expect((await res.json()).error.code).toBe("VALIDATION_ERROR");
+    expect((await readJson(res)).error.code).toBe("VALIDATION_ERROR");
   });
 
   it("413 for bodies over 1 MB", async () => {
@@ -124,7 +124,7 @@ describe("TC-API-006 invalid input and unknown adapters are rejected", () => {
       postJson({ query: "q", adapterId: "sample", pad: "x".repeat(1_100_000) }),
     );
     expect(res.status).toBe(413);
-    expect((await res.json()).error.code).toBe("VALIDATION_ERROR");
+    expect((await readJson(res)).error.code).toBe("VALIDATION_ERROR");
   });
 });
 
@@ -136,7 +136,7 @@ describe("TC-API-010 adapter connect failures map to 502 with a hint", () => {
     );
     const res = await app.request("/query", postJson({ query: "q", adapterId: "broken" }));
     expect(res.status).toBe(502);
-    expect((await res.json()).error).toMatchObject({
+    expect((await readJson(res)).error).toMatchObject({
       code: "ADAPTER_CONNECT_FAILED",
       message: expect.stringMatching(/nope\.json/),
     });
@@ -175,7 +175,7 @@ describe("TC-API-011 GET /adapters lists adapters with redacted options", () => 
   it("shows capabilities once connected", async () => {
     const { app } = testApp();
     await app.request("/query", postJson({ query: "q?", adapterId: "sample" }));
-    const { adapters } = await (await app.request("/adapters")).json();
+    const { adapters } = await readJson(await app.request("/adapters"));
     expect(adapters[0]).toMatchObject({
       status: "connected",
       capabilities: { nativeMetric: "cosine_similarity", embeddingDimensions: 256 },
@@ -186,7 +186,7 @@ describe("TC-API-011 GET /adapters lists adapters with redacted options", () => 
 describe("TC-API-013 GET /config/defaults returns the UI's initial state", () => {
   it("returns template, topK, threshold and model", async () => {
     const { app } = testApp();
-    const defaults = await (await app.request("/config/defaults")).json();
+    const defaults = await readJson(await app.request("/config/defaults"));
     expect(defaults).toMatchObject({
       topK: 5,
       threshold: 0.7,
@@ -218,7 +218,7 @@ describe("TC-GEN-006 missing API key yields a retrieval-only payload", () => {
       postJson({ query: "How do I reset my password?", adapterId: "sample" }),
     );
     expect(res.status).toBe(200);
-    const payload = await res.json();
+    const payload = await readJson(res);
     expect(payload.retrievedChunks.length).toBeGreaterThan(0);
     expect(payload.prompt.fullPrompt).toContain("[Source: help/accounts.md]");
     expect(payload.response.error).toMatchObject({

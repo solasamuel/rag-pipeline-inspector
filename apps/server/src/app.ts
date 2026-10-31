@@ -1,0 +1,142 @@
+import type { AdapterRegistry, ClaudeClient } from "@rpi/core";
+import { runInspection } from "@rpi/core";
+import {
+  AppError,
+  QUERY_DEFAULTS,
+  QueryRequestSchema,
+  ValidationError,
+  resolveQueryRequest,
+} from "@rpi/shared";
+import type { ErrorCode } from "@rpi/shared";
+import { Hono } from "hono";
+import type { Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { cors } from "hono/cors";
+import { requestId } from "hono/request-id";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+import type { Config } from "./config";
+import { redactOptions } from "./redact";
+
+export const ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"];
+const MAX_BODY_BYTES = 1024 * 1024;
+
+export interface AppDeps {
+  config: Config;
+  registry: AdapterRegistry;
+  claude: ClaudeClient;
+  log?: (entry: Record<string, unknown>) => void;
+}
+
+type Env = { Variables: { requestId: string } };
+
+function errorBody(
+  c: Context<Env>,
+  code: ErrorCode,
+  message: string,
+  extra: { hint?: string; details?: unknown } = {},
+) {
+  return {
+    error: {
+      code,
+      message,
+      requestId: c.get("requestId"),
+      ...(extra.hint ? { hint: extra.hint } : {}),
+      ...(extra.details ? { details: extra.details } : {}),
+    },
+  };
+}
+
+export function createApp({ config, registry, claude, log = () => {} }: AppDeps) {
+  const app = new Hono<Env>();
+
+  app.use(requestId());
+  app.use(cors({ origin: (origin) => (ALLOWED_ORIGINS.includes(origin) ? origin : null) }));
+  app.use(async (c, next) => {
+    const start = performance.now();
+    await next();
+    log({
+      requestId: c.get("requestId"),
+      method: c.req.method,
+      path: c.req.path,
+      status: c.res.status,
+      durationMs: Math.round(performance.now() - start),
+    });
+  });
+
+  app.onError((err, c) => {
+    if (err instanceof AppError) {
+      return c.json(
+        errorBody(c, err.code, err.message, { hint: err.hint, details: err.details }),
+        err.httpStatus as ContentfulStatusCode,
+      );
+    }
+    log({ requestId: c.get("requestId"), level: "error", error: err.message, stack: err.stack });
+    return c.json(errorBody(c, "INTERNAL_ERROR", "Internal server error"), 500);
+  });
+
+  app.get("/health", (c) =>
+    c.json({
+      status: "ok",
+      testMode: config.testMode,
+      keys: {
+        anthropic: claude.configured,
+        voyage: Boolean(config.voyageApiKey),
+        openai: Boolean(config.openaiApiKey),
+      },
+      adapters: registry.list().map(({ id, kind, status }) => ({ id, kind, status })),
+    }),
+  );
+
+  app.get("/adapters", (c) => {
+    const optionsById = new Map(config.adapters.map((a) => [a.id, redactOptions(a.options)]));
+    return c.json({
+      adapters: registry.list().map((a) => ({ ...a, options: optionsById.get(a.id) ?? {} })),
+    });
+  });
+
+  app.get("/config/defaults", (c) =>
+    c.json({
+      ...QUERY_DEFAULTS,
+      model: config.model,
+      maxTokens: config.maxTokens,
+      generationEnabled: claude.configured,
+    }),
+  );
+
+  app.post(
+    "/query",
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: (c) =>
+        c.json(errorBody(c as Context<Env>, "VALIDATION_ERROR", "Request body exceeds 1 MB"), 413),
+    }),
+    async (c) => {
+      const body = await c.req.json().catch((cause: unknown) => {
+        throw new ValidationError("Request body must be valid JSON", { cause });
+      });
+      const parsed = QueryRequestSchema.safeParse(body);
+      if (!parsed.success) {
+        throw new ValidationError("Invalid query request", {
+          details: {
+            issues: parsed.error.issues.map((i) => ({
+              path: i.path.join("."),
+              message: i.message,
+            })),
+          },
+        });
+      }
+      const resolved = resolveQueryRequest(parsed.data, {
+        model: config.model,
+        maxTokens: config.maxTokens,
+      });
+      const payload = await runInspection(
+        { getAdapter: (id) => registry.get(id), claude },
+        { query: parsed.data.query, ...resolved },
+        c.req.raw.signal,
+      );
+      return c.json(payload);
+    },
+  );
+
+  return app;
+}

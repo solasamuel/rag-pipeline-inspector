@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { isAbsolute, resolve } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { AdapterConfigSchema } from "@rpi/shared";
 import { z } from "zod";
@@ -21,7 +21,8 @@ const TimeoutsSchema = z.object({
 });
 
 export const ConfigSchema = z.object({
-  port: z.coerce.number().int().min(1).max(65_535).default(3333),
+  // 0 picks a free port (useful for tests).
+  port: z.coerce.number().int().min(0).max(65_535).default(3333),
   host: z.string().min(1).default("127.0.0.1"),
   allowRemote: z.boolean().default(false),
   anthropicApiKey: z.string().min(1).optional(),
@@ -40,7 +41,10 @@ export const ConfigSchema = z.object({
   testMode: z.boolean().default(false),
 });
 
-export type Config = z.infer<typeof ConfigSchema>;
+export type Config = z.infer<typeof ConfigSchema> & {
+  /** Directory relative adapter paths resolve against: the config file's directory, else cwd. */
+  baseDir: string;
+};
 
 export class ConfigError extends Error {
   override name = "ConfigError";
@@ -164,7 +168,7 @@ export function loadConfig({
     );
   }
 
-  const config = parsed.data;
+  const config: Config = { ...parsed.data, baseDir: file.found ? dirname(path) : cwd };
   if (config.adapters.length === 0) config.adapters = DEFAULT_ADAPTERS.map((a) => ({ ...a }));
 
   const warnings: string[] = [];

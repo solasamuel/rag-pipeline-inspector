@@ -9,7 +9,11 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.5",
+    "@rpi/core": "workspace:*",
     "@rpi/shared": "workspace:*",
+    "@rpi/testing": "workspace:*",
+    "hono": "^4.13.14",
     "zod": "^4.6.7"
   }
 }

@@ -22,3 +22,7 @@ export const postJson = (body: unknown, headers: Record<string, string> = {}) =>
   headers: { "content-type": "application/json", ...headers },
   body: typeof body === "string" ? body : JSON.stringify(body),
 });
+
+/** Test-only: bodies are asserted structurally, so loose typing keeps assertions readable. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const readJson = async (res: Response): Promise<any> => res.json();
