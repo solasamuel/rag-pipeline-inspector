@@ -56,6 +56,10 @@ importers:
       '@rpi/shared':
         specifier: workspace:*
         version: link:../shared
+    devDependencies:
+      '@rpi/testing':
+        specifier: workspace:*
+        version: link:../testing
 
   packages/shared:
     dependencies:

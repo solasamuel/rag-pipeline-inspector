@@ -11,5 +11,8 @@
   },
   "dependencies": {
     "@rpi/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@rpi/testing": "workspace:*"
   }
 }
