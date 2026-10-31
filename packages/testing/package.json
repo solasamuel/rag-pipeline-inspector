@@ -1,0 +1,19 @@
+{
+  "name": "@rpi/testing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./setup": "./src/setup.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "msw": "^3.0.3"
+  },
+  "devDependencies": {
+    "@rpi/shared": "workspace:*"
+  }
+}
