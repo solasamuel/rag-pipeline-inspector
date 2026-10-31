@@ -52,6 +52,11 @@ describe("TC-FND-010 invalid configuration fails fast with a readable message", 
     expect(config.anthropicApiKey).toBeUndefined();
     expect(warnings.join("\n")).toMatch(/ANTHROPIC_API_KEY.*generation is disabled/i);
   });
+
+  it("does not warn about the API key in test mode", () => {
+    const { warnings } = loadConfig({ argv: [], env: { RPI_TEST_MODE: "1" }, cwd: "/w", readFile: files({}) });
+    expect(warnings).toEqual([]);
+  });
 });
 
 describe("TC-FND-011 zero-config start uses the bundled sample adapter", () => {
@@ -68,5 +73,17 @@ describe("TC-FND-011 zero-config start uses the bundled sample adapter", () => {
     ]);
     expect(config.host).toBe("127.0.0.1");
     expect(config.model).toBe("claude-sonnet-5-5");
+  });
+});
+
+describe("CORS origins", () => {
+  it("defaults to the Vite dev origin and can be overridden with RPI_CORS_ORIGINS", () => {
+    const load = (env: Record<string, string>) =>
+      loadConfig({ argv: [], env, cwd: "/w", readFile: files({}) }).config.corsOrigins;
+    expect(load({})).toEqual(["http://localhost:5173", "http://127.0.0.1:5173"]);
+    expect(load({ RPI_CORS_ORIGINS: "http://127.0.0.1:5174, http://localhost:5174" })).toEqual([
+      "http://127.0.0.1:5174",
+      "http://localhost:5174",
+    ]);
   });
 });

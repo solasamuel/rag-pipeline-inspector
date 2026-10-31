@@ -1,0 +1,141 @@
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import type { InspectionPayload, PromptSection } from "@rpi/shared";
+
+const formatNumber = (n: number) => n.toLocaleString("en-GB");
+
+/** Renders [SYSTEM]/[USER] markers inside unlabelled text as visible boundaries. */
+function Gap({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\[SYSTEM\]|\[USER\])/).map((part, i) =>
+        part === "[SYSTEM]" || part === "[USER]" ? (
+          <span
+            key={i}
+            className="boundary"
+            data-boundary={part === "[SYSTEM]" ? "system" : "user"}
+          >
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+/** Splits [start, end) of `text` into the given non-overlapping spans and the gaps between them. */
+function spansWithGaps(
+  text: string,
+  start: number,
+  end: number,
+  spans: PromptSection[],
+  render: (s: PromptSection) => ReactNode,
+): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  let pos = start;
+  for (const span of [...spans].sort((a, b) => a.start - b.start)) {
+    if (span.start > pos) nodes.push(<Gap key={`gap-${pos}`} text={text.slice(pos, span.start)} />);
+    nodes.push(render(span));
+    pos = span.end;
+  }
+  if (pos < end) nodes.push(<Gap key={`gap-${pos}`} text={text.slice(pos, end)} />);
+  return nodes;
+}
+
+function SectionedPrompt({
+  fullPrompt,
+  sections,
+}: {
+  fullPrompt: string;
+  sections: PromptSection[];
+}) {
+  const topLevel = sections.filter((s) => s.kind !== "chunk");
+  const chunkSections = sections.filter((s) => s.kind === "chunk");
+  return (
+    <pre className="prompt" data-testid="full-prompt">
+      {spansWithGaps(fullPrompt, 0, fullPrompt.length, topLevel, (section) => (
+        <span
+          key={`${section.kind}-${section.start}`}
+          className={`section section-${section.kind}`}
+          data-section={section.kind}
+        >
+          {section.kind === "chunks"
+            ? spansWithGaps(
+                fullPrompt,
+                section.start,
+                section.end,
+                chunkSections.filter((c) => c.start >= section.start && c.end <= section.end),
+                (chunk) => (
+                  <span
+                    key={`chunk-${chunk.start}`}
+                    className="section section-chunk"
+                    data-section="chunk"
+                    data-chunk-id={chunk.chunkId}
+                  >
+                    {fullPrompt.slice(chunk.start, chunk.end)}
+                  </span>
+                ),
+              )
+            : fullPrompt.slice(section.start, section.end)}
+        </span>
+      ))}
+    </pre>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+      }}
+    >
+      {copied ? "Copied" : "Copy prompt"}
+    </button>
+  );
+}
+
+export function PromptPanel({ payload }: { payload?: InspectionPayload | undefined }) {
+  return (
+    <section className="panel" aria-labelledby="prompt-title">
+      <h2 id="prompt-title">Injected prompt</h2>
+      {!payload ? (
+        <p className="empty">The exact prompt sent to Claude appears here.</p>
+      ) : (
+        <>
+          <div className="panel-toolbar">
+            <p className="token-breakdown" aria-label="Token breakdown">
+              ≈{formatNumber(payload.prompt.tokenEstimate)} tokens · system ≈
+              {formatNumber(payload.prompt.tokenBreakdown.system)} · chunks ≈
+              {formatNumber(payload.prompt.tokenBreakdown.chunks)} · query ≈
+              {formatNumber(payload.prompt.tokenBreakdown.query)}
+              {payload.response.inputTokens > 0 && (
+                <> · actual {formatNumber(payload.response.inputTokens)}</>
+              )}
+            </p>
+            <CopyButton text={payload.prompt.fullPrompt} />
+          </div>
+          <ul className="legend" aria-label="Prompt sections">
+            <li className="section-system">System</li>
+            <li className="section-chunks">Retrieved chunks</li>
+            <li className="section-query">User query</li>
+          </ul>
+          <SectionedPrompt
+            fullPrompt={payload.prompt.fullPrompt}
+            sections={payload.prompt.sections}
+          />
+        </>
+      )}
+    </section>
+  );
+}

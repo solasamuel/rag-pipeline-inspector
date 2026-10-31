@@ -16,6 +16,25 @@ export interface AdapterConfig {
   embeddingProvider?: string;
 }
 
+export interface AdapterCapabilities {
+  nativeMetric: DistanceMetric;
+  /** Can return below-threshold candidates. */
+  supportsRejected: boolean;
+  maxTopK: number;
+  embeddingDimensions?: number;
+}
+
+export type AdapterStatus = "unconnected" | "connecting" | "connected" | "error";
+
+export interface AdapterSummary {
+  id: string;
+  kind: AdapterKind;
+  name?: string;
+  status: AdapterStatus;
+  capabilities?: AdapterCapabilities;
+  error?: string;
+}
+
 export interface SearchOptions {
   /** Accepted chunks to keep. */
   topK: number;
