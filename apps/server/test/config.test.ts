@@ -58,7 +58,13 @@ describe("TC-FND-011 zero-config start uses the bundled sample adapter", () => {
   it("defaults to a single in-memory 'sample' adapter on fixtures/sample.json", () => {
     const { config } = loadConfig({ argv: [], env: {}, cwd: "/w", readFile: files({}) });
     expect(config.adapters).toEqual([
-      { id: "sample", kind: "in-memory", options: { path: "fixtures/sample.json" } },
+      {
+        id: "sample",
+        kind: "in-memory",
+        options: { path: "fixtures/sample.json" },
+        // The bundled sample was embedded with the offline fake provider.
+        embeddingProvider: "fake:256",
+      },
     ]);
     expect(config.host).toBe("127.0.0.1");
     expect(config.model).toBe("claude-sonnet-5-5");

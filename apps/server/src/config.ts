@@ -5,7 +5,13 @@ import { AdapterConfigSchema } from "@rpi/shared";
 import { z } from "zod";
 
 export const DEFAULT_ADAPTERS = [
-  { id: "sample", kind: "in-memory" as const, options: { path: "fixtures/sample.json" } },
+  {
+    id: "sample",
+    kind: "in-memory" as const,
+    options: { path: "fixtures/sample.json" },
+    // The bundled sample was embedded with the offline fake provider.
+    embeddingProvider: "fake:256",
+  },
 ];
 
 const TimeoutsSchema = z.object({

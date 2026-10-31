@@ -33,3 +33,19 @@ describe("TC-FND-008 FakeEmbeddingProvider is deterministic and semantically ord
     expect(provider.dimensions).toBe(256);
   });
 });
+
+describe("FakeEmbeddingProvider score calibration (sample data at the default 0.7 threshold)", () => {
+  const provider = new FakeEmbeddingProvider(256);
+  const cos = async (x: string, y: string) => {
+    const [a, b] = await provider.embed([x, y], "document");
+    return cosineSimilarity(a!, b!);
+  };
+
+  it("maps unrelated text to ≈0.5 via a constant bias component", async () => {
+    expect(await cos("refund window", "quantum chromodynamics")).toBeCloseTo(0.5, 6);
+  });
+
+  it("ignores stopwords and a plural 's'", async () => {
+    expect(await cos("refund", "what are the refunds")).toBeCloseTo(1, 6);
+  });
+});

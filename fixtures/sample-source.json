@@ -1,0 +1,115 @@
+[
+  {
+    "source": "policies/refunds.md",
+    "chunks": [
+      "You can return any unused item within 30 days of delivery for a full refund to your original payment method.",
+      "Refunds are issued to the original payment method within 5 business days of us receiving the return at our warehouse.",
+      "Sale items marked final sale cannot be returned or refunded. Gift cards are also non-refundable.",
+      "To start a return, sign in to your account, open the order and choose Return items. We email a prepaid label."
+    ]
+  },
+  {
+    "source": "archive/refunds-2023.md",
+    "chunks": [
+      "You can return an item within 14 days of delivery for a refund. This policy was effective until December 2023.",
+      "Under the 2023 policy, refunds were issued as store credit unless the item arrived damaged."
+    ]
+  },
+  {
+    "source": "policies/shipping.md",
+    "chunks": [
+      "Standard shipping takes 3 to 5 working days within the UK and is free on orders over £50.",
+      "Express shipping delivers the next working day if you order before 2pm. It costs £6.95 per order.",
+      "We ship to the EU, the US and Canada. International delivery takes 7 to 12 working days and duties are collected at checkout.",
+      "Once your order ships we send a tracking link by email. Tracking can take 24 hours to show the first scan."
+    ]
+  },
+  {
+    "source": "policies/warranty.md",
+    "chunks": [
+      "All Larkspur tents, packs and jackets carry a two-year warranty against manufacturing defects.",
+      "The warranty does not cover normal wear and tear, accidental damage, or damage caused by improper care or modification.",
+      "To make a warranty claim, email photos of the defect and your order number to warranty@larkspur.example. We reply within 3 working days.",
+      "If a warranty claim is approved we repair the item first. If repair is not possible we replace it or issue store credit."
+    ]
+  },
+  {
+    "source": "help/accounts.md",
+    "chunks": [
+      "To reset your password, choose Forgot password on the sign-in page and follow the link we email you. The link expires after one hour.",
+      "You can change your delivery address in Account settings until the order is marked as dispatched.",
+      "To delete your account, contact support. We remove personal data within 30 days, except records we must keep for tax purposes.",
+      "Larkspur Rewards members earn one point per pound spent. 500 points can be redeemed for a £5 voucher."
+    ]
+  },
+  {
+    "source": "guides/sizing.md",
+    "chunks": [
+      "Our jackets follow standard UK sizing. If you are between sizes, choose the larger size to allow room for layers.",
+      "Hiking boots run half a size small. We recommend ordering half a size up and trying them with your usual hiking socks.",
+      "Sleeping bag sizes: Regular fits people up to 183 cm tall and Long fits people up to 198 cm tall."
+    ]
+  },
+  {
+    "source": "guides/care.md",
+    "chunks": [
+      "Wash waterproof jackets at 30°C with a technical cleaner, then tumble dry on low to reactivate the water-repellent finish.",
+      "Never machine wash a down sleeping bag with regular detergent. Use a down wash and dry it with tennis balls to restore loft.",
+      "Pitch your tent and let it dry fully before storing it, otherwise mould can damage the fabric and coatings.",
+      "Treat leather boots with wax every few months and let them dry naturally away from radiators."
+    ]
+  },
+  {
+    "source": "stores/locations.md",
+    "chunks": [
+      "Our flagship store is at 12 Canal Street, Manchester. It is open 9am to 6pm Monday to Saturday and 11am to 5pm on Sunday.",
+      "The Edinburgh store on Rose Street offers free boot fitting appointments, bookable online.",
+      "You can collect online orders in store. Click and collect orders are ready within 2 hours during opening times."
+    ]
+  },
+  {
+    "source": "help/payments.md",
+    "chunks": [
+      "We accept Visa, Mastercard, American Express, PayPal and Apple Pay. We do not accept cheques.",
+      "Pay in three interest-free instalments with Klarna on orders over £30, subject to approval.",
+      "Prices include UK VAT. Orders shipped outside the UK are charged without VAT, plus any local duties."
+    ]
+  },
+  {
+    "source": "help/orders.md",
+    "chunks": [
+      "You can cancel an order within one hour of placing it from the order page. After that, wait for delivery and start a return.",
+      "If an item arrives damaged or the wrong item is sent, contact us within 7 days and we will send a replacement at no cost.",
+      "Orders placed on weekends are processed on the next working day."
+    ]
+  },
+  {
+    "source": "company/careers.md",
+    "chunks": [
+      "Larkspur is hiring seasonal retail staff for our Manchester and Edinburgh stores. Applications open in September.",
+      "We offer a 40% staff discount, two volunteering days per year and a cycle-to-work scheme."
+    ]
+  },
+  {
+    "source": "company/press-release-2024.md",
+    "chunks": [
+      "Larkspur Outfitters opened its first Scottish store in Edinburgh in March 2024, creating 25 local jobs.",
+      "Our Trailhead tent range won Best Lightweight Tent at the 2024 Outdoor Gear Awards."
+    ]
+  },
+  {
+    "source": "company/sustainability.md",
+    "chunks": [
+      "Since 2022 all Larkspur jackets use PFC-free water-repellent coatings and recycled face fabrics.",
+      "Our repair service fixes zips, seams and buckles for a flat fee, keeping kit out of landfill.",
+      "We publish a yearly impact report covering carbon emissions, packaging and supplier audits."
+    ]
+  },
+  {
+    "source": "guides/trip-planning.md",
+    "chunks": [
+      "For a weekend hike in the Lake District, pack waterproofs, a map and compass, spare layers and enough food and water.",
+      "Check the mountain weather forecast before setting out and tell someone your route and expected return time."
+    ]
+  }
+]

@@ -18,7 +18,8 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present typecheck",
     "docs:check": "node scripts/trace.mjs docs/product-backlog.json docs/test-plan.json --check",
-    "docs:trace": "node scripts/trace.mjs docs/product-backlog.json docs/test-plan.json"
+    "docs:trace": "node scripts/trace.mjs docs/product-backlog.json docs/test-plan.json",
+    "fixtures:sample": "tsx scripts/build-sample.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
