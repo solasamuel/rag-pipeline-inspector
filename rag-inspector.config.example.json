@@ -1,0 +1,33 @@
+{
+  "port": 3333,
+  "model": "claude-sonnet-5-5",
+  "embeddings": "voyage:voyage-3.5",
+  "adapters": [
+    {
+      "id": "sample",
+      "kind": "in-memory",
+      "options": { "path": "fixtures/sample.json" },
+      "embeddingProvider": "fake:256"
+    },
+    {
+      "id": "acme-chroma",
+      "kind": "chroma",
+      "options": { "url": "http://localhost:8000", "collection": "docs" }
+    },
+    {
+      "id": "acme-supabase",
+      "kind": "supabase",
+      "options": {
+        "url": "https://YOUR-PROJECT.supabase.co",
+        "key": "YOUR-ANON-KEY",
+        "embeddingDimensions": 1536
+      },
+      "embeddingProvider": "openai:text-embedding-3-small"
+    },
+    {
+      "id": "local-docs",
+      "kind": "file-directory",
+      "options": { "root": "./my-docs", "chunking": { "minChars": 100, "maxChars": 500 } }
+    }
+  ]
+}

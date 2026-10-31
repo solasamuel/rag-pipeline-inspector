@@ -42,9 +42,9 @@ describe("TC-FND-010 invalid configuration fails fast with a readable message", 
   });
 
   it("rejects unparseable config files", () => {
-    expect(() =>
-      loadConfig({ argv: [], env: {}, cwd: "/w", readFile: () => "{ nope" }),
-    ).toThrow(/rag-inspector\.config\.json.*JSON/s);
+    expect(() => loadConfig({ argv: [], env: {}, cwd: "/w", readFile: () => "{ nope" })).toThrow(
+      /rag-inspector\.config\.json.*JSON/s,
+    );
   });
 
   it("starts without ANTHROPIC_API_KEY but warns that generation is disabled", () => {

@@ -21,10 +21,14 @@ describe("TC-FND-002 runtime and secret files are gitignored", () => {
 describe("docs traceability is in sync with backlog and test plan", () => {
   it("docs:check passes", () => {
     expect(() =>
-      execFileSync("node", ["scripts/trace.mjs", "docs/product-backlog.json", "docs/test-plan.json", "--check"], {
-        encoding: "utf8",
-        stdio: "pipe",
-      }),
+      execFileSync(
+        "node",
+        ["scripts/trace.mjs", "docs/product-backlog.json", "docs/test-plan.json", "--check"],
+        {
+          encoding: "utf8",
+          stdio: "pipe",
+        },
+      ),
     ).not.toThrow();
   });
 });

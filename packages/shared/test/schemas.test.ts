@@ -1,13 +1,12 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { z } from "zod";
-import {
+import type {
   AttributionSchema,
   InspectionPayloadSchema,
   PromptSectionSchema,
-  QueryRequestSchema,
-  RetrievedChunkSchema,
   SearchOptionsSchema,
 } from "../src/schemas";
+import { QueryRequestSchema, RetrievedChunkSchema } from "../src/schemas";
 import type {
   Attribution,
   InspectionPayload,

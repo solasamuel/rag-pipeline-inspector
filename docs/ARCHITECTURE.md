@@ -334,7 +334,8 @@ interface InspectionPayload {
     systemPrompt: string;
     chunksBlock: string;
     userQuery: string;
-    fullPrompt: string;                     // exact string(s) sent, see §8.1
+    userMessage: string;                    // (added) exact user message content sent to Claude
+    fullPrompt: string;                     // canonical rendering of system + user, see §8.1
     sections: PromptSection[];              // (added) offsets for highlighting
     tokenEstimate: number;
     tokenBreakdown: { system: number; chunks: number; query: number }; // (added)
@@ -348,7 +349,7 @@ interface InspectionPayload {
     stopReason: string | null;              // (added) e.g. "max_tokens" explains truncation
     attribution: Attribution[];
     attributionStatus: "complete" | "partial" | "skipped" | "failed"; // (added)
-    error?: { code: string; message: string }; // (added) fail-soft generation
+    error?: { code: ErrorCode; message: string; hint?: string }; // (added) fail-soft generation
   };
   metadata: {
     adapterName: string;
@@ -364,7 +365,7 @@ interface InspectionPayload {
 
 interface PromptSection {
   kind: "system" | "chunks" | "chunk" | "query";
-  start: number; end: number;               // offsets into the rendered string the section belongs to
+  start: number; end: number;               // offsets into prompt.fullPrompt
   chunkId?: string;
   tokenEstimate: number;
 }

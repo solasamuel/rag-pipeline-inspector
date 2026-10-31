@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@rpi/shared": "workspace:*"
+    "@rpi/shared": "workspace:*",
+    "zod": "^4.6.7"
   }
 }
