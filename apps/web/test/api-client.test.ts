@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { ApiError, createApiClient } from "../src/api/client";
+import { makePayload } from "./fixtures";
+
+const respond =
+  (body: unknown, status = 200) =>
+  async () =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+describe("TC-UI-004 API client validates responses against the shared schema", () => {
+  it("returns a valid payload", async () => {
+    const api = createApiClient({
+      baseUrl: "http://127.0.0.1:3333",
+      fetch: respond(makePayload()),
+      validate: true,
+    });
+    await expect(api.query({ query: "q", adapterId: "sample" })).resolves.toMatchObject({
+      id: "payload-1",
+    });
+  });
+
+  it("throws a schema error naming the missing path", async () => {
+    const broken = makePayload() as unknown as { prompt: Record<string, unknown> };
+    delete broken.prompt.fullPrompt;
+    const api = createApiClient({
+      baseUrl: "http://127.0.0.1:3333",
+      fetch: respond(broken),
+      validate: true,
+    });
+    await expect(api.query({ query: "q", adapterId: "sample" })).rejects.toThrow(
+      /prompt\.fullPrompt/,
+    );
+  });
+
+  it("maps the server error envelope to ApiError", async () => {
+    const envelope = {
+      error: {
+        code: "ADAPTER_NOT_FOUND",
+        message: "No adapter",
+        hint: "Check the id",
+        requestId: "r-1",
+      },
+    };
+    const api = createApiClient({ baseUrl: "http://x", fetch: respond(envelope, 404) });
+    const error = await api.query({ query: "q", adapterId: "nope" }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 404,
+      code: "ADAPTER_NOT_FOUND",
+      hint: "Check the id",
+      requestId: "r-1",
+    });
+  });
+
+  it("reports an unreachable server with a start-up hint", async () => {
+    const api = createApiClient({
+      baseUrl: "http://127.0.0.1:3333",
+      fetch: async () => {
+        throw new TypeError("fetch failed");
+      },
+    });
+    await expect(api.getAdapters()).rejects.toMatchObject({
+      code: "NETWORK_ERROR",
+      hint: expect.stringMatching(/pnpm dev/),
+    });
+  });
+
+  it("posts the request as JSON", async () => {
+    let seen: { url: string; body: unknown } | undefined;
+    const api = createApiClient({
+      baseUrl: "http://127.0.0.1:3333",
+      fetch: async (url, init) => {
+        seen = { url: String(url), body: JSON.parse(String(init?.body)) };
+        return respond(makePayload())();
+      },
+    });
+    await api.query({ query: "q", adapterId: "sample", topK: 3 });
+    expect(seen).toEqual({
+      url: "http://127.0.0.1:3333/query",
+      body: { query: "q", adapterId: "sample", topK: 3 },
+    });
+  });
+});

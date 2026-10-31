@@ -1,18 +1,8 @@
 import { AdapterError, AppError } from "@rpi/shared";
-import type { AdapterConfig, AdapterKind } from "@rpi/shared";
-import type { AdapterCapabilities, VectorStoreAdapter } from "./types";
+import type { AdapterConfig, AdapterKind, AdapterStatus, AdapterSummary } from "@rpi/shared";
+import type { VectorStoreAdapter } from "./types";
 
 export type AdapterFactory = (config: AdapterConfig) => VectorStoreAdapter;
-export type AdapterStatus = "unconnected" | "connecting" | "connected" | "error";
-
-export interface AdapterSummary {
-  id: string;
-  kind: AdapterKind;
-  name?: string;
-  status: AdapterStatus;
-  capabilities?: AdapterCapabilities;
-  error?: string;
-}
 
 interface Entry {
   config: AdapterConfig;
