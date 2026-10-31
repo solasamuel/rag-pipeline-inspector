@@ -1,4 +1,5 @@
 export * from "./adapters";
 export * from "./embeddings";
 export * from "./generation";
+export * from "./pipeline";
 export * from "./vector";
