@@ -1,3 +1,4 @@
+import { createServer } from "node:net";
 import { InspectionPayloadSchema } from "@rpi/shared";
 import { describe, expect, it } from "vitest";
 import { postJson, readJson, testApp } from "./helpers";
@@ -183,6 +184,66 @@ describe("TC-API-011 GET /adapters lists adapters with redacted options", () => 
   });
 });
 
+describe("TC-API-012 POST /adapters/:id/connect reports success and failure", () => {
+  it("connects a reachable in-memory adapter and returns its capabilities", async () => {
+    const { app } = testApp();
+    const res = await app.request("/adapters/sample/connect", { method: "POST" });
+    expect(res.status).toBe(200);
+    expect(await readJson(res)).toMatchObject({
+      adapter: {
+        id: "sample",
+        kind: "in-memory",
+        status: "connected",
+        name: "In-memory JSON",
+        capabilities: { nativeMetric: "cosine_similarity", supportsRejected: true },
+        options: { path: "fixtures/sample.json" },
+      },
+    });
+  });
+
+  it("returns 502 ADAPTER_CONNECT_FAILED naming host:port for an unreachable Chroma", async () => {
+    const port = await unusedPort();
+    const { app } = testApp(
+      {},
+      {
+        adapters: [
+          {
+            id: "chroma",
+            kind: "chroma",
+            options: { url: `http://127.0.0.1:${port}`, collection: "docs" },
+          },
+        ],
+      },
+    );
+    const res = await app.request("/adapters/chroma/connect", { method: "POST" });
+    expect(res.status).toBe(502);
+    const { error } = await readJson(res);
+    expect(error).toMatchObject({
+      code: "ADAPTER_CONNECT_FAILED",
+      message: expect.stringContaining(`127.0.0.1:${port}`),
+      hint: expect.stringMatching(/chroma run/),
+      requestId: expect.any(String),
+    });
+    const { adapters } = await readJson(await app.request("/adapters"));
+    expect(adapters[0]).toMatchObject({ id: "chroma", status: "error", error: error.message });
+  });
+
+  it("returns 404 for an unknown adapter id", async () => {
+    const { app } = testApp();
+    const res = await app.request("/adapters/nope/connect", { method: "POST" });
+    expect(res.status).toBe(404);
+    expect((await readJson(res)).error.code).toBe("ADAPTER_NOT_FOUND");
+  });
+
+  it("reconnects an already connected adapter", async () => {
+    const { app } = testApp();
+    await app.request("/adapters/sample/connect", { method: "POST" });
+    const res = await app.request("/adapters/sample/connect", { method: "POST" });
+    expect(res.status).toBe(200);
+    expect((await readJson(res)).adapter.status).toBe("connected");
+  });
+});
+
 describe("TC-API-013 GET /config/defaults returns the UI's initial state", () => {
   it("returns template, topK, threshold and model", async () => {
     const { app } = testApp();
@@ -244,3 +305,14 @@ describe("CORS only allows the local web origins", () => {
     ).toBeNull();
   });
 });
+
+function unusedPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address() as { port: number };
+      server.close(() => resolve(port));
+    });
+  });
+}
