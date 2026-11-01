@@ -82,4 +82,20 @@ describe("TC-UI-004 API client validates responses against the shared schema", (
       body: { query: "q", adapterId: "sample", topK: 3 },
     });
   });
+
+  it("TC-API-012 reconnects an adapter and returns its summary", async () => {
+    let seen: { url: string; method: string | undefined } | undefined;
+    const api = createApiClient({
+      baseUrl: "http://127.0.0.1:3333",
+      fetch: async (url, init) => {
+        seen = { url: String(url), method: init?.method };
+        return respond({ adapter: { id: "acme chroma", kind: "chroma", status: "connected" } })();
+      },
+    });
+    await expect(api.connectAdapter("acme chroma")).resolves.toMatchObject({ status: "connected" });
+    expect(seen).toEqual({
+      url: "http://127.0.0.1:3333/adapters/acme%20chroma/connect",
+      method: "POST",
+    });
+  });
 });

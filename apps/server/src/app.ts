@@ -86,11 +86,16 @@ export function createApp({ config, registry, claude, log = () => {} }: AppDeps)
     }),
   );
 
-  app.get("/adapters", (c) => {
-    const optionsById = new Map(config.adapters.map((a) => [a.id, redactOptions(a.options)]));
-    return c.json({
-      adapters: registry.list().map((a) => ({ ...a, options: optionsById.get(a.id) ?? {} })),
-    });
+  const optionsById = new Map(config.adapters.map((a) => [a.id, redactOptions(a.options)]));
+  const adapterSummaries = () =>
+    registry.list().map((a) => ({ ...a, options: optionsById.get(a.id) ?? {} }));
+
+  app.get("/adapters", (c) => c.json({ adapters: adapterSummaries() }));
+
+  app.post("/adapters/:id/connect", async (c) => {
+    const id = c.req.param("id");
+    await registry.reconnect(id);
+    return c.json({ adapter: adapterSummaries().find((a) => a.id === id) });
   });
 
   app.get("/config/defaults", (c) =>

@@ -20,6 +20,8 @@ export interface ServerDefaults {
 
 export interface ApiClient {
   getAdapters(): Promise<AdapterSummary[]>;
+  /** Re-tests connectivity; rejects with ADAPTER_CONNECT_FAILED and a hint on failure. */
+  connectAdapter(id: string): Promise<AdapterSummary>;
   getDefaults(): Promise<ServerDefaults>;
   query(request: QueryRequest, signal?: AbortSignal): Promise<InspectionPayload>;
 }
@@ -94,6 +96,12 @@ export function createApiClient({
 
   return {
     getAdapters: async () => (await request<{ adapters: AdapterSummary[] }>("/adapters")).adapters,
+    connectAdapter: async (id) =>
+      (
+        await request<{ adapter: AdapterSummary }>(`/adapters/${encodeURIComponent(id)}/connect`, {
+          method: "POST",
+        })
+      ).adapter,
     getDefaults: () => request<ServerDefaults>("/config/defaults"),
     async query(query, signal) {
       const payload = await request<unknown>("/query", {
