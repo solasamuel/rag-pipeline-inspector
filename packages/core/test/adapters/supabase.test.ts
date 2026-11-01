@@ -216,6 +216,26 @@ describe("TC-ADP-018 SupabaseAdapter missing RPC points to SQL file", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("reports an unreachable project URL", async () => {
+    const adapter = new SupabaseAdapter({
+      embeddings: new StaticEmbeddingProvider(METRIC_SET_QUERY_VECTOR),
+      fetch: (async () => {
+        throw new TypeError("fetch failed", { cause: new Error("connect ECONNREFUSED") });
+      }) as typeof globalThis.fetch,
+    });
+    await expect(
+      adapter.connect({
+        id: "s",
+        kind: "supabase",
+        options: { url: "http://127.0.0.1:1", key: ANON_KEY, embeddingDimensions: 3 },
+      }),
+    ).rejects.toMatchObject({
+      code: "ADAPTER_CONNECT_FAILED",
+      message: expect.stringMatching(/Cannot reach Supabase at 127\.0\.0\.1:1/),
+      hint: expect.stringMatching(/options\.url/),
+    });
+  });
+
   it("validates options", async () => {
     await expect(connected({ embeddingDimensions: undefined })).rejects.toMatchObject({
       code: "ADAPTER_CONNECT_FAILED",
