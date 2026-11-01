@@ -5,5 +5,6 @@ export * from "./prompt-builder";
 export * from "./tokens";
 export * from "./partition";
 export * from "./histogram";
+export * from "./normalise";
 export * from "./ordering";
 export * from "./request";

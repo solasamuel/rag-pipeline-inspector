@@ -114,7 +114,11 @@ describe("TC-API-007 pipeline executes stages in order and records timings", () 
     const search = vi.fn(async () => [chunk("a", 0.9)]);
     const { deps } = setup({ search });
     await runInspection(deps, { query: "q", ...request, topK: 3, threshold: 0.5 });
-    expect(search).toHaveBeenCalledWith("q", { topK: 3, threshold: 0.5, includeRejected: true });
+    expect(search).toHaveBeenCalledWith(
+      "q",
+      { topK: 3, threshold: 0.5, includeRejected: true },
+      expect.objectContaining({ warn: expect.any(Function) }),
+    );
   });
 
   it("injects chunks in the requested order", async () => {
@@ -125,6 +129,35 @@ describe("TC-API-007 pipeline executes stages in order and records timings", () 
       chunkOrdering: "reverse_score",
     });
     expect(payload.prompt.includedChunkIds).toEqual(["b", "a"]);
+  });
+});
+
+describe("TC-RET-005 server histogram includes rejected candidates", () => {
+  it("counts all 15 candidates when 5 are accepted and 10 rejected", async () => {
+    const candidates = [
+      ...[0.95, 0.9, 0.85, 0.8, 0.75].map((s, i) => chunk(`a${i}`, s)),
+      ...[0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3, 0.2, 0.1].map((s, i) =>
+        chunk(`r${i}`, s, true),
+      ),
+    ];
+    const { deps } = setup({ search: async () => candidates });
+    const payload = await runInspection(deps, { query: "q", ...request });
+    expect(payload.metadata.scoreHistogram.reduce((a, b) => a + b, 0)).toBe(15);
+    expect(payload.metadata.scoreHistogram).toEqual([0, 1, 1, 2, 2, 2, 2, 1, 2, 2]);
+  });
+});
+
+describe("TC-RET-001 normalisation warnings from the adapter reach the payload", () => {
+  it("collects adapter warnings once each", async () => {
+    const { deps } = setup({
+      search: async (_q, _o, context) => {
+        context?.warn("Inner products outside [-1, 1]");
+        context?.warn("Inner products outside [-1, 1]");
+        return [chunk("a", 0.9)];
+      },
+    });
+    const payload = await runInspection(deps, { query: "q", ...request });
+    expect(payload.metadata.warnings).toEqual(["Inner products outside [-1, 1]"]);
   });
 });
 

@@ -1,4 +1,11 @@
-import { AdapterError, AppError, buildHistogram, buildPrompt, orderChunks } from "@rpi/shared";
+import {
+  AdapterError,
+  AppError,
+  buildHistogram,
+  buildPrompt,
+  createWarningCollector,
+  orderChunks,
+} from "@rpi/shared";
 import type {
   InspectionPayload,
   ResolvedQueryRequest,
@@ -43,14 +50,15 @@ export async function runInspection(
   const { query, ...resolved } = request;
   const adapter = await deps.getAdapter(request.adapterId);
 
+  const searchWarnings = createWarningCollector();
   const searchStart = clock();
   let retrievedChunks: RetrievedChunk[];
   try {
-    retrievedChunks = await adapter.search(query, {
-      topK: request.topK,
-      threshold: request.threshold,
-      includeRejected: true,
-    });
+    retrievedChunks = await adapter.search(
+      query,
+      { topK: request.topK, threshold: request.threshold, includeRejected: true },
+      { warn: searchWarnings.warn, ...(signal ? { signal } : {}) },
+    );
   } catch (cause) {
     if (cause instanceof AppError) throw cause;
     throw new AdapterError(
@@ -117,7 +125,13 @@ export async function runInspection(
       generationDurationMs,
       attributionDurationMs: 0,
       scoreHistogram: buildHistogram(retrievedChunks.map((c) => c.score)),
-      warnings: [...new Set([...promptWarnings, ...(generation?.warnings ?? [])])],
+      warnings: [
+        ...new Set([
+          ...searchWarnings.warnings,
+          ...promptWarnings,
+          ...(generation?.warnings ?? []),
+        ]),
+      ],
     },
   };
 }
