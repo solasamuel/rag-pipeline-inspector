@@ -1,5 +1,11 @@
 import { readFile } from "node:fs/promises";
-import { AdapterRegistry, ClaudeClient, InMemoryAdapter, createEmbeddingProvider } from "@rpi/core";
+import {
+  AdapterRegistry,
+  ChromaAdapter,
+  ClaudeClient,
+  InMemoryAdapter,
+  createEmbeddingProvider,
+} from "@rpi/core";
 import type { AdapterConfig } from "@rpi/shared";
 import type { Config } from "./config";
 import { createTestModeClaudeFetch } from "./test-mode";
@@ -29,6 +35,7 @@ export function createRuntime(config: Config): Runtime {
         readFile: (p) => readFile(p, "utf8"),
         cwd: config.baseDir,
       }),
+    chroma: (adapter) => new ChromaAdapter({ embeddings: embeddingsFor(adapter) }),
   });
 
   const claude = new ClaudeClient({
