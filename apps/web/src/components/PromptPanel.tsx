@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import type { InspectionPayload, PromptSection } from "@rpi/shared";
+import type { InspectionPayload, PromptPayload, PromptSection } from "@rpi/shared";
 
 const formatNumber = (n: number) => n.toLocaleString("en-GB");
 
@@ -105,35 +105,39 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-export function PromptPanel({ payload }: { payload?: InspectionPayload | undefined }) {
+export function PromptPanel({
+  payload,
+  prompt = payload?.prompt,
+}: {
+  payload?: InspectionPayload | undefined;
+  /** The prompt to show: the executed one, or a client-side preview. */
+  prompt?: PromptPayload | undefined;
+}) {
   return (
     <section className="panel" aria-labelledby="prompt-title">
       <h2 id="prompt-title">Injected prompt</h2>
-      {!payload ? (
+      {!payload || !prompt ? (
         <p className="empty">The exact prompt sent to Claude appears here.</p>
       ) : (
         <>
           <div className="panel-toolbar">
             <p className="token-breakdown" aria-label="Token breakdown">
-              ≈{formatNumber(payload.prompt.tokenEstimate)} tokens · system ≈
-              {formatNumber(payload.prompt.tokenBreakdown.system)} · chunks ≈
-              {formatNumber(payload.prompt.tokenBreakdown.chunks)} · query ≈
-              {formatNumber(payload.prompt.tokenBreakdown.query)}
+              ≈{formatNumber(prompt.tokenEstimate)} tokens · system ≈
+              {formatNumber(prompt.tokenBreakdown.system)} · chunks ≈
+              {formatNumber(prompt.tokenBreakdown.chunks)} · query ≈
+              {formatNumber(prompt.tokenBreakdown.query)}
               {payload.response.inputTokens > 0 && (
                 <> · actual {formatNumber(payload.response.inputTokens)}</>
               )}
             </p>
-            <CopyButton text={payload.prompt.fullPrompt} />
+            <CopyButton text={prompt.fullPrompt} />
           </div>
           <ul className="legend" aria-label="Prompt sections">
             <li className="section-system">System</li>
             <li className="section-chunks">Retrieved chunks</li>
             <li className="section-query">User query</li>
           </ul>
-          <SectionedPrompt
-            fullPrompt={payload.prompt.fullPrompt}
-            sections={payload.prompt.sections}
-          />
+          <SectionedPrompt fullPrompt={prompt.fullPrompt} sections={prompt.sections} />
         </>
       )}
     </section>

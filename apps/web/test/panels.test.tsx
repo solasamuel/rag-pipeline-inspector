@@ -22,7 +22,7 @@ describe("TC-UI-008 chunk card shows rank, source, score bar and a 100-char prev
 
   it("counts candidates below the threshold", () => {
     render(<ChunksPanel payload={makePayload()} />);
-    expect(screen.getByText(/1 candidate below the 0\.70 threshold/i)).toBeInTheDocument();
+    expect(screen.getByText("Below threshold (1)")).toBeInTheDocument();
   });
 
   it("shows an empty state before the first run", () => {

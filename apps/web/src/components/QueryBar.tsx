@@ -8,20 +8,29 @@ export interface QueryBarProps {
   adapters: AdapterSummary[];
   defaults: ServerDefaults | undefined;
   running: boolean;
+  /** Shared with the Panel 1 threshold slider. */
+  threshold: string;
+  onThresholdChange: (threshold: string) => void;
   onRun: (request: QueryRequest) => void;
   onCancel: () => void;
 }
 
-export function QueryBar({ adapters, defaults, running, onRun, onCancel }: QueryBarProps) {
+export function QueryBar({
+  adapters,
+  defaults,
+  running,
+  threshold,
+  onThresholdChange,
+  onRun,
+  onCancel,
+}: QueryBarProps) {
   const [query, setQuery] = useState("");
   // Unset until the user changes them, so server defaults and adapter list apply when they load.
   const [selectedAdapter, setSelectedAdapter] = useState<string>();
   const [topKInput, setTopK] = useState<string>();
-  const [thresholdInput, setThreshold] = useState<string>();
 
   const adapterId = selectedAdapter ?? adapters.find((a) => a.status !== "error")?.id ?? "";
   const topK = topKInput ?? String(defaults?.topK ?? QUERY_DEFAULTS.topK);
-  const threshold = thresholdInput ?? String(defaults?.threshold ?? QUERY_DEFAULTS.threshold);
 
   const canRun = query.trim().length > 0 && adapterId !== "";
 
@@ -86,7 +95,7 @@ export function QueryBar({ adapters, defaults, running, onRun, onCancel }: Query
           max={1}
           step={0.05}
           value={threshold}
-          onChange={(e) => setThreshold(e.target.value)}
+          onChange={(e) => onThresholdChange(e.target.value)}
         />
       </label>
       <button type="submit" disabled={!canRun || running}>

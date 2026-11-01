@@ -1,34 +1,21 @@
 import { useState } from "react";
-import type { InspectionPayload, RetrievedChunk } from "@rpi/shared";
+import { selectChunks } from "@rpi/shared";
+import type { ChunkSelection, InspectionPayload, RetrievedChunk } from "@rpi/shared";
+import { RejectedSection } from "./RejectedSection";
+import { ScoreBar } from "./ScoreBar";
+import { ScoreHistogram } from "./ScoreHistogram";
+import { ThresholdSlider } from "./ThresholdSlider";
 
 const PREVIEW_CHARS = 100;
 
 const formatValue = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
-
-function ScoreBar({ score }: { score: number }) {
-  return (
-    <span className="score">
-      <span
-        className="score-bar"
-        role="meter"
-        aria-label="Score"
-        aria-valuenow={score}
-        aria-valuemin={0}
-        aria-valuemax={1}
-      >
-        <span className="score-fill" style={{ width: `${score * 100}%` }} />
-      </span>
-      <span className="score-value">{score.toFixed(2)}</span>
-    </span>
-  );
-}
 
 function ChunkCard({ chunk }: { chunk: RetrievedChunk }) {
   const [expanded, setExpanded] = useState(false);
   const preview =
     chunk.text.length > PREVIEW_CHARS ? `${chunk.text.slice(0, PREVIEW_CHARS)}…` : chunk.text;
   return (
-    <article className="chunk-card">
+    <article className="chunk-card" data-chunk-id={chunk.id}>
       <header className="chunk-header">
         <span className="rank">#{chunk.rank}</span>
         <span className="source">{chunk.source}</span>
@@ -66,30 +53,91 @@ function ChunkCard({ chunk }: { chunk: RetrievedChunk }) {
   );
 }
 
-export function ChunksPanel({ payload }: { payload?: InspectionPayload | undefined }) {
-  const accepted = payload?.retrievedChunks.filter((c) => !c.rejected) ?? [];
-  const rejected = payload?.retrievedChunks.filter((c) => c.rejected).length ?? 0;
+export interface ChunksPanelProps {
+  payload?: InspectionPayload | undefined;
+  /** Chunks re-partitioned at the client threshold; defaults to the executed partition. */
+  selection?: ChunkSelection | undefined;
+  /** Client threshold; defaults to the executed threshold. */
+  threshold?: number | undefined;
+  onThresholdChange?: ((threshold: number) => void) | undefined;
+}
+
+export function ChunksPanel({
+  payload,
+  selection,
+  threshold,
+  onThresholdChange,
+}: ChunksPanelProps) {
   return (
     <section className="panel" aria-labelledby="chunks-title">
       <h2 id="chunks-title">
-        Retrieved chunks {payload && <span className="count">{accepted.length}</span>}
+        Retrieved chunks{" "}
+        {payload && (
+          <span className="count">
+            {(selection ?? selectChunks(payload.retrievedChunks, payload.request)).accepted.length}
+          </span>
+        )}
       </h2>
       {!payload ? (
         <p className="empty">Run a query to see retrieved chunks.</p>
       ) : (
-        <>
-          {accepted.length === 0 && <p className="empty">No chunk scored above the threshold.</p>}
-          {accepted.map((chunk) => (
-            <ChunkCard key={chunk.id} chunk={chunk} />
-          ))}
-          {rejected > 0 && (
-            <p className="rejected-note">
-              {rejected} candidate{rejected === 1 ? "" : "s"} below the{" "}
-              {payload.request.threshold.toFixed(2)} threshold
-            </p>
-          )}
-        </>
+        <PanelBody
+          payload={payload}
+          selection={selection ?? selectChunks(payload.retrievedChunks, payload.request)}
+          threshold={threshold ?? payload.request.threshold}
+          onThresholdChange={onThresholdChange}
+        />
       )}
     </section>
+  );
+}
+
+function PanelBody({
+  payload,
+  selection: { accepted, rejected, chunks, cappedByTopK },
+  threshold,
+  onThresholdChange,
+}: {
+  payload: InspectionPayload;
+  selection: ChunkSelection;
+  threshold: number;
+  onThresholdChange?: ((threshold: number) => void) | undefined;
+}) {
+  const { topK } = payload.request;
+  const poolExhausted =
+    chunks.length > 0 &&
+    rejected.length === 0 &&
+    cappedByTopK === 0 &&
+    (threshold < payload.request.threshold || threshold === 0);
+  return (
+    <>
+      <div className="retrieval-controls">
+        <ScoreHistogram histogram={payload.metadata.scoreHistogram} threshold={threshold} />
+        {onThresholdChange && (
+          <ThresholdSlider
+            value={threshold}
+            includedCount={accepted.length}
+            onChange={onThresholdChange}
+          />
+        )}
+      </div>
+      {cappedByTopK > 0 && (
+        <p className="hint-note">
+          {cappedByTopK} more above the threshold {cappedByTopK === 1 ? "was" : "were"} left out by
+          Top K ({topK}); raise Top K and re-run to include them.
+        </p>
+      )}
+      {poolExhausted && (
+        <p className="hint-note">
+          Every candidate the store returned is included. To see more chunks, re-run with a higher
+          Top K (the adapter fetches Top K × 3 candidates).
+        </p>
+      )}
+      {accepted.length === 0 && <p className="empty">No chunk scored above the threshold.</p>}
+      {accepted.map((chunk: RetrievedChunk) => (
+        <ChunkCard key={chunk.id} chunk={chunk} />
+      ))}
+      <RejectedSection rejected={rejected} />
+    </>
   );
 }

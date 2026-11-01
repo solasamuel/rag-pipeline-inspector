@@ -224,9 +224,83 @@ textarea {
   cursor: pointer;
   font-size: 0.8rem;
 }
-.rejected-note {
-  font-size: 0.85rem;
+.retrieval-controls {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.histogram {
+  margin: 0;
+}
+.histogram svg {
+  display: block;
+  width: 100%;
+  height: 3.5rem;
+}
+.histogram figcaption {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
   color: var(--muted);
+}
+.bar-accepted {
+  fill: var(--accent);
+}
+.bar-partial {
+  fill: #8fa3ec;
+}
+.bar-rejected {
+  fill: #c9ced6;
+}
+.threshold-marker {
+  stroke: var(--error);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+.threshold-slider {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+.threshold-slider input {
+  flex: 1;
+}
+.threshold-slider output {
+  font-variant-numeric: tabular-nums;
+  min-width: 2.5rem;
+}
+.hint-note {
+  font-size: 0.8rem;
+  color: #8a5a00;
+  margin: 0 0 0.6rem;
+}
+.rejected-section {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+.rejected-section summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+}
+.rejected-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.rejected-chunk {
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+  background: #fafafa;
+  color: var(--muted);
+}
+.rejected-chunk .score-fill {
+  background: #9aa1ab;
 }
 
 .panel-toolbar {

@@ -58,11 +58,36 @@ test("seeded failure: the threshold cuts out the answer and the inspector says s
   await runQuery(page, "How long does express shipping take?");
   const chunks = panel(page, /retrieved chunks/i);
   await expect(chunks).toContainText("No chunk scored above the threshold.");
-  await expect(chunks).toContainText(/candidates below the 0\.70 threshold/);
+  await expect(chunks.getByText(/^Below threshold \(\d+\)$/)).toBeVisible();
   await expect(page.getByRole("list", { name: "Warnings" })).toContainText(
     "No chunks passed the threshold",
   );
   await expect(panel(page, /^response$/i)).toContainText(
     "I could not find the answer in the provided context.",
   );
+});
+
+test("TC-RET-012 threshold slider moves chunks in and out without a request", async ({ page }) => {
+  await runQuery(page, "How long does express shipping take?");
+  const chunks = panel(page, /retrieved chunks/i);
+  await expect(chunks).toContainText("No chunk scored above the threshold.");
+  const belowCount = async () =>
+    Number(/\((\d+)\)/.exec((await chunks.getByText(/^Below threshold/).textContent()) ?? "")![1]);
+  const rejectedBefore = await belowCount();
+
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+  const slider = chunks.getByRole("slider", { name: /threshold/i });
+  await slider.focus();
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("Shift+ArrowLeft");
+  await expect(slider).toHaveValue("0.5");
+
+  await expect(chunks.getByRole("article").first()).toContainText("policies/shipping.md");
+  expect(await chunks.getByRole("article").count()).toBeGreaterThan(0);
+  expect(await belowCount()).toBeLessThan(rejectedBefore);
+  await expect(panel(page, /injected prompt/i).getByTestId("full-prompt")).toContainText(
+    "Express shipping delivers the next working day",
+  );
+  expect(requests).toEqual([]);
 });
