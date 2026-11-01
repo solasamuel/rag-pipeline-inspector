@@ -425,13 +425,14 @@ Error codes: `VALIDATION_ERROR`, `ADAPTER_NOT_FOUND`, `ADAPTER_CONNECT_FAILED`, 
 
 ### 7.3 Supabase pgvector adapter
 
-- `@supabase/supabase-js`; options `{ url, key, rpcName = "match_documents", embeddingDimensions }`. **Service-role keys are accepted but warned about**; anon key + RLS read policy is recommended.
+- `@supabase/postgrest-js` (the PostgREST client `supabase-js` uses for `rpc()`; auth, storage and realtime are not needed); options `{ url, key, rpcName = "match_documents", embeddingDimensions, scoreMapping = "clamp" }`. `connect()` probes the function with a zero vector and `match_count: 1`, which checks reachability, the key and the function signature together. **Service-role keys** (a JWT whose `role` is `service_role`, or an `sb_secret_` key) **are accepted but warned about** in every run's warnings; anon key + RLS read policy is recommended.
+- Errors: `PGRST202` (function missing) → hint at `sql/match_documents.sql`; vector size errors → `EMBEDDING_DIMENSION_MISMATCH`; invalid key → anon-key hint. The query embedding's size is checked against `embeddingDimensions` before the RPC is called.
 - Calls `rpc(rpcName, { query_embedding, match_threshold: -1, match_count: topK × candidateMultiplier })`.
   - `match_threshold: -1` (not `0` as in the spec) so negative cosine similarities are not silently excluded (§13, D-04).
 - The `similarity` column is cosine similarity in [−1, 1]. By default the adapter maps it with `cosine_similarity` (clamp to [0, 1]) for parity with Chroma's cosine space. `scoreMapping: "rescale"` switches to `(s + 1) / 2`. Clamp is the default because rescaling makes an unrelated chunk (sim 0) look 0.5-relevant and misleads threshold tuning.
 - Thresholding done in the adapter, not in SQL, so rejected chunks are visible.
 
-### 7.4 Required SQL (shipped as `sql/match_documents.sql`, referenced in README)
+### 7.4 Required SQL (shipped as `sql/match_documents.sql` with the table, HNSW index and anon RLS read policy; referenced in README)
 
 ```sql
 create or replace function match_documents(

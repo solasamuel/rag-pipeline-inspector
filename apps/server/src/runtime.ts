@@ -4,6 +4,7 @@ import {
   ChromaAdapter,
   ClaudeClient,
   InMemoryAdapter,
+  SupabaseAdapter,
   createEmbeddingProvider,
 } from "@rpi/core";
 import type { AdapterConfig } from "@rpi/shared";
@@ -36,6 +37,7 @@ export function createRuntime(config: Config): Runtime {
         cwd: config.baseDir,
       }),
     chroma: (adapter) => new ChromaAdapter({ embeddings: embeddingsFor(adapter) }),
+    supabase: (adapter) => new SupabaseAdapter({ embeddings: embeddingsFor(adapter) }),
   });
 
   const claude = new ClaudeClient({

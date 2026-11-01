@@ -3,6 +3,7 @@ import type { AdapterConfig, DistanceMetric, RetrievedChunk, SearchOptions } fro
 import { ChromaClient } from "chromadb";
 import { z } from "zod";
 import type { EmbeddingProvider } from "../embeddings";
+import { resolveSource } from "./source";
 import { DEFAULT_CANDIDATE_MULTIPLIER } from "./types";
 import type { AdapterCapabilities, SearchContext, VectorStoreAdapter } from "./types";
 
@@ -65,9 +66,6 @@ const SPACE_TO_METRIC: Record<string, DistanceMetric> = {
   ip: "inner_product",
 };
 
-/** Metadata keys that name a chunk's source, in precedence order (ARCHITECTURE §7.2). */
-const SOURCE_KEYS = ["source", "filename", "url", "doc_id"] as const;
-
 const START_HINT =
   "Start Chroma (`chroma run --path ./chroma-data` or `docker run -p 8000:8000 chromadb/chroma`) and check options.url.";
 
@@ -85,14 +83,6 @@ function defaultClient({ url, tenant, database, headers }: ChromaClientOptions):
 
 const errorName = (error: unknown) => (error as Error | undefined)?.name ?? "";
 const errorMessage = (error: unknown) => (error as Error | undefined)?.message ?? String(error);
-
-function resolveSource(id: string, metadata: Record<string, unknown>): string {
-  for (const key of SOURCE_KEYS) {
-    const value = metadata[key];
-    if (typeof value === "string" && value.length > 0) return value;
-  }
-  return id;
-}
 
 /** Queries a Chroma collection; Chroma returns distances for every space, never similarities. */
 export class ChromaAdapter implements VectorStoreAdapter {
