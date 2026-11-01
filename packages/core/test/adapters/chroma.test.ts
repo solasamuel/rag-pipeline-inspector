@@ -269,6 +269,9 @@ describe.runIf(process.env.RPI_IT_CHROMA_URL)("TC-ADP-012 (integration) real Chr
         });
         const results = await adapter.search("q", { topK: 5, threshold: 0, includeRejected: true });
         orders.push(results.map((c) => c.id));
+        expect(adapter.capabilities().nativeMetric).toBe(
+          { l2: "l2", cosine: "cosine_distance", ip: "inner_product" }[space],
+        );
         expect(results[0]!.score).toBeGreaterThan(results[4]!.score);
       } finally {
         await client.deleteCollection({ name });

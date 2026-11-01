@@ -415,11 +415,11 @@ Error codes: `VALIDATION_ERROR`, `ADAPTER_NOT_FOUND`, `ADAPTER_CONNECT_FAILED`, 
 
 ### 7.2 Chroma adapter
 
-- `chromadb` npm client; options `{ url, collection, tenant?, database?, embedVia: "server" | "provider" }`.
-- **Metric discovery:** read `collection.metadata["hnsw:space"]` (`l2` default, `cosine`, `ip`). Chroma's `query()` returns **distances**, not similarities, for every space — see §13, D-03.
-  - `cosine` → `cosine_distance` (sim = 1 − d)
-  - `l2` → `l2` (squared L2 in Chroma)
-  - `ip` → Chroma distance = 1 − dot → convert to dot then `inner_product`
+- `chromadb` npm client (v3); options `{ url, collection, tenant?, database?, headers?, embedVia: "provider" (default) | "server" }`. `connect()` sends a heartbeat, then opens the collection; a missing collection error lists the available ones.
+- **Metric discovery:** read `collection.configuration.hnsw.space` (Chroma ≥ 1.0; `spann.space` on Chroma Cloud), falling back to legacy `collection.metadata["hnsw:space"]`, else `l2`. Chroma's `query()` returns **distances**, not similarities, for every space — see §13, D-03.
+  - `cosine` → `cosine_distance` (sim = 1 − d); `rawScore` is the distance
+  - `l2` → `l2` (squared L2 in Chroma, normalised with `squared: true`)
+  - `ip` → Chroma distance = 1 − dot → `rawScore` is converted back to the dot product, then `inner_product`
 - Over-fetch `nResults = topK × candidateMultiplier`; include `documents`, `metadatas`, `distances`.
 - `source` resolved from metadata keys in order: `source`, `filename`, `url`, `doc_id`, else chunk id.
 
