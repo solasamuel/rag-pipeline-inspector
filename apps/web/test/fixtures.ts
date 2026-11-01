@@ -117,5 +117,10 @@ export const defaults: ServerDefaults = {
 
 /** An ApiClient double whose query() is controlled per test. */
 export function fakeApi(query: ApiClient["query"] = async () => makePayload()): ApiClient {
-  return { getAdapters: async () => adapters, getDefaults: async () => defaults, query };
+  return {
+    getAdapters: async () => adapters,
+    connectAdapter: async (id) => ({ ...adapters.find((a) => a.id === id)!, status: "connected" }),
+    getDefaults: async () => defaults,
+    query,
+  };
 }
