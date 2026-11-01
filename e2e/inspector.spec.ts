@@ -89,5 +89,30 @@ test("TC-RET-012 threshold slider moves chunks in and out without a request", as
   await expect(panel(page, /injected prompt/i).getByTestId("full-prompt")).toContainText(
     "Express shipping delivers the next working day",
   );
+  await expect(panel(page, /injected prompt/i).getByRole("status")).toContainText(
+    "threshold 0.50 (ran with 0.70)",
+  );
   expect(requests).toEqual([]);
+});
+
+// Visual baseline omitted: screenshots differ across macOS and the Linux CI runner. The template
+// editor arrives in M3 (FT-06.04), so drift is created with the slider here.
+test("TC-PRM-020 response never presented as answer to drifted preview", async ({ page }) => {
+  await runQuery(page, "How many days do I have to return an item for a refund?");
+  const response = panel(page, /^response$/i);
+  await expect(response).toContainText("According to");
+  await expect(response).not.toHaveAttribute("data-stale", "true");
+
+  const slider = panel(page, /retrieved chunks/i).getByRole("slider", { name: /threshold/i });
+  await slider.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(panel(page, /injected prompt/i).getByRole("status")).toBeVisible();
+  await expect(response).toHaveAttribute("data-stale", "true");
+  await expect(response.getByText("Response generated with previous settings")).toBeVisible();
+
+  await panel(page, /injected prompt/i)
+    .getByRole("button", { name: "Re-run with these settings" })
+    .click();
+  await expect(panel(page, /injected prompt/i).getByRole("status")).toBeHidden();
+  await expect(response).not.toHaveAttribute("data-stale", "true");
 });

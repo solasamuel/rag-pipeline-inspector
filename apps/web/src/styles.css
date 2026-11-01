@@ -317,6 +317,64 @@ textarea {
   font-size: 0.8rem;
   color: var(--muted);
 }
+.tokens {
+  flex: 1;
+  min-width: 0;
+}
+.context-gauge {
+  height: 0.35rem;
+  background: #eceef1;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.3rem 0 0.15rem;
+}
+.context-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.context-gauge[data-warning="true"] .context-fill {
+  background: var(--error);
+}
+.gauge-label,
+.per-chunk {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.gauge-warning {
+  color: var(--error);
+  font-weight: 600;
+}
+.per-chunk ul {
+  margin: 0.2rem 0 0;
+  padding-left: 1rem;
+  font-family: ui-monospace, monospace;
+}
+.drift-banner {
+  background: #fff7e0;
+  border: 1px solid #e8c766;
+  border-radius: 6px;
+  padding: 0.5rem 0.7rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.85rem;
+}
+.drift-banner p {
+  margin: 0 0 0.4rem;
+}
+.drift-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.panel.stale > :not(h2):not(.stale-note) {
+  opacity: 0.45;
+}
+.stale-note {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #8a5a00;
+}
 .legend {
   display: flex;
   gap: 0.5rem;

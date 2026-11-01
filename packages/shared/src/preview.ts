@@ -1,7 +1,9 @@
+import { detectDrift } from "./drift";
+import type { ClientSettings } from "./drift";
 import { orderChunks } from "./ordering";
 import { partitionCandidates } from "./partition";
 import { buildPrompt } from "./prompt-builder";
-import type { ChunkOrdering, InspectionPayload, PromptPayload, RetrievedChunk } from "./types";
+import type { InspectionPayload, PromptPayload, RetrievedChunk } from "./types";
 
 export interface ChunkSelection {
   /** Accepted then rejected, ranked 1..n by score. */
@@ -29,11 +31,7 @@ export function selectChunks(
   return { chunks, accepted, rejected, cappedByTopK: candidates.length - chunks.length };
 }
 
-export interface PreviewSettings {
-  threshold: number;
-  systemPromptTemplate: string;
-  chunkOrdering: ChunkOrdering;
-}
+export type PreviewSettings = ClientSettings;
 
 export interface InspectionPreview extends ChunkSelection {
   prompt: PromptPayload;
@@ -49,12 +47,7 @@ export function buildPreview(
     topK: payload.request.topK,
     threshold: settings.threshold,
   });
-  const { request } = payload;
-  if (
-    Math.abs(settings.threshold - request.threshold) <= 1e-9 &&
-    settings.systemPromptTemplate === request.systemPromptTemplate &&
-    settings.chunkOrdering === request.chunkOrdering
-  ) {
+  if (!detectDrift(payload.request, settings).drifted) {
     // Unchanged settings: show what was actually sent, never a reconstruction.
     return { ...selection, prompt: payload.prompt, warnings: [] };
   }
