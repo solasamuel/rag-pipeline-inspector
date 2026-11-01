@@ -3,14 +3,23 @@ import type { InspectionPayload } from "@rpi/shared";
 export function ResponsePanel({
   payload,
   running = false,
+  stale = false,
 }: {
   payload?: InspectionPayload | undefined;
   running?: boolean;
+  /** The preview has drifted, so this response answers a different prompt. */
+  stale?: boolean;
 }) {
   const response = payload?.response;
   return (
-    <section className="panel" aria-labelledby="response-title" aria-busy={running}>
+    <section
+      className={stale && response ? "panel stale" : "panel"}
+      aria-labelledby="response-title"
+      aria-busy={running}
+      data-stale={stale && response ? "true" : undefined}
+    >
       <h2 id="response-title">Response</h2>
+      {stale && response && <p className="stale-note">Response generated with previous settings</p>}
       {!response ? (
         <p className="empty">{running ? "Generating…" : "Claude's response appears here."}</p>
       ) : (

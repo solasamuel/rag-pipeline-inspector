@@ -18,19 +18,7 @@ describe("TC-PRM-009 breakdown total and multi-byte text", () => {
     const { buildPrompt, DEFAULT_SYSTEM_PROMPT_TEMPLATE } = await import("../src/prompt-builder");
     const prompt = buildPrompt({
       template: DEFAULT_SYSTEM_PROMPT_TEMPLATE,
-      chunks: [
-        {
-          id: "a",
-          text: "Refunds within 30 days.",
-          source: "a.md",
-          score: 0.9,
-          rawScore: 0.9,
-          rawMetric: "cosine_similarity",
-          rank: 1,
-          metadata: {},
-          rejected: false,
-        },
-      ],
+      chunks: [{ id: "a", text: "Refunds within 30 days.", source: "a.md", score: 0.9 }],
       query: "How long?",
     });
     const { system, chunks, query } = prompt.tokenBreakdown;

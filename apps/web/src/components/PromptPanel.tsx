@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { InspectionPayload, PromptPayload, PromptSection } from "@rpi/shared";
-
-const formatNumber = (n: number) => n.toLocaleString("en-GB");
+import { TokenBreakdown } from "./TokenBreakdown";
 
 /** Renders [SYSTEM]/[USER] markers inside unlabelled text as visible boundaries. */
 function Gap({ text }: { text: string }) {
@@ -108,10 +107,13 @@ function CopyButton({ text }: { text: string }) {
 export function PromptPanel({
   payload,
   prompt = payload?.prompt,
+  driftBanner,
 }: {
   payload?: InspectionPayload | undefined;
   /** The prompt to show: the executed one, or a client-side preview. */
   prompt?: PromptPayload | undefined;
+  /** Rendered above the prompt while the preview has drifted from the executed run. */
+  driftBanner?: ReactNode;
 }) {
   return (
     <section className="panel" aria-labelledby="prompt-title">
@@ -120,16 +122,23 @@ export function PromptPanel({
         <p className="empty">The exact prompt sent to Claude appears here.</p>
       ) : (
         <>
+          {driftBanner}
           <div className="panel-toolbar">
-            <p className="token-breakdown" aria-label="Token breakdown">
-              ≈{formatNumber(prompt.tokenEstimate)} tokens · system ≈
-              {formatNumber(prompt.tokenBreakdown.system)} · chunks ≈
-              {formatNumber(prompt.tokenBreakdown.chunks)} · query ≈
-              {formatNumber(prompt.tokenBreakdown.query)}
-              {payload.response.inputTokens > 0 && (
-                <> · actual {formatNumber(payload.response.inputTokens)}</>
+            <TokenBreakdown
+              estimate={prompt.tokenEstimate}
+              breakdown={prompt.tokenBreakdown}
+              chunks={prompt.sections.flatMap((section) =>
+                section.kind === "chunk" && section.chunkId
+                  ? [{ chunkId: section.chunkId, tokenEstimate: section.tokenEstimate }]
+                  : [],
               )}
-            </p>
+              model={payload.request.model}
+              actualInputTokens={
+                prompt === payload.prompt && payload.response.inputTokens > 0
+                  ? payload.response.inputTokens
+                  : undefined
+              }
+            />
             <CopyButton text={prompt.fullPrompt} />
           </div>
           <ul className="legend" aria-label="Prompt sections">
