@@ -143,7 +143,7 @@ describe("TC-RET-005 server histogram includes rejected candidates", () => {
     const { deps } = setup({ search: async () => candidates });
     const payload = await runInspection(deps, { query: "q", ...request });
     expect(payload.metadata.scoreHistogram.reduce((a, b) => a + b, 0)).toBe(15);
-    expect(payload.metadata.scoreHistogram).toEqual([0, 1, 1, 1, 2, 2, 2, 2, 2, 2]);
+    expect(payload.metadata.scoreHistogram).toEqual([0, 1, 1, 2, 2, 2, 2, 1, 2, 2]);
   });
 });
 

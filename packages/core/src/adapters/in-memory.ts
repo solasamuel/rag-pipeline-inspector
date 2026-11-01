@@ -1,12 +1,12 @@
 import { isAbsolute, resolve } from "node:path";
-import { AdapterError, EmbeddingError, partitionCandidates } from "@rpi/shared";
+import { AdapterError, EmbeddingError, normaliseScore, partitionCandidates } from "@rpi/shared";
 import type { AdapterConfig, RetrievedChunk, SearchOptions } from "@rpi/shared";
 import { z } from "zod";
 import type { EmbeddingProvider } from "../embeddings";
 import { BruteForceIndex } from "./brute-force-index";
 import type { IndexedChunk } from "./brute-force-index";
 import { DEFAULT_CANDIDATE_MULTIPLIER } from "./types";
-import type { AdapterCapabilities, VectorStoreAdapter } from "./types";
+import type { AdapterCapabilities, SearchContext, VectorStoreAdapter } from "./types";
 
 export interface InMemoryAdapterDeps {
   embeddings: EmbeddingProvider;
@@ -98,7 +98,11 @@ export class InMemoryAdapter implements VectorStoreAdapter {
     };
   }
 
-  async search(query: string, options: SearchOptions): Promise<RetrievedChunk[]> {
+  async search(
+    query: string,
+    options: SearchOptions,
+    context?: SearchContext,
+  ): Promise<RetrievedChunk[]> {
     const index = this.index;
     if (!index)
       throw new AdapterError("RETRIEVAL_FAILED", "In-memory adapter is not connected", {
@@ -122,8 +126,7 @@ export class InMemoryAdapter implements VectorStoreAdapter {
       text: chunk.text,
       source: chunk.source,
       metadata: chunk.metadata,
-      // Cosine similarity: negative means dissimilar, so clamp into [0, 1].
-      score: Math.min(1, Math.max(0, similarity)),
+      score: normaliseScore(similarity, "cosine_similarity", { onWarning: context?.warn }),
       rawScore: similarity,
       rawMetric: "cosine_similarity" as const,
     }));
