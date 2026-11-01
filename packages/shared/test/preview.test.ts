@@ -126,6 +126,11 @@ describe("TC-RET-009 preview rebuilds the prompt for the client threshold", () =
     expect(buildPreview(payload, settings).prompt).toEqual(payload.prompt);
   });
 
+  it("returns the executed prompt itself, not a rebuild, when settings are unchanged", () => {
+    const tampered = { ...payload, query: "a different query" };
+    expect(buildPreview(tampered, settings).prompt).toBe(payload.prompt);
+  });
+
   it("injects the newly accepted chunk when the threshold is lowered", () => {
     const preview = buildPreview(payload, { ...settings, threshold: 0.6 });
     expect(preview.prompt.includedChunkIds).toEqual(["c0", "c1", "c2", "c3"]);

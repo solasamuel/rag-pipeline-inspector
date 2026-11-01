@@ -4,6 +4,7 @@ export type * from "./types";
 export * from "./prompt-builder";
 export * from "./tokens";
 export * from "./partition";
+export * from "./preview";
 export * from "./histogram";
 export * from "./normalise";
 export * from "./ordering";
