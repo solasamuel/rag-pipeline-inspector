@@ -46,8 +46,26 @@ export function makeChunks(): RetrievedChunk[] {
   );
 }
 
-export function makePayload(overrides: Partial<InspectionPayload> = {}): InspectionPayload {
-  const retrievedChunks = makeChunks();
+/** Candidates c0, c1, … with the given scores, partitioned at threshold 0.7, topK 5. */
+export function chunksWithScores(scores: number[]): RetrievedChunk[] {
+  return partitionCandidates(
+    scores.map((score, i) => ({
+      id: `c${i}`,
+      text: `Chunk ${i} text scoring ${score}.`,
+      source: `docs/c${i}.md`,
+      metadata: {},
+      score,
+      rawScore: 1 - score,
+      rawMetric: "cosine_distance" as const,
+    })),
+    { topK: 5, threshold: 0.7, includeRejected: true },
+  );
+}
+
+export function makePayload(
+  overrides: Partial<InspectionPayload> = {},
+  retrievedChunks: RetrievedChunk[] = makeChunks(),
+): InspectionPayload {
   const query = "How long do I have to return an item?";
   const { warnings, ...prompt } = buildPrompt({
     template: DEFAULT_SYSTEM_PROMPT_TEMPLATE,
