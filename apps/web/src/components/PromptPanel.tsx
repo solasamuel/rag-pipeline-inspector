@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { findPromptConflicts } from "@rpi/shared";
 import type { InspectionPayload, PromptPayload, PromptSection } from "@rpi/shared";
 import { TokenBreakdown } from "./TokenBreakdown";
 
@@ -43,6 +44,26 @@ function spansWithGaps(
   return nodes;
 }
 
+/** System text with instructions that contradict using the context marked. */
+function SystemText({ text }: { text: string }) {
+  const conflicts = findPromptConflicts(text);
+  if (conflicts.length === 0) return <>{text}</>;
+  const nodes: ReactNode[] = [];
+  let pos = 0;
+  for (const { start, end } of conflicts) {
+    if (start < pos) continue;
+    nodes.push(text.slice(pos, start));
+    nodes.push(
+      <mark key={start} className="conflict" title="Contradicts using the retrieved context">
+        {text.slice(start, end)}
+      </mark>,
+    );
+    pos = end;
+  }
+  nodes.push(text.slice(pos));
+  return <>{nodes}</>;
+}
+
 function SectionedPrompt({
   fullPrompt,
   sections,
@@ -60,24 +81,28 @@ function SectionedPrompt({
           className={`section section-${section.kind}`}
           data-section={section.kind}
         >
-          {section.kind === "chunks"
-            ? spansWithGaps(
-                fullPrompt,
-                section.start,
-                section.end,
-                chunkSections.filter((c) => c.start >= section.start && c.end <= section.end),
-                (chunk) => (
-                  <span
-                    key={`chunk-${chunk.start}`}
-                    className="section section-chunk"
-                    data-section="chunk"
-                    data-chunk-id={chunk.chunkId}
-                  >
-                    {fullPrompt.slice(chunk.start, chunk.end)}
-                  </span>
-                ),
-              )
-            : fullPrompt.slice(section.start, section.end)}
+          {section.kind === "chunks" ? (
+            spansWithGaps(
+              fullPrompt,
+              section.start,
+              section.end,
+              chunkSections.filter((c) => c.start >= section.start && c.end <= section.end),
+              (chunk) => (
+                <span
+                  key={`chunk-${chunk.start}`}
+                  className="section section-chunk"
+                  data-section="chunk"
+                  data-chunk-id={chunk.chunkId}
+                >
+                  {fullPrompt.slice(chunk.start, chunk.end)}
+                </span>
+              ),
+            )
+          ) : section.kind === "system" ? (
+            <SystemText text={fullPrompt.slice(section.start, section.end)} />
+          ) : (
+            fullPrompt.slice(section.start, section.end)
+          )}
         </span>
       ))}
     </pre>
@@ -108,16 +133,20 @@ export function PromptPanel({
   payload,
   prompt = payload?.prompt,
   driftBanner,
+  controls,
 }: {
   payload?: InspectionPayload | undefined;
   /** The prompt to show: the executed one, or a client-side preview. */
   prompt?: PromptPayload | undefined;
   /** Rendered above the prompt while the preview has drifted from the executed run. */
   driftBanner?: ReactNode;
+  /** Template editor and ordering controls, shown above the prompt. */
+  controls?: ReactNode;
 }) {
   return (
     <section className="panel" aria-labelledby="prompt-title">
       <h2 id="prompt-title">Injected prompt</h2>
+      {controls}
       {!payload || !prompt ? (
         <p className="empty">The exact prompt sent to Claude appears here.</p>
       ) : (

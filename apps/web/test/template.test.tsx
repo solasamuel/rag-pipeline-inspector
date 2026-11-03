@@ -11,8 +11,15 @@ import { chunksWithScores, fakeApi, makePayload } from "./fixtures";
 const EXECUTED = "Executed template. Use only this context:\n{{chunks}}";
 const promptPanel = () => screen.getByRole("region", { name: /injected prompt/i });
 const editor = () => screen.getByRole("textbox", { name: "System prompt template" });
-const systemSection = () =>
-  within(promptPanel()).getByTestId("full-prompt").querySelector('[data-section="system"]')!;
+/** All system-section text: the template's literal parts on both sides of {{chunks}}. */
+const systemSection = () => {
+  const sections = within(promptPanel())
+    .getByTestId("full-prompt")
+    .querySelectorAll('[data-section="system"]');
+  const container = document.createElement("div");
+  sections.forEach((s) => container.append(s.cloneNode(true)));
+  return container;
+};
 
 async function runOnce(query = vi.fn<ApiClient["query"]>()) {
   query.mockImplementation(async (request) =>
@@ -20,7 +27,9 @@ async function runOnce(query = vi.fn<ApiClient["query"]>()) {
       {
         request: {
           ...makePayload().request,
-          systemPromptTemplate: request.systemPromptTemplate ?? EXECUTED,
+          // The first run "executed" a non-default template; later runs echo what was sent.
+          systemPromptTemplate:
+            query.mock.calls.length === 1 ? EXECUTED : (request.systemPromptTemplate ?? EXECUTED),
           chunkOrdering: request.chunkOrdering ?? "score",
         },
       },

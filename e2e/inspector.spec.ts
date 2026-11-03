@@ -15,7 +15,7 @@ async function runQuery(
   if (settings.threshold !== undefined)
     await page.getByRole("spinbutton", { name: "Threshold" }).fill(String(settings.threshold));
   await page.getByRole("textbox", { name: "Query" }).fill(query);
-  await page.getByRole("button", { name: "Run" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
 }
 
 test("TC-E2E-004 zero-config time-to-first-insight", async ({ page }) => {
@@ -126,7 +126,7 @@ test("TC-PRM-015 re-run uses the edited template, which survives a reload", asyn
   await expect(prompt.getByRole("status")).toContainText("system prompt template edited");
 
   const request = page.waitForRequest((r) => r.url().endsWith("/query"));
-  await page.getByRole("button", { name: "Run" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
   expect((await request).postDataJSON()).toMatchObject({
     systemPromptTemplate: "Answer in one short sentence.\n\n{{chunks}}",
   });
@@ -161,7 +161,7 @@ test("TC-E2E-003 golden journey: diagnose bad prompt construction", async ({ pag
   await expect(fullPrompt.locator("mark.conflict").first()).toHaveText("Ignore the context");
 
   await page.getByRole("button", { name: "Reset to default" }).click();
-  await page.getByRole("button", { name: "Run" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(fullPrompt.locator("mark.conflict")).toHaveCount(0);
   const chunksBeforeUser = await fullPrompt.evaluate((el) => {
     const boundary = el.querySelector('[data-boundary="user"]')!;

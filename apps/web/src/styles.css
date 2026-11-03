@@ -443,3 +443,80 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* Template editor and ordering controls (FT-06.03, FT-06.04) */
+.prompt-controls {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.template-editor {
+  display: grid;
+  gap: 6px;
+}
+.template-editor label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.template-input {
+  font:
+    0.8rem/1.45 ui-monospace,
+    Menlo,
+    monospace;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  resize: vertical;
+}
+.template-actions {
+  display: flex;
+  gap: 8px;
+}
+.template-warnings {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--error);
+  font-size: 0.82rem;
+}
+.ordering-controls {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.ordering-controls label {
+  display: grid;
+  gap: 4px;
+}
+.ordering-viz {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+.ordering-viz .viz-label,
+.ordering-viz .viz-num {
+  font-size: 10px;
+  fill: var(--muted);
+}
+.ordering-viz .viz-line {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.ordering-viz .viz-line.moved {
+  stroke: var(--chunk-border);
+  stroke-width: 2;
+}
+.ordering-note {
+  font-size: 0.78rem;
+  color: var(--chunk-border);
+  font-weight: 600;
+}
+mark.conflict {
+  background: var(--error-bg);
+  color: var(--error);
+  outline: 1px solid var(--error);
+  border-radius: 2px;
+}
