@@ -170,3 +170,32 @@ test("TC-E2E-003 golden journey: diagnose bad prompt construction", async ({ pag
   });
   expect(chunksBeforeUser).toBe(true);
 });
+
+test("TC-E2E-002 golden journey: diagnose a model ignoring its context", async ({ page }) => {
+  // Test mode answers this query from "model knowledge" although the payments chunk is retrieved.
+  await runQuery(page, "Can I pay with PayPal?");
+  const chunks = panel(page, /retrieved chunks/i);
+  const top = chunks.getByRole("article").first();
+  await expect(top).toContainText("help/payments.md");
+  expect(Number(await top.locator(".score-value").textContent())).toBeGreaterThanOrEqual(0.7);
+
+  const response = panel(page, /^response$/i);
+  await expect(
+    response.getByText("0/3 sentences attributed · 3 from model knowledge"),
+  ).toBeVisible();
+  await expect(response.locator("[data-sentence-index].model-knowledge")).toHaveCount(3);
+  await expect(response.getByText(/Low grounding/)).toBeVisible();
+  await expect(response.getByText(/Attribution is approximate/)).toBeVisible();
+});
+
+test("attribution links a quoted sentence to its chunk", async ({ page }) => {
+  await runQuery(page, "How do I reset my password?");
+  const response = panel(page, /^response$/i);
+  const quoted = response.locator('[data-sentence-index="0"]');
+  await expect(quoted).toHaveAttribute("data-method", "substring");
+  await quoted.hover();
+  await expect(page.getByRole("tooltip")).toContainText("help/accounts.md · direct quote");
+  await expect(panel(page, /retrieved chunks/i).locator('[data-highlighted="true"]')).toContainText(
+    "help/accounts.md",
+  );
+});
