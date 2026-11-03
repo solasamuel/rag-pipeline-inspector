@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { selectChunks } from "@rpi/shared";
 import type { ChunkSelection, InspectionPayload, RetrievedChunk } from "@rpi/shared";
+import { colourFor } from "../attribution-palette";
 import { RejectedSection } from "./RejectedSection";
 import { ScoreBar } from "./ScoreBar";
 import { ScoreHistogram } from "./ScoreHistogram";
@@ -10,14 +11,36 @@ const PREVIEW_CHARS = 100;
 
 const formatValue = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
 
-function ChunkCard({ chunk }: { chunk: RetrievedChunk }) {
+function ChunkCard({
+  chunk,
+  injectedIndex,
+  highlighted,
+}: {
+  chunk: RetrievedChunk;
+  /** Position in the executed prompt; matches the response's attribution badges. */
+  injectedIndex: number;
+  highlighted: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
   const preview =
     chunk.text.length > PREVIEW_CHARS ? `${chunk.text.slice(0, PREVIEW_CHARS)}…` : chunk.text;
   return (
-    <article className="chunk-card" data-chunk-id={chunk.id}>
+    <article
+      className={highlighted ? "chunk-card highlighted" : "chunk-card"}
+      data-chunk-id={chunk.id}
+      data-highlighted={highlighted ? "true" : undefined}
+    >
       <header className="chunk-header">
         <span className="rank">#{chunk.rank}</span>
+        {injectedIndex >= 0 && (
+          <span
+            className="chunk-badge"
+            style={{ borderColor: colourFor(injectedIndex) }}
+            title="Number used by the response's attribution"
+          >
+            [{injectedIndex + 1}]
+          </span>
+        )}
         <span className="source">{chunk.source}</span>
         <ScoreBar score={chunk.score} />
       </header>
@@ -60,6 +83,8 @@ export interface ChunksPanelProps {
   /** Client threshold; defaults to the executed threshold. */
   threshold?: number | undefined;
   onThresholdChange?: ((threshold: number) => void) | undefined;
+  /** Chunk behind the hovered or focused response sentence. */
+  highlightedChunkId?: string | undefined;
 }
 
 export function ChunksPanel({
@@ -67,6 +92,7 @@ export function ChunksPanel({
   selection,
   threshold,
   onThresholdChange,
+  highlightedChunkId,
 }: ChunksPanelProps) {
   return (
     <section className="panel" aria-labelledby="chunks-title">
@@ -86,6 +112,7 @@ export function ChunksPanel({
           selection={selection ?? selectChunks(payload.retrievedChunks, payload.request)}
           threshold={threshold ?? payload.request.threshold}
           onThresholdChange={onThresholdChange}
+          highlightedChunkId={highlightedChunkId}
         />
       )}
     </section>
@@ -97,11 +124,13 @@ function PanelBody({
   selection: { accepted, rejected, chunks, cappedByTopK },
   threshold,
   onThresholdChange,
+  highlightedChunkId,
 }: {
   payload: InspectionPayload;
   selection: ChunkSelection;
   threshold: number;
   onThresholdChange?: ((threshold: number) => void) | undefined;
+  highlightedChunkId?: string | undefined;
 }) {
   const { topK } = payload.request;
   const poolExhausted =
@@ -135,7 +164,12 @@ function PanelBody({
       )}
       {accepted.length === 0 && <p className="empty">No chunk scored above the threshold.</p>}
       {accepted.map((chunk: RetrievedChunk) => (
-        <ChunkCard key={chunk.id} chunk={chunk} />
+        <ChunkCard
+          key={chunk.id}
+          chunk={chunk}
+          injectedIndex={payload.prompt.includedChunkIds.indexOf(chunk.id)}
+          highlighted={chunk.id === highlightedChunkId}
+        />
       ))}
       <RejectedSection rejected={rejected} />
     </>
