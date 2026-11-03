@@ -600,7 +600,7 @@ For each sentence × included chunk: find the longest common substring after whi
 
 ### 11.4 UI presentation
 
-Each included chunk gets a stable colour from a colour-blind-safe palette (by injection index). Attributed sentences get that background with `opacity = 0.35 + 0.65 × confidence`; null attribution → gray text; hover/focus shows chunk source, method and confidence and highlights the chunk in Panel 1. A persistent note reads **"Attribution is approximate — LLMs paraphrase and combine sources."** Summary line: "7/10 sentences attributed · 3 from model knowledge".
+Each included chunk gets a stable colour from a colour-blind-safe palette (Okabe–Ito, by injection index; ≥ ΔE 15 apart under protan/deutan/tritan simulation). Attributed sentences get that background with `opacity = 0.35 + 0.65 × confidence`, applied as a tint of at most 60 % over the panel so body text keeps ≥ 4.5:1 contrast on every colour; a `[n]` badge and the underline style (solid = direct quote, dashed = inferred by Claude) carry the same information without colour; null attribution → gray text; hover/focus shows chunk source, method and confidence and highlights the chunk in Panel 1. A persistent note reads **"Attribution is approximate — LLMs paraphrase and combine sources."** Summary line: "7/10 sentences attributed · 3 from model knowledge".
 
 ---
 
@@ -657,7 +657,7 @@ Typed error hierarchy (`AppError` → `AdapterError`, `EmbeddingError`, `Generat
 
 ### 12.6 Accessibility
 
-Panels are landmark regions; slider is a native `<input type="range">` with `aria-valuetext`; attribution colour is never the only signal (chunk number badge on hover/focus, underline style); WCAG AA contrast; full keyboard operation of the query → inspect loop.
+Panels are landmark regions; slider is a native `<input type="range">` with `aria-valuetext`; a stale (drifted) response is shown in greyscale with a dashed border rather than faded, so it stays readable; axe-core scans the empty, running, success, drifted and error states in Playwright; attribution colour is never the only signal (chunk number badge on hover/focus, underline style); WCAG AA contrast; full keyboard operation of the query → inspect loop.
 
 ---
 

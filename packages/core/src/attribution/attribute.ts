@@ -51,7 +51,8 @@ export async function attributeResponse(input: AttributeInput): Promise<Attribut
       llmPass,
     });
 
-  if (!shouldRunLlmPass(options.llmPass, pass1)) {
+  // With nothing injected, every sentence is model knowledge: no Claude pass needed.
+  if (input.chunks.length === 0 || !shouldRunLlmPass(options.llmPass, pass1)) {
     return { attribution: pass1, status: statusFor("not-run"), warnings: [] };
   }
   if (!input.caller) {

@@ -12,6 +12,12 @@ export const ATTRIBUTION_PALETTE = [
   "#CC79A7",
 ] as const;
 
+/**
+ * Strongest tint of a palette colour behind response text. At full strength the darker colours
+ * (blue, vermillion) fall below 4.5:1 against body text; at 60% every colour stays above 6:1.
+ */
+export const MAX_TINT = 0.6;
+
 /** Colour for the chunk at this injection index; repeats beyond the palette. */
 export const colourFor = (chunkIndex: number): string =>
   ATTRIBUTION_PALETTE[chunkIndex % ATTRIBUTION_PALETTE.length]!;
@@ -19,6 +25,10 @@ export const colourFor = (chunkIndex: number): string =>
 /** Background strength for an attribution: 0.35 + 0.65 × confidence (ARCHITECTURE §11.4). */
 export const opacityFor = (confidence: number) =>
   Math.round((0.35 + 0.65 * confidence) * 1000) / 1000;
+
+/** CSS percentage of the chunk colour mixed into the panel background for this confidence. */
+export const tintFor = (confidence: number) =>
+  `${Math.round(opacityFor(confidence) * MAX_TINT * 100)}%`;
 
 export const confidenceLabel = (confidence: number) =>
   confidence >= 0.8 ? "high" : confidence >= 0.5 ? "medium" : "low";

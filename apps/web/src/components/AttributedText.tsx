@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Attribution } from "@rpi/shared";
-import { colourFor, confidenceLabel, opacityFor } from "../attribution-palette";
+import { colourFor, confidenceLabel, opacityFor, tintFor } from "../attribution-palette";
 
 export interface AttributedTextProps {
   text: string;
@@ -53,7 +53,7 @@ export function AttributedText({
           attributed
             ? ({
                 "--attribution-colour": colourFor(a.chunkIndex!),
-                "--attribution-alpha": `${Math.round(opacityFor(a.confidence) * 100)}%`,
+                "--attribution-tint": tintFor(a.confidence),
               } as CSSProperties)
             : undefined
         }
