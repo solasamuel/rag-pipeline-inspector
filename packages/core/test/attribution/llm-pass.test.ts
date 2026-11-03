@@ -253,3 +253,15 @@ describe("segmentation feeds the passes", () => {
     );
   });
 });
+
+describe("TC-ATT-006 no injected chunks", () => {
+  it("skips the Claude pass and marks every sentence as model knowledge", async () => {
+    const caller = callerAnswering(allNone(10));
+    const result = await attributeResponse(
+      input({ chunks: [], options: { enabled: true, llmPass: "always" }, caller }),
+    );
+    expect(caller.callTool).not.toHaveBeenCalled();
+    expect(result.status).toBe("complete");
+    expect(result.attribution.every((a) => a.chunkId === null)).toBe(true);
+  });
+});

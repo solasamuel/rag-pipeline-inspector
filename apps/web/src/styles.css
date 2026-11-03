@@ -366,8 +366,13 @@ textarea {
   display: flex;
   gap: 0.5rem;
 }
+/* Greyscale rather than opacity: a stale response must look out of date, but stay readable at
+   WCAG AA contrast (TC-UI-021). */
+.panel.stale {
+  border-style: dashed;
+}
 .panel.stale > :not(h2):not(.stale-note) {
-  opacity: 0.45;
+  filter: grayscale(1);
 }
 .stale-note {
   margin: 0 0 0.5rem;
@@ -532,7 +537,7 @@ mark.conflict {
   outline: 2px solid var(--accent);
 }
 .attributed-text .attributed {
-  background: color-mix(in srgb, var(--attribution-colour) var(--attribution-alpha), transparent);
+  background: color-mix(in srgb, var(--attribution-colour) var(--attribution-tint), var(--panel));
   text-decoration: underline;
   text-decoration-color: var(--attribution-colour);
   text-decoration-thickness: 2px;
@@ -609,4 +614,31 @@ mark.conflict {
 .chunk-card.highlighted {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+/* Onboarding (FT-09.06) */
+.onboarding {
+  margin: 12px 16px 0;
+  padding: 14px 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+}
+.onboarding h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.onboarding ol {
+  margin: 0 0 10px;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 4px;
+}
+.onboarding p {
+  margin: 0;
+}
+.onboarding .muted {
+  color: var(--muted);
+  font-size: 0.85rem;
 }

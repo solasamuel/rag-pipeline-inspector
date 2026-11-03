@@ -6,6 +6,7 @@ import type { ApiClient, ServerDefaults } from "./api/client";
 import { ErrorBanner, RunSummary } from "./components/Banners";
 import { ChunksPanel } from "./components/ChunksPanel";
 import { DriftBanner } from "./components/DriftBanner";
+import { Onboarding, SAMPLE_QUERY } from "./components/Onboarding";
 import { OrderingViz } from "./components/OrderingViz";
 import { PromptPanel } from "./components/PromptPanel";
 import { QueryBar } from "./components/QueryBar";
@@ -45,6 +46,7 @@ export function App({ api }: { api: ApiClient }) {
   // Remounting the editor discards an edit still waiting out its debounce.
   const [editorRevision, setEditorRevision] = useState(0);
   const [activeChunk, setActiveChunk] = useState<string>();
+  const [query, setQuery] = useState("");
   const template =
     templateInput ??
     payload?.request.systemPromptTemplate ??
@@ -80,6 +82,15 @@ export function App({ api }: { api: ApiClient }) {
   // Runs from the query bar use the edited template and ordering too.
   const runFromBar = (request: QueryRequest) =>
     run({ ...request, systemPromptTemplate: template, chunkOrdering: ordering });
+  const trySample = () => {
+    setQuery(SAMPLE_QUERY);
+    void runFromBar({
+      query: SAMPLE_QUERY,
+      adapterId: "sample",
+      topK: defaults?.topK ?? QUERY_DEFAULTS.topK,
+      threshold: Number(thresholdText),
+    });
+  };
   const revert = () => {
     if (!payload) return;
     setThresholdInput(String(payload.request.threshold));
@@ -98,6 +109,8 @@ export function App({ api }: { api: ApiClient }) {
           adapters={adapters}
           defaults={defaults}
           running={state.status === "running"}
+          query={query}
+          onQueryChange={setQuery}
           threshold={thresholdText}
           onThresholdChange={setThresholdInput}
           onRun={runFromBar}
@@ -106,6 +119,12 @@ export function App({ api }: { api: ApiClient }) {
       </header>
       {error && <ErrorBanner error={error} />}
       {state.payload && <RunSummary payload={state.payload} />}
+      {!payload && state.status !== "running" && (
+        <Onboarding
+          sampleAvailable={adapters.some((a) => a.id === "sample" && a.status !== "error")}
+          onTrySample={trySample}
+        />
+      )}
       <main className="panels">
         <ChunksPanel
           payload={payload}

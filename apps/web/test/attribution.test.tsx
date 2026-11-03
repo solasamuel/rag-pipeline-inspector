@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { Attribution, InspectionPayload } from "@rpi/shared";
 import { describe, expect, it } from "vitest";
 import { App } from "../src/App";
-import { ATTRIBUTION_PALETTE, colourFor } from "../src/attribution-palette";
+import { ATTRIBUTION_PALETTE, MAX_TINT, colourFor } from "../src/attribution-palette";
 import { ResponsePanel } from "../src/components/ResponsePanel";
 import { fakeApi, makePayload } from "./fixtures";
 
@@ -174,6 +174,24 @@ describe("TC-UI-017 colour is not the only attribution signal", () => {
           expect(Math.hypot(...labs[i]!.map((v, k) => v - labs[j]![k]!))).toBeGreaterThanOrEqual(
             15,
           );
+    }
+  });
+});
+
+describe("TC-UI-017 attributed text keeps WCAG AA contrast", () => {
+  it("body text stays above 4.5:1 on the strongest tint of every palette colour", () => {
+    const channel = (c: number) => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = ([r, g, b]: number[]) =>
+      0.2126 * channel(r!) + 0.7152 * channel(g!) + 0.0722 * channel(b!);
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const text = luminance(rgb("#1f2328"));
+    for (const colour of ATTRIBUTION_PALETTE) {
+      // color-mix(in srgb, colour MAX_TINT, white)
+      const mixed = rgb(colour).map((c) => c * MAX_TINT + 255 * (1 - MAX_TINT));
+      expect((luminance(mixed) + 0.05) / (text + 0.05), colour).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

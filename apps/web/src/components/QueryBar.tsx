@@ -8,6 +8,8 @@ export interface QueryBarProps {
   adapters: AdapterSummary[];
   defaults: ServerDefaults | undefined;
   running: boolean;
+  query: string;
+  onQueryChange: (query: string) => void;
   /** Shared with the Panel 1 threshold slider. */
   threshold: string;
   onThresholdChange: (threshold: string) => void;
@@ -19,12 +21,13 @@ export function QueryBar({
   adapters,
   defaults,
   running,
+  query,
+  onQueryChange,
   threshold,
   onThresholdChange,
   onRun,
   onCancel,
 }: QueryBarProps) {
-  const [query, setQuery] = useState("");
   // Unset until the user changes them, so server defaults and adapter list apply when they load.
   const [selectedAdapter, setSelectedAdapter] = useState<string>();
   const [topKInput, setTopK] = useState<string>();
@@ -53,7 +56,7 @@ export function QueryBar({
         placeholder="Paste the query that produced the wrong answer…"
         rows={2}
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => onQueryChange(e.target.value)}
         onKeyDown={onKeyDown}
       />
       <label>
