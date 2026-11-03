@@ -1,10 +1,38 @@
-import { claudeStreamResponse } from "@rpi/testing";
+import { claudeStreamResponse, claudeToolResponse } from "@rpi/testing";
 
 const SOURCE_BLOCK = /\[Source: ([^\]]+)\][^\n]*\n([^\n]+)/;
 
+/** Test mode answers this query from "model knowledge", ignoring the relevant chunk it retrieves. */
+export const UNGROUNDED_QUERY = "Can I pay with PayPal?";
+const UNGROUNDED_ANSWER =
+  "Most online shops take the major credit cards. Digital wallets are increasingly common at checkout. Check the payment page before you order.";
+
+const words = (text: string) => new Set(text.toLowerCase().match(/[a-z]{4,}/g) ?? []);
+
+/** Stand-in for the Claude attribution pass: a chunk counts when it shares most of a sentence's words. */
+function attributeOffline(user: string) {
+  const chunks = [...user.matchAll(/^\[(\d+)\] \(source: [^)]*\)\n(.*)$/gm)].map((m) => ({
+    n: Number(m[1]),
+    words: words(m[2]!),
+  }));
+  const attributions = [...user.matchAll(/^S(\d+): (.*)$/gm)].map((m) => {
+    const sentence = [...words(m[2]!)];
+    let best = { chunk: 0, overlap: 0 };
+    for (const chunk of chunks) {
+      const overlap = sentence.filter((w) => chunk.words.has(w)).length / (sentence.length || 1);
+      if (overlap > best.overlap) best = { chunk: chunk.n, overlap };
+    }
+    return best.overlap >= 0.6
+      ? { sentence: Number(m[1]), chunk: best.chunk, confidence: "medium" }
+      : { sentence: Number(m[1]), chunk: 0, confidence: "high" };
+  });
+  return { attributions };
+}
+
 /**
- * RPI_TEST_MODE Claude transport: a deterministic answer that quotes the first injected chunk,
- * so end-to-end tests run offline and without an API key.
+ * RPI_TEST_MODE Claude transport, so end-to-end tests run offline and without an API key.
+ * Generation quotes the first injected chunk (or gives the canned ungrounded answer); attribution
+ * tool calls are answered by word overlap.
  */
 export function createTestModeClaudeFetch(): typeof globalThis.fetch {
   return (async (_input: string | URL | Request, init?: RequestInit) => {
@@ -12,13 +40,21 @@ export function createTestModeClaudeFetch(): typeof globalThis.fetch {
       system: string;
       messages: { content: string }[];
       model: string;
+      tools?: { name: string }[];
     };
-    const prompt = `${body.system}\n${body.messages[0]?.content ?? ""}`;
+    const user = body.messages[0]?.content ?? "";
+    if (body.tools?.length) {
+      return claudeToolResponse(body.tools[0]!.name, attributeOffline(user), { model: body.model });
+    }
+
+    const prompt = `${body.system}\n${user}`;
     const match = SOURCE_BLOCK.exec(prompt);
     const sentence = match?.[2]?.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? match?.[2];
-    const answer = match
-      ? `According to ${match[1]}, ${sentence}`
-      : "I could not find the answer in the provided context.";
+    const answer = user.trimEnd().endsWith(UNGROUNDED_QUERY)
+      ? UNGROUNDED_ANSWER
+      : match
+        ? `According to ${match[1]}, ${sentence}`
+        : "I could not find the answer in the provided context.";
     return claudeStreamResponse({
       deltas: answer.split(/(?<= )/),
       model: body.model,

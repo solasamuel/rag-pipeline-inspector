@@ -13,11 +13,15 @@ import type {
   StageError,
 } from "@rpi/shared";
 import type { VectorStoreAdapter } from "./adapters";
-import type { GenerateInput, GenerateResult } from "./generation";
+import { attributeResponse } from "./attribution";
+import type { AttributeResult } from "./attribution";
+import type { GenerateInput, GenerateResult, ToolCaller } from "./generation";
 
 export interface PipelineDeps {
   getAdapter: (id: string) => Promise<VectorStoreAdapter>;
-  claude: { generate(input: GenerateInput): Promise<GenerateResult> };
+  /** callTool powers the Claude attribution pass; without it only direct quotes are attributed. */
+  claude: { generate(input: GenerateInput): Promise<GenerateResult> } & Partial<ToolCaller>;
+  attribution?: { model: string; minMatch?: number; timeoutMs?: number };
   /** Monotonic milliseconds. */
   clock?: () => number;
   newId?: () => string;
@@ -38,7 +42,7 @@ function toStageError(error: unknown): StageError {
 }
 
 /**
- * Runs retrieval → prompt construction → generation and assembles the InspectionPayload.
+ * Runs retrieval → prompt construction → generation → attribution and assembles the payload.
  * Fail-soft after retrieval: a generation error still returns chunks and prompt (ARCHITECTURE §5.1).
  */
 export async function runInspection(
@@ -98,6 +102,23 @@ export async function runInspection(
   }
   const generationDurationMs = clock() - generationStart;
 
+  const attributionStart = clock();
+  let attribution: AttributeResult = { attribution: [], status: "skipped", warnings: [] };
+  if (generation) {
+    const { claude } = deps;
+    attribution = await attributeResponse({
+      text: generation.text,
+      chunks: accepted,
+      options: request.attribution,
+      model: deps.attribution?.model ?? request.model,
+      ...(claude.callTool ? { caller: { callTool: (input) => claude.callTool!(input) } } : {}),
+      ...(deps.attribution?.minMatch ? { minMatch: deps.attribution.minMatch } : {}),
+      ...(deps.attribution?.timeoutMs ? { timeoutMs: deps.attribution.timeoutMs } : {}),
+      ...(signal ? { signal } : {}),
+    });
+  }
+  const attributionDurationMs = generation ? clock() - attributionStart : 0;
+
   return {
     schemaVersion: "1",
     id: deps.newId?.() ?? crypto.randomUUID(),
@@ -112,9 +133,8 @@ export async function runInspection(
       inputTokens: generation?.inputTokens ?? 0,
       outputTokens: generation?.outputTokens ?? 0,
       stopReason: generation?.stopReason ?? null,
-      // Attribution arrives in M3 (EP-08).
-      attribution: [],
-      attributionStatus: "skipped",
+      attribution: attribution.attribution,
+      attributionStatus: attribution.status,
       ...(error ? { error } : {}),
     },
     metadata: {
@@ -123,13 +143,14 @@ export async function runInspection(
       nativeMetric: adapter.capabilities().nativeMetric,
       searchDurationMs,
       generationDurationMs,
-      attributionDurationMs: 0,
+      attributionDurationMs,
       scoreHistogram: buildHistogram(retrievedChunks.map((c) => c.score)),
       warnings: [
         ...new Set([
           ...searchWarnings.warnings,
           ...promptWarnings,
           ...(generation?.warnings ?? []),
+          ...attribution.warnings,
         ]),
       ],
     },

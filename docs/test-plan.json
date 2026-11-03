@@ -3145,7 +3145,7 @@
     },
     {
       "id": "TC-ATT-007",
-      "title": "LLM pass request uses numbered sentences, tool schema and temperature 0",
+      "title": "LLM pass request uses numbered sentences, a strict tool schema and no sampling parameters",
       "suiteId": "TS-ATTRIBUTION",
       "level": "unit",
       "type": "functional",
@@ -3164,8 +3164,8 @@
       ],
       "expected": [
         "Prompt contains [1]..[3] chunks and S1..S5 sentences",
-        "tools includes record_attributions with JSON schema; tool_choice forces it",
-        "temperature 0; model = attribution model"
+        "tools includes record_attributions as a strict JSON-schema tool; tool_choice is auto (forced choice is rejected by some current models) and a missing call is retried",
+        "No temperature or other sampling parameter is sent (rejected by current models); model = attribution model"
       ]
     },
     {

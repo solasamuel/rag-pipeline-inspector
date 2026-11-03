@@ -73,9 +73,18 @@ function setup(
         };
       }),
   );
+  const callTool = vi.fn(async () => {
+    calls.push("attribute");
+    now += 30;
+    return {
+      toolInput: { attributions: [{ sentence: 1, chunk: 1, confidence: "high" }] },
+      stopReason: "tool_use",
+    };
+  });
   const deps: PipelineDeps = {
     getAdapter: async () => adapter,
-    claude: { generate },
+    claude: { generate, callTool },
+    attribution: { model: "claude-haiku-5-5" },
     clock: () => now,
     newId: () => "id-1",
     now: () => new Date("2026-10-31T12:00:00Z"),
@@ -84,10 +93,10 @@ function setup(
 }
 
 describe("TC-API-007 pipeline executes stages in order and records timings", () => {
-  it("runs search → generate and assembles a schema-valid payload", async () => {
+  it("runs search → generate → attribute and assembles a schema-valid payload", async () => {
     const { deps, calls } = setup();
     const payload = await runInspection(deps, { query: "What?", ...request });
-    expect(calls).toEqual(["search", "generate"]);
+    expect(calls).toEqual(["search", "generate", "attribute"]);
     expect(InspectionPayloadSchema.parse(payload)).toEqual(payload);
     expect(payload).toMatchObject({
       id: "id-1",
@@ -101,13 +110,21 @@ describe("TC-API-007 pipeline executes stages in order and records timings", () 
       nativeMetric: "cosine_similarity",
       searchDurationMs: 10,
       generationDurationMs: 200,
-      attributionDurationMs: 0,
+      attributionDurationMs: 30,
     });
     expect(payload.metadata.scoreHistogram.reduce((a, b) => a + b, 0)).toBe(
       payload.retrievedChunks.length,
     );
     expect(payload.prompt.includedChunkIds).toEqual(["a", "b"]);
-    expect(payload.response.attributionStatus).toBe("skipped");
+    expect(payload.response.attributionStatus).toBe("complete");
+    expect(payload.response.attribution).toEqual([
+      expect.objectContaining({
+        sentence: "Answer.",
+        chunkId: "a",
+        method: "llm",
+        confidence: 0.9,
+      }),
+    ]);
   });
 
   it("asks the adapter for rejected candidates too", async () => {

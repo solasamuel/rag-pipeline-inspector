@@ -113,3 +113,24 @@ export const hangUntilAborted = (_req: RecordedClaudeRequest, signal?: AbortSign
   new Promise<Response>((_resolve, reject) =>
     signal?.addEventListener("abort", () => reject(signal.reason)),
   );
+
+/** A non-streaming Messages API response whose only content is one tool call. */
+export function claudeToolResponse(
+  name: string,
+  input: unknown,
+  { model = "claude-haiku-5-5", inputTokens = 300, outputTokens = 60 } = {},
+): Response {
+  return Response.json(
+    {
+      id: "msg_fixture_tool",
+      type: "message",
+      role: "assistant",
+      model,
+      content: [{ type: "tool_use", id: "toolu_fixture", name, input }],
+      stop_reason: "tool_use",
+      stop_sequence: null,
+      usage: { input_tokens: inputTokens, output_tokens: outputTokens },
+    },
+    { headers: { "request-id": "req_fixture_tool" } },
+  );
+}
