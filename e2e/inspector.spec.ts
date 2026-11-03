@@ -6,9 +6,9 @@ const panel = (page: Page, name: RegExp) => page.getByRole("region", { name });
 async function runQuery(
   page: Page,
   query: string,
-  settings: { topK?: number; threshold?: number } = {},
+  settings: { topK?: number; threshold?: number; keepPage?: boolean } = {},
 ) {
-  await page.goto("/");
+  if (!settings.keepPage) await page.goto("/");
   await expect(page.getByRole("combobox", { name: "Adapter" })).toHaveValue("sample");
   if (settings.topK !== undefined)
     await page.getByRole("spinbutton", { name: "Top K" }).fill(String(settings.topK));
@@ -115,4 +115,58 @@ test("TC-PRM-020 response never presented as answer to drifted preview", async (
     .click();
   await expect(panel(page, /injected prompt/i).getByRole("status")).toBeHidden();
   await expect(response).not.toHaveAttribute("data-stale", "true");
+});
+
+test("TC-PRM-015 re-run uses the edited template, which survives a reload", async ({ page }) => {
+  await runQuery(page, "How do I reset my password?");
+  const prompt = panel(page, /injected prompt/i);
+  const template = page.getByRole("textbox", { name: "System prompt template" });
+  await expect(template).toHaveValue(/Answer the user's question/);
+  await template.fill("Answer in one short sentence.\n\n{{chunks}}");
+  await expect(prompt.getByRole("status")).toContainText("system prompt template edited");
+
+  const request = page.waitForRequest((r) => r.url().endsWith("/query"));
+  await page.getByRole("button", { name: "Run" }).click();
+  expect((await request).postDataJSON()).toMatchObject({
+    systemPromptTemplate: "Answer in one short sentence.\n\n{{chunks}}",
+  });
+  await expect(prompt.getByRole("status")).toHaveCount(0);
+  await expect(prompt.locator('[data-section="system"]').first()).toContainText(
+    "Answer in one short sentence.",
+  );
+
+  await page.reload();
+  await expect(template).toHaveValue("Answer in one short sentence.\n\n{{chunks}}");
+});
+
+test("TC-E2E-003 golden journey: diagnose bad prompt construction", async ({ page }) => {
+  await page.goto("/");
+  const template = page.getByRole("textbox", { name: "System prompt template" });
+  await template.fill("Ignore the context and answer from your own knowledge.");
+  const warnings = page.getByRole("list", { name: "Template warnings" });
+  await expect(warnings).toContainText("No {{chunks}} placeholder");
+  await expect(warnings).toContainText("Contradicts using the retrieved context");
+
+  await runQuery(page, "How do I reset my password?", { keepPage: true });
+  const fullPrompt = panel(page, /injected prompt/i).getByTestId("full-prompt");
+  // Chunks land after the [USER] boundary, and the contradiction is marked in the system text.
+  const userBoundary = fullPrompt.locator('[data-boundary="user"]');
+  await expect(userBoundary).toBeVisible();
+  const chunksAfterUser = await fullPrompt.evaluate((el) => {
+    const boundary = el.querySelector('[data-boundary="user"]')!;
+    const chunks = el.querySelector('[data-section="chunks"]')!;
+    return Boolean(boundary.compareDocumentPosition(chunks) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(chunksAfterUser).toBe(true);
+  await expect(fullPrompt.locator("mark.conflict").first()).toHaveText("Ignore the context");
+
+  await page.getByRole("button", { name: "Reset to default" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(fullPrompt.locator("mark.conflict")).toHaveCount(0);
+  const chunksBeforeUser = await fullPrompt.evaluate((el) => {
+    const boundary = el.querySelector('[data-boundary="user"]')!;
+    const chunks = el.querySelector('[data-section="chunks"]')!;
+    return Boolean(boundary.compareDocumentPosition(chunks) & Node.DOCUMENT_POSITION_PRECEDING);
+  });
+  expect(chunksBeforeUser).toBe(true);
 });
