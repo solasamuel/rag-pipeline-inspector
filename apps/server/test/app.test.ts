@@ -1,6 +1,7 @@
 import { createServer } from "node:net";
-import { InspectionPayloadSchema } from "@rpi/shared";
+import { InspectionPayloadSchema, summariseAttribution } from "@rpi/shared";
 import { describe, expect, it } from "vitest";
+import { UNGROUNDED_QUERY } from "../src/test-mode";
 import { postJson, readJson, testApp } from "./helpers";
 
 const CANARY = "sk-ant-CANARY-91c2d0";
@@ -316,3 +317,33 @@ function unusedPort(): Promise<number> {
     });
   });
 }
+
+describe("TC-ATT-013 test mode attributes answers offline", () => {
+  it("attributes the grounded sample answer to the quoted chunk", async () => {
+    const { app } = testApp();
+    const res = await app.request(
+      "/query",
+      postJson({ query: "How do I reset my password?", adapterId: "sample" }),
+    );
+    const payload = InspectionPayloadSchema.parse(await readJson(res));
+    expect(payload.response.attributionStatus).toBe("complete");
+    expect(payload.response.attribution[0]).toMatchObject({
+      chunkId: payload.prompt.includedChunkIds[0],
+      method: "substring",
+    });
+  });
+
+  it("answers the ungrounded demo query from model knowledge, despite a relevant chunk", async () => {
+    const { app } = testApp();
+    const res = await app.request(
+      "/query",
+      postJson({ query: UNGROUNDED_QUERY, adapterId: "sample" }),
+    );
+    const payload = InspectionPayloadSchema.parse(await readJson(res));
+    expect(payload.prompt.includedChunkIds.length).toBeGreaterThan(0);
+    expect(payload.response.attribution.length).toBeGreaterThanOrEqual(3);
+    expect(payload.response.attributionStatus).toBe("complete");
+    expect(summariseAttribution(payload.response.attribution).attributed).toBe(0);
+    expect(payload.metadata.warnings).toEqual([]);
+  });
+});
