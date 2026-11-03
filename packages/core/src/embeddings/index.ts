@@ -1,3 +1,4 @@
+export * from "./cache";
 export * from "./factory";
 export * from "./fake";
 export * from "./openai-compatible";
