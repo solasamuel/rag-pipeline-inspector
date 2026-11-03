@@ -1,8 +1,11 @@
 import { readFile } from "node:fs/promises";
+import { isAbsolute, join, resolve } from "node:path";
 import {
   AdapterRegistry,
   ChromaAdapter,
   ClaudeClient,
+  EmbeddingCache,
+  FileDirectoryAdapter,
   InMemoryAdapter,
   SupabaseAdapter,
   createEmbeddingProvider,
@@ -14,10 +17,19 @@ import { createTestModeClaudeFetch } from "./test-mode";
 export interface Runtime {
   registry: AdapterRegistry;
   claude: ClaudeClient;
+  cache: EmbeddingCache;
 }
 
 /** Wires adapters, embeddings and the Claude client from configuration. */
-export function createRuntime(config: Config): Runtime {
+export function createRuntime(
+  config: Config,
+  log: (message: string) => void = (message) => console.warn(message),
+): Runtime {
+  const cacheDir = isAbsolute(config.cacheDir)
+    ? config.cacheDir
+    : resolve(config.baseDir, config.cacheDir);
+  const cache = new EmbeddingCache({ path: join(cacheDir, "embeddings-cache.json"), warn: log });
+
   const embeddingsFor = (adapter: AdapterConfig) =>
     createEmbeddingProvider(
       config.testMode ? "fake:256" : (adapter.embeddingProvider ?? config.embeddings),
@@ -38,6 +50,8 @@ export function createRuntime(config: Config): Runtime {
       }),
     chroma: (adapter) => new ChromaAdapter({ embeddings: embeddingsFor(adapter) }),
     supabase: (adapter) => new SupabaseAdapter({ embeddings: embeddingsFor(adapter) }),
+    "file-directory": (adapter) =>
+      new FileDirectoryAdapter({ embeddings: embeddingsFor(adapter), cache, cwd: config.baseDir }),
   });
 
   const claude = new ClaudeClient({
@@ -46,5 +60,5 @@ export function createRuntime(config: Config): Runtime {
     ...(config.testMode ? { fetch: createTestModeClaudeFetch(), maxRetries: 0 } : {}),
   });
 
-  return { registry, claude };
+  return { registry, claude, cache };
 }

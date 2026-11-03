@@ -1,4 +1,7 @@
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { InspectionPayloadSchema, summariseAttribution } from "@rpi/shared";
 import { describe, expect, it } from "vitest";
 import { UNGROUNDED_QUERY } from "../src/test-mode";
@@ -345,5 +348,36 @@ describe("TC-ATT-013 test mode attributes answers offline", () => {
     expect(payload.response.attributionStatus).toBe("complete");
     expect(summariseAttribution(payload.response.attribution).attributed).toBe(0);
     expect(payload.metadata.warnings).toEqual([]);
+  });
+});
+
+describe("TC-ADP-024 file-directory adapter through the API, with cache stats in /adapters", () => {
+  it("queries a folder of documents and reports embedding cache use", async () => {
+    const root = await mkdtemp(join(tmpdir(), "rpi-api-docs-"));
+    await writeFile(
+      join(root, "returns.md"),
+      "Returns are accepted within 30 days of delivery. Items must be unused, in their original packaging.",
+    );
+    const cacheDir = await mkdtemp(join(tmpdir(), "rpi-api-cache-"));
+    const { app } = testApp(
+      { RPI_CACHE_DIR: cacheDir },
+      { adapters: [{ id: "docs", kind: "file-directory", options: { root } }] },
+    );
+    const res = await app.request(
+      "/query",
+      postJson({ query: "How long do returns take?", adapterId: "docs" }),
+    );
+    expect(res.status).toBe(200);
+    const payload = await readJson(res);
+    expect(payload.retrievedChunks[0]).toMatchObject({ id: "returns.md#0", source: "returns.md" });
+
+    const adapters = await readJson(await app.request("/adapters"));
+    expect(adapters.adapters[0]).toMatchObject({
+      id: "docs",
+      kind: "file-directory",
+      status: "connected",
+    });
+    expect(adapters.embeddingCache).toMatchObject({ misses: 1, entries: 1 });
+    expect(adapters.embeddingCache.bytes).toBeGreaterThan(0);
   });
 });

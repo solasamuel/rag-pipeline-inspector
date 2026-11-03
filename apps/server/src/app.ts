@@ -1,4 +1,4 @@
-import type { AdapterRegistry, ClaudeClient } from "@rpi/core";
+import type { AdapterRegistry, ClaudeClient, EmbeddingCache } from "@rpi/core";
 import { runInspection } from "@rpi/core";
 import {
   AppError,
@@ -23,6 +23,7 @@ export interface AppDeps {
   config: Config;
   registry: AdapterRegistry;
   claude: ClaudeClient;
+  cache?: EmbeddingCache;
   log?: (entry: Record<string, unknown>) => void;
 }
 
@@ -45,7 +46,7 @@ function errorBody(
   };
 }
 
-export function createApp({ config, registry, claude, log = () => {} }: AppDeps) {
+export function createApp({ config, registry, claude, cache, log = () => {} }: AppDeps) {
   const app = new Hono<Env>();
 
   app.use(requestId());
@@ -90,7 +91,9 @@ export function createApp({ config, registry, claude, log = () => {} }: AppDeps)
   const adapterSummaries = () =>
     registry.list().map((a) => ({ ...a, options: optionsById.get(a.id) ?? {} }));
 
-  app.get("/adapters", (c) => c.json({ adapters: adapterSummaries() }));
+  app.get("/adapters", (c) =>
+    c.json({ adapters: adapterSummaries(), ...(cache ? { embeddingCache: cache.stats() } : {}) }),
+  );
 
   app.post("/adapters/:id/connect", async (c) => {
     const id = c.req.param("id");

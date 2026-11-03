@@ -5,3 +5,5 @@ export * from "./registry";
 export * from "./source";
 export * from "./supabase";
 export * from "./types";
+export * from "./chunker";
+export * from "./file-directory";

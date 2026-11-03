@@ -165,10 +165,12 @@ describe("TC-ADP-023 chunk ids and offsets are stable and accurate", () => {
     expect(ids(first)).toContain("faq.txt#0");
 
     for (const chunk of first) {
-      const { path, ordinal, charStart, charEnd } = chunk.metadata as Record<
-        string,
-        number & string
-      >;
+      const { path, ordinal, charStart, charEnd } = chunk.metadata as {
+        path: string;
+        ordinal: number;
+        charStart: number;
+        charEnd: number;
+      };
       expect(chunk.id).toBe(`${path}#${ordinal}`);
       expect(chunk.source).toBe(path);
       const text = await readFile(join(root, path), "utf8");
