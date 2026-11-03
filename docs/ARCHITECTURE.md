@@ -456,8 +456,8 @@ Change from spec: `ORDER BY embedding <=> query_embedding` instead of `ORDER BY 
 
 ### 7.5 File directory adapter
 
-- Options `{ root, include = ["**/*.txt", "**/*.md"], chunking: { minChars: 100, maxChars: 500 } }`.
-- **Path confinement:** `root` resolved with `realpath`; every file path must stay under it (no symlink escape). Hidden dirs and `.rag-inspector/` excluded.
+- Options `{ root, include = ["**/*.txt", "**/*.md"], chunking: { minChars: 100, maxChars: 500 }, maxFileBytes = 5 MB }`. A relative `root` resolves against the config file's directory.
+- **Path confinement:** `root` resolved with `realpath`; every file path must stay under it (no symlink escape). Hidden dirs and `.rag-inspector/` excluded. Every skipped file (symlink escape, hidden path, wrong extension, over the size limit) is reported in the run's warnings.
 - **Chunking (paragraph strategy):**
   1. Normalise line endings (`\r\n` → `\n`), split on `/\n{2,}/`, trim.
   2. Merge consecutive paragraphs shorter than `minChars` with the next until ≥ `minChars`.
@@ -542,7 +542,7 @@ Implementations: `VoyageEmbeddingProvider` (default — Anthropic's recommended 
 - In-memory `Map` loaded once at startup; writes batched and flushed atomically (write `*.tmp` then `rename`) after each indexing run, so a crash never corrupts the file.
 - Corrupt/unparseable cache → renamed to `*.corrupt-<ts>`, warning logged, start empty.
 - Misses are embedded in batches, not one-by-one (the spec's `getOrEmbedChunk` loop is kept as the logical contract; implementation is `getOrEmbedMany`).
-- Stats exposed in `/adapters` (hits, misses, entries, file size).
+- Stats exposed in `/adapters` as `embeddingCache: { hits, misses, entries, bytes }`.
 
 ---
 
