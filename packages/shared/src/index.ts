@@ -10,3 +10,5 @@ export * from "./histogram";
 export * from "./normalise";
 export * from "./ordering";
 export * from "./request";
+export * from "./sentences";
+export * from "./attribution";
