@@ -44,6 +44,7 @@ export function App({ api }: { api: ApiClient }) {
   const [orderingInput, setOrderingInput] = useState<ChunkOrdering>();
   // Remounting the editor discards an edit still waiting out its debounce.
   const [editorRevision, setEditorRevision] = useState(0);
+  const [activeChunk, setActiveChunk] = useState<string>();
   const template =
     templateInput ??
     payload?.request.systemPromptTemplate ??
@@ -111,6 +112,7 @@ export function App({ api }: { api: ApiClient }) {
           selection={preview}
           threshold={clientThreshold}
           onThresholdChange={(t) => setThresholdInput(String(t))}
+          highlightedChunkId={activeChunk}
         />
         <PromptPanel
           payload={payload}
@@ -165,6 +167,7 @@ export function App({ api }: { api: ApiClient }) {
           payload={payload}
           running={state.status === "running"}
           stale={drift?.drifted ?? false}
+          onActiveChunk={setActiveChunk}
         />
       </main>
     </div>

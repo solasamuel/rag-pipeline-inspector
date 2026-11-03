@@ -520,3 +520,93 @@ mark.conflict {
   outline: 1px solid var(--error);
   border-radius: 2px;
 }
+
+/* Attributed response (FT-09.05). Colour fades with confidence; badges and underline style carry
+   the same information for readers who cannot rely on colour. */
+.attributed-text .sentence {
+  border-radius: 3px;
+  padding: 0 1px;
+  outline-offset: 1px;
+}
+.attributed-text .sentence:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.attributed-text .attributed {
+  background: color-mix(in srgb, var(--attribution-colour) var(--attribution-alpha), transparent);
+  text-decoration: underline;
+  text-decoration-color: var(--attribution-colour);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.attributed-text .method-llm {
+  text-decoration-style: dashed;
+}
+.attributed-text .model-knowledge {
+  color: var(--muted);
+}
+.chunk-badge {
+  font:
+    600 0.7rem ui-monospace,
+    Menlo,
+    monospace;
+  margin-left: 2px;
+  color: var(--text);
+}
+.chunk-header .chunk-badge {
+  border: 2px solid;
+  border-radius: 4px;
+  padding: 0 3px;
+}
+.attribution-tooltip {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 0.82rem;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
+}
+.attribution-summary {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  font-size: 0.85rem;
+}
+.attribution-summary p {
+  margin: 0;
+}
+.summary-line {
+  font-weight: 600;
+}
+.low-grounding,
+.attribution-status {
+  color: var(--error);
+}
+.attribution-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--muted);
+}
+.attribution-legend .swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.model-knowledge-swatch {
+  background: var(--border);
+}
+.disclaimer {
+  color: var(--muted);
+  font-style: italic;
+}
+.chunk-card.highlighted {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
