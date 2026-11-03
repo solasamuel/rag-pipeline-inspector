@@ -494,6 +494,8 @@ If the context does not contain the answer, say so.
 
 Placeholders: `{{chunks}}`, `{{query}}` (optional; if absent the query is the user message). Unknown `{{x}}` placeholders are left literally and produce a warning. Rendering is pure string replacement (no eval, no HTML).
 
+The editor (`TemplateEditor`, debounced 100 ms) lints as you type with `shared/template-lint.ts`: unknown placeholders with a "did you mean" suggestion (edit distance ≤ 2), a missing `{{chunks}}` (chunks then go to the user message), and instructions that contradict using the context ("ignore the context", "answer from your own knowledge"), which are also marked in Panel 2's system text. The edited template persists in `localStorage` and is sent with every run; reverting drift remounts the editor so a pending edit cannot resurface.
+
 ### 8.3 Chunk block format
 
 ```

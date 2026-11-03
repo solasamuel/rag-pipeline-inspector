@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { QUERY_DEFAULTS, buildPreview, detectDrift } from "@rpi/shared";
-import type { ClientSettings, InspectionPayload } from "@rpi/shared";
+import type { ChunkOrdering, ClientSettings, InspectionPayload, QueryRequest } from "@rpi/shared";
 import type { AdapterSummary } from "@rpi/shared";
 import type { ApiClient, ServerDefaults } from "./api/client";
 import { ErrorBanner, RunSummary } from "./components/Banners";
 import { ChunksPanel } from "./components/ChunksPanel";
 import { DriftBanner } from "./components/DriftBanner";
+import { OrderingViz } from "./components/OrderingViz";
 import { PromptPanel } from "./components/PromptPanel";
 import { QueryBar } from "./components/QueryBar";
 import { ResponsePanel } from "./components/ResponsePanel";
+import { TemplateEditor } from "./components/TemplateEditor";
 import { toRunError, useInspectionRunner } from "./state/inspection";
 import type { RunError } from "./state/inspection";
 
@@ -37,15 +39,31 @@ export function App({ api }: { api: ApiClient }) {
   const thresholdText = thresholdInput ?? String(defaults?.threshold ?? QUERY_DEFAULTS.threshold);
   const { payload } = state;
   const clientThreshold = payload ? parseThreshold(thresholdText, payload.request.threshold) : 0;
+  // The edited template persists across reloads; unset means "whatever the run used".
+  const [templateInput, setTemplateInput] = useState<string | undefined>(loadTemplate);
+  const [orderingInput, setOrderingInput] = useState<ChunkOrdering>();
+  // Remounting the editor discards an edit still waiting out its debounce.
+  const [editorRevision, setEditorRevision] = useState(0);
+  const template =
+    templateInput ??
+    payload?.request.systemPromptTemplate ??
+    defaults?.systemPromptTemplate ??
+    QUERY_DEFAULTS.systemPromptTemplate;
+  const ordering =
+    orderingInput ?? payload?.request.chunkOrdering ?? defaults?.chunkOrdering ?? "score";
+  const changeTemplate = useCallback((text: string) => {
+    setTemplateInput(text);
+    saveTemplate(text);
+  }, []);
+
   const settings = useMemo<ClientSettings | undefined>(
     () =>
       payload && {
         threshold: clientThreshold,
-        // Template and ordering editors arrive in M3 (FT-06.03, FT-06.04).
-        systemPromptTemplate: payload.request.systemPromptTemplate,
-        chunkOrdering: payload.request.chunkOrdering,
+        systemPromptTemplate: template,
+        chunkOrdering: ordering,
       },
-    [payload, clientThreshold],
+    [payload, clientThreshold, template, ordering],
   );
   const preview = useMemo(
     () => payload && settings && buildPreview(payload, settings),
@@ -58,6 +76,17 @@ export function App({ api }: { api: ApiClient }) {
     const { adapterId, topK, model, maxTokens, attribution } = payload.request;
     void run({ query: payload.query, adapterId, topK, model, maxTokens, attribution, ...settings });
   };
+  // Runs from the query bar use the edited template and ordering too.
+  const runFromBar = (request: QueryRequest) =>
+    run({ ...request, systemPromptTemplate: template, chunkOrdering: ordering });
+  const revert = () => {
+    if (!payload) return;
+    setThresholdInput(String(payload.request.threshold));
+    changeTemplate(payload.request.systemPromptTemplate);
+    setOrderingInput(payload.request.chunkOrdering);
+    setEditorRevision((r) => r + 1);
+  };
+  const rankById = new Map(preview?.accepted.map((c, i) => [c.id, i + 1]));
 
   const error = state.error ?? loadError;
   return (
@@ -70,7 +99,7 @@ export function App({ api }: { api: ApiClient }) {
           running={state.status === "running"}
           threshold={thresholdText}
           onThresholdChange={setThresholdInput}
-          onRun={run}
+          onRun={runFromBar}
           onCancel={cancel}
         />
       </header>
@@ -86,6 +115,39 @@ export function App({ api }: { api: ApiClient }) {
         <PromptPanel
           payload={payload}
           prompt={preview?.prompt}
+          controls={
+            <div className="prompt-controls">
+              <TemplateEditor
+                key={editorRevision}
+                value={template}
+                executed={payload?.request.systemPromptTemplate}
+                defaultTemplate={defaults?.systemPromptTemplate}
+                onChange={changeTemplate}
+              />
+              <div className="ordering-controls">
+                <label>
+                  Chunk order
+                  <select
+                    value={ordering}
+                    onChange={(e) => setOrderingInput(e.target.value as ChunkOrdering)}
+                  >
+                    <option value="score">score (best first)</option>
+                    <option value="reverse_score">reverse score (best last)</option>
+                    <option value="document">document order</option>
+                  </select>
+                </label>
+                {preview && (
+                  <OrderingViz
+                    chunks={preview.prompt.includedChunkIds.map((id) => ({
+                      id,
+                      source: preview.accepted.find((c) => c.id === id)?.source ?? id,
+                      rank: rankById.get(id) ?? 0,
+                    }))}
+                  />
+                )}
+              </div>
+            </div>
+          }
           driftBanner={
             payload &&
             settings &&
@@ -94,7 +156,7 @@ export function App({ api }: { api: ApiClient }) {
                 descriptions={describeDrift(payload, settings, drift.reasons)}
                 running={state.status === "running"}
                 onRerun={rerun}
-                onRevert={() => setThresholdInput(String(payload.request.threshold))}
+                onRevert={revert}
               />
             )
           }
@@ -107,6 +169,25 @@ export function App({ api }: { api: ApiClient }) {
       </main>
     </div>
   );
+}
+
+const TEMPLATE_KEY = "rpi.systemPromptTemplate";
+
+/** Storage may be unavailable (private mode, sandboxed frames): the editor still works. */
+function loadTemplate(): string | undefined {
+  try {
+    return localStorage.getItem(TEMPLATE_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function saveTemplate(template: string) {
+  try {
+    localStorage.setItem(TEMPLATE_KEY, template);
+  } catch {
+    // Not persisted; the edit still applies to this session.
+  }
 }
 
 /** The typed threshold if it is a number in [0, 1], else the executed one. */

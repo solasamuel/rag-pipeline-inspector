@@ -1,3 +1,4 @@
+import { DEFAULT_SYSTEM_PROMPT_TEMPLATE } from "@rpi/shared";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -39,6 +40,9 @@ describe("TC-UI-005 query bar populates adapters and enforces run rules", () => 
       adapterId: "sample",
       topK: 3,
       threshold: 0.7,
+      // The template editor and ordering picker feed every run.
+      systemPromptTemplate: DEFAULT_SYSTEM_PROMPT_TEMPLATE,
+      chunkOrdering: "score",
     });
   });
 
