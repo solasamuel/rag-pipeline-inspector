@@ -1,5 +1,5 @@
 import type { Sentence } from "./sentences";
-import type { Attribution } from "./types";
+import type { Attribution, AttributionStatus, LlmPassMode } from "./types";
 
 /** An injected chunk, in injection order (its index is Attribution.chunkIndex). */
 export interface AttributionChunk {
@@ -122,4 +122,85 @@ export function substringPass(
       matchedSpan: sentence.text.slice(spanStart, spanEnd),
     };
   });
+}
+
+/** One sentence as attributed by the Claude pass, after validation. Indices are 0-based. */
+export interface LlmAttribution {
+  sentenceIndex: number;
+  chunkIndex: number | null;
+  confidence: number;
+}
+
+const attributedCount = (attributions: readonly Attribution[]) =>
+  attributions.filter((a) => a.chunkId !== null).length;
+
+/** always/never as named; auto when fewer than half the sentences have a direct quote. */
+export function shouldRunLlmPass(mode: LlmPassMode, pass1: readonly Attribution[]): boolean {
+  if (pass1.length === 0 || mode === "never") return false;
+  return mode === "always" || attributedCount(pass1) / pass1.length < 0.5;
+}
+
+/** Pass-1 attributions are evidence-backed and win; the Claude pass fills the rest. */
+export function mergeAttributions(
+  pass1: readonly Attribution[],
+  pass2: readonly LlmAttribution[],
+  includedChunkIds: readonly string[],
+): Attribution[] {
+  const llm = new Map(pass2.map((a) => [a.sentenceIndex, a]));
+  return pass1.map((attribution) => {
+    const fill = llm.get(attribution.sentenceIndex);
+    if (attribution.method === "substring" || !fill) return attribution;
+    const chunkId = fill.chunkIndex === null ? null : (includedChunkIds[fill.chunkIndex] ?? null);
+    return chunkId === null
+      ? { ...attribution, chunkIndex: null, chunkId: null, method: "none", confidence: 0 }
+      : {
+          ...attribution,
+          chunkIndex: fill.chunkIndex,
+          chunkId,
+          method: "llm",
+          confidence: fill.confidence,
+        };
+  });
+}
+
+export interface AttributionStatusInput {
+  enabled: boolean;
+  /** False when generation failed. */
+  generated: boolean;
+  mode: LlmPassMode;
+  sentences: number;
+  pass1Attributed: number;
+  llmPass: "not-run" | "succeeded" | "failed";
+}
+
+/** ARCHITECTURE §11.3. */
+export function attributionStatus(input: AttributionStatusInput): AttributionStatus {
+  if (!input.enabled || !input.generated || input.sentences === 0) return "skipped";
+  switch (input.llmPass) {
+    case "succeeded":
+      return "complete";
+    case "failed":
+      return input.pass1Attributed > 0 ? "partial" : "failed";
+    case "not-run":
+      // auto judged pass 1 sufficient; never leaves gaps the user chose not to fill.
+      return input.mode === "never" && input.pass1Attributed < input.sentences
+        ? "partial"
+        : "complete";
+  }
+}
+
+export interface AttributionSummary {
+  attributed: number;
+  modelKnowledge: number;
+  /** Sentences per chunk id. */
+  perChunk: Record<string, number>;
+}
+
+export function summariseAttribution(attributions: readonly Attribution[]): AttributionSummary {
+  const perChunk: Record<string, number> = {};
+  for (const { chunkId } of attributions) {
+    if (chunkId !== null) perChunk[chunkId] = (perChunk[chunkId] ?? 0) + 1;
+  }
+  const attributed = attributedCount(attributions);
+  return { attributed, modelKnowledge: attributions.length - attributed, perChunk };
 }

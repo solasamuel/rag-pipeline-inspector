@@ -134,7 +134,11 @@ export function createApp({ config, registry, claude, log = () => {} }: AppDeps)
         maxTokens: config.maxTokens,
       });
       const payload = await runInspection(
-        { getAdapter: (id) => registry.get(id), claude },
+        {
+          getAdapter: (id) => registry.get(id),
+          claude,
+          attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
+        },
         { query: parsed.data.query, ...resolved },
         c.req.raw.signal,
       );

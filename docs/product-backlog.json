@@ -745,7 +745,7 @@
             "Triggered when llmPass=always, or auto and < 50% of sentences attributed by pass 1; skipped when never",
             "Prompt contains numbered chunks and numbered sentences; output via record_attributions tool with JSON schema",
             "Out-of-range indices become null; unknown sentence indices dropped; malformed output retried once then partial",
-            "Uses configurable attribution model with temperature 0"
+            "Uses the configurable attribution model; no sampling parameters (current models reject temperature), determinism comes from the strict tool schema"
           ],
           "tasks": [
             { "id": "TK-08.03.01", "title": "Design attribution prompt and record_attributions tool schema", "type": "design", "estimateHours": 1, "details": "Confidence enum high/medium/low mapped to 0.9/0.6/0.3." },

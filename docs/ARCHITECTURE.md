@@ -589,10 +589,12 @@ For each sentence × included chunk: find the longest common substring after whi
 
 - Triggered when `llmPass = "always"`, or `"auto"` and pass 1 attributed < 50 % of sentences.
 - Sends numbered chunks + **numbered sentences** (not the raw response — numbering removes the need for Claude to reproduce sentences exactly, which is the main source of mismatches in the spec's prompt).
-- Uses **tool use with a JSON schema** (`record_attributions`) so output is structurally valid; result: `[{ sentenceIndex, chunkIndex: number | null, confidence: "high"|"medium"|"low" }]` mapped to 0.9/0.6/0.3.
+- Uses **tool use with a JSON schema** (`record_attributions`, sent with `strict: true`) so output is structurally valid; result: `[{ sentence, chunk, confidence: "high"|"medium"|"low" }]` with 1-based numbers as shown in the prompt and `chunk: 0` for "no chunk", mapped to 0-based `chunkIndex | null` and confidence 0.9/0.6/0.3. Integers rather than a nullable field keep the strict schema simple.
+- `tool_choice` stays `auto` and the prompt says to call the tool: forced tool choice returns a 400 on Claude Sonnet 5.5, Opus 5.5 and Fable 5.1, and the attribution model is configurable. A response without the tool call counts as malformed (one retry). Content blocks are read by type, since models with adaptive thinking may return thinking blocks first.
 - Validation: zod-parse; out-of-range `chunkIndex` → null; unknown `sentenceIndex` dropped; malformed output → one retry, then `attributionStatus: "partial"` with pass-1 results and a warning. Never throws to the user.
 - Merge: pass-1 attributions win where present (they are evidence-backed); pass 2 fills the rest.
-- Uses a configurable (cheaper/faster) model, `temperature: 0`, `max_tokens` scaled to sentence count.
+- Uses a configurable (cheaper/faster) model, default `claude-haiku-5-5`, with **no sampling parameters**: `temperature` other than the default returns a 400 on Haiku 5.5 and other current models. `max_tokens` = min(8192, 1024 + 48 × sentences), leaving room for adaptive thinking.
+- Status (`attributionStatus`): `skipped` when attribution is disabled, generation failed or the response is empty; `complete` when the Claude pass succeeded, or was not needed (`auto` with ≥ 50 % quoted), or `never` left no gaps; `partial` when the Claude pass failed or was unavailable but pass 1 attributed something, or `never` left gaps; `failed` when the Claude pass failed and pass 1 attributed nothing.
 
 ### 11.4 UI presentation
 
@@ -674,6 +676,7 @@ Panels are landmark regions; slider is a native `<input type="range">` with `ari
 | **D-11** | `/query` returns a single JSON payload; SSE is an additive endpoint. | Keeps the MVP contract simple and testable while allowing progressive rendering later. |
 | **D-12** | Session history and compare are client-side (`localStorage`), capped at 10 payloads / ~5 MB. | No server persistence needed; keeps customer data on the engineer's machine. |
 | **D-13** | Generation model is configuration, not code. | Model ids change; the spec's id is honoured if configured, default is the current Sonnet. |
+| **D-14** | Attribution pass 2 sends no `temperature` and uses `tool_choice: auto` with a strict tool, retrying once when the tool is not called. | The backlog asked for temperature 0 and a forced tool call. Current models reject both (Haiku 5.5 rejects non-default sampling parameters; Sonnet/Opus 5.5 reject forced tool choice), so the call would 400 on the default model. The strict schema keeps the output structurally valid. |
 
 ---
 

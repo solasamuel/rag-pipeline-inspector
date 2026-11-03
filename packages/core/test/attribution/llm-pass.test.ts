@@ -126,9 +126,16 @@ describe("TC-ATT-007 LLM pass request: numbered chunks and sentences, strict too
     expect(result.status).toBe("complete");
 
     expect(requests).toHaveLength(1);
-    const body = requests[0]!.body as Record<string, any>;
+    const body = requests[0]!.body as {
+      model: string;
+      system: string;
+      messages: { content: string }[];
+      tools: unknown[];
+      tool_choice: unknown;
+      max_tokens: number;
+    };
     expect(body.model).toBe("claude-haiku-5-5");
-    const user: string = body.messages[0].content;
+    const user: string = body.messages[0]!.content;
     for (const n of [1, 2, 3]) expect(user).toContain(`[${n}] (source: ${chunks[n - 1]!.source})`);
     for (const n of [1, 2, 3, 4, 5]) expect(user).toMatch(new RegExp(`^S${n}: `, "m"));
     expect(user).not.toContain("[4]");

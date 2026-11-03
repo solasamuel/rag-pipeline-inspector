@@ -33,6 +33,34 @@ export interface GenerateResult {
   warnings: string[];
 }
 
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  input_schema: { type: "object"; [key: string]: unknown };
+}
+
+export interface ToolCallInput {
+  system: string;
+  user: string;
+  model: string;
+  maxTokens: number;
+  tool: ToolDefinition;
+  signal?: AbortSignal;
+  /** Overrides the client's deadline for this call. */
+  timeoutMs?: number;
+}
+
+export interface ToolCallResult {
+  /** The tool call's input, or undefined when Claude answered without calling the tool. */
+  toolInput: unknown;
+  stopReason: string | null;
+}
+
+/** Anything that can ask Claude for one structured tool call. */
+export interface ToolCaller {
+  callTool(input: ToolCallInput): Promise<ToolCallResult>;
+}
+
 const KEY_HINT =
   "Set ANTHROPIC_API_KEY to enable generation. Retrieval and prompt inspection still work without it.";
 
@@ -82,7 +110,7 @@ function classify(cause: unknown, timedOut: boolean, timeoutMs: number): Generat
 }
 
 /** Streams one Claude response for an already-built prompt. */
-export class ClaudeClient {
+export class ClaudeClient implements ToolCaller {
   private readonly client: Anthropic | undefined;
   private readonly timeoutMs: number;
 
@@ -102,16 +130,56 @@ export class ClaudeClient {
     return this.client !== undefined;
   }
 
-  async generate(input: GenerateInput): Promise<GenerateResult> {
+  private requireClient(): Anthropic {
     if (!this.client)
       throw new GenerationError("GENERATION_FAILED", "ANTHROPIC_API_KEY is not set", {
         hint: KEY_HINT,
       });
+    return this.client;
+  }
+
+  /**
+   * One non-streaming request that offers a single strict tool. tool_choice stays "auto" and no
+   * sampling parameters are sent: forced tool choice and temperature are rejected by some
+   * current models, so callers check that the tool was called and retry instead.
+   */
+  async callTool(input: ToolCallInput): Promise<ToolCallResult> {
+    const client = this.requireClient();
+    const timeoutMs = input.timeoutMs ?? this.timeoutMs;
+    const deadline = AbortSignal.timeout(timeoutMs);
+    const signal = input.signal ? AbortSignal.any([input.signal, deadline]) : deadline;
+    try {
+      const message = await client.messages.create(
+        {
+          model: input.model,
+          max_tokens: input.maxTokens,
+          system: input.system,
+          messages: [{ role: "user", content: input.user }],
+          tools: [{ ...input.tool, strict: true }],
+          tool_choice: { type: "auto" },
+        },
+        { signal },
+      );
+      // Read blocks by type: models with adaptive thinking may put thinking blocks first.
+      const call = message.content.find(
+        (block) => block.type === "tool_use" && block.name === input.tool.name,
+      );
+      return {
+        toolInput: call?.type === "tool_use" ? call.input : undefined,
+        stopReason: message.stop_reason,
+      };
+    } catch (cause) {
+      throw classify(cause, deadline.aborted, timeoutMs);
+    }
+  }
+
+  async generate(input: GenerateInput): Promise<GenerateResult> {
+    const client = this.requireClient();
 
     const deadline = AbortSignal.timeout(this.timeoutMs);
     const signal = input.signal ? AbortSignal.any([input.signal, deadline]) : deadline;
     try {
-      const stream = this.client.messages.stream(
+      const stream = client.messages.stream(
         {
           model: input.model,
           max_tokens: input.maxTokens,
