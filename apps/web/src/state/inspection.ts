@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import { emptyStreamProgress, payloadFromProgress, reduceStream } from "@rpi/shared";
 import type {
   InspectionPayload,
@@ -86,11 +86,21 @@ export function toRunError(error: unknown): RunError {
   return { code: "UNEXPECTED_ERROR", message: (error as Error)?.message ?? String(error) };
 }
 
-/** Runs queries against the API; a new run aborts the one in flight. */
-export function useInspectionRunner(api: ApiClient) {
+/**
+ * Runs queries against the API; a new run aborts the one in flight. `onComplete` is told about
+ * each run that finishes, but not about payloads loaded with `load`.
+ */
+export function useInspectionRunner(
+  api: ApiClient,
+  onComplete?: (payload: InspectionPayload) => void,
+) {
   const [state, dispatch] = useReducer(inspectionReducer, initialState);
   const controller = useRef<AbortController | undefined>(undefined);
   const nextRunId = useRef(0);
+  const completed = useRef(onComplete);
+  useEffect(() => {
+    completed.current = onComplete;
+  });
 
   const run = useCallback(
     async (request: QueryRequest) => {
@@ -109,7 +119,10 @@ export function useInspectionRunner(api: ApiClient) {
               current.signal,
             )
           : await api.query(request, current.signal);
-        if (!current.signal.aborted) dispatch({ type: "RUN_SUCCESS", runId, payload });
+        if (!current.signal.aborted) {
+          dispatch({ type: "RUN_SUCCESS", runId, payload });
+          completed.current?.(payload);
+        }
       } catch (error) {
         if (!current.signal.aborted)
           dispatch({ type: "RUN_ERROR", runId, error: toRunError(error) });
@@ -123,5 +136,12 @@ export function useInspectionRunner(api: ApiClient) {
     dispatch({ type: "RUN_CANCEL", runId: nextRunId.current });
   }, []);
 
-  return { state, run, cancel };
+  /** Shows a saved payload, abandoning any run in flight. */
+  const load = useCallback((payload: InspectionPayload) => {
+    controller.current?.abort();
+    nextRunId.current++;
+    dispatch({ type: "LOAD_PAYLOAD", payload });
+  }, []);
+
+  return { state, run, cancel, load };
 }

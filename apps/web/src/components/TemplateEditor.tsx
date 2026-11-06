@@ -7,7 +7,7 @@ export interface TemplateEditorProps {
   /** The template of the executed run, if any. */
   executed: string | undefined;
   defaultTemplate: string | undefined;
-  /** Called 100 ms after typing stops, and immediately on reset. */
+  /** Called 100 ms after typing stops, and immediately on reset or when focus leaves. */
   onChange: (template: string) => void;
   debounceMs?: number;
 }
@@ -52,6 +52,8 @@ export function TemplateEditor({
         spellCheck={false}
         value={text}
         onChange={(e) => setText(e.target.value)}
+        // Clicking Run moves focus first, so a run never misses an edit still in its debounce.
+        onBlur={() => text !== value && onChange(text)}
       />
       <div className="template-actions">
         <button

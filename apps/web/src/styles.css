@@ -43,6 +43,7 @@ textarea {
   height: 100vh;
 }
 .app-header {
+  position: relative;
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
   background: var(--panel);
@@ -50,6 +51,74 @@ textarea {
 .app-header h1 {
   margin: 0 0 0.5rem;
   font-size: 1.1rem;
+}
+
+.history-toggle {
+  position: absolute;
+  top: 0.6rem;
+  right: 1rem;
+}
+.notice {
+  margin: 0;
+  padding: 0.4rem 1rem;
+  font-size: 0.85rem;
+  background: #fff8e1;
+  border-bottom: 1px solid var(--border);
+}
+.history-drawer {
+  padding: 0.75rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.history-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.history-confirm {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+button.danger {
+  color: var(--error);
+  border-color: var(--error);
+}
+.history-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.history-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.history-entry {
+  display: grid;
+  min-width: 0;
+}
+.history-entry q {
+  overflow-wrap: anywhere;
+}
+.history-meta {
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 .query-bar {
