@@ -74,6 +74,28 @@ export function App({ api }: { api: ApiClient }) {
   );
   const drift = payload && settings ? detectDrift(payload.request, settings) : undefined;
 
+  // An exact count belongs to one prompt text; any change to the shown prompt invalidates it.
+  const [exact, setExact] = useState<ExactCountState>();
+  const promptKey = preview && `${preview.prompt.systemPrompt}\u0000${preview.prompt.userMessage}`;
+  const exactForPrompt = exact && exact.key === promptKey ? exact : undefined;
+  const countExactly = async () => {
+    if (!preview || !payload || !promptKey) return;
+    const key = promptKey;
+    setExact({ key, counting: true });
+    const settle = (next: ExactCountState) =>
+      setExact((current) => (current?.key === key ? next : current));
+    try {
+      const { inputTokens } = await api.countTokens({
+        system: preview.prompt.systemPrompt,
+        user: preview.prompt.userMessage,
+        model: payload.request.model,
+      });
+      settle({ key, value: inputTokens });
+    } catch (error) {
+      settle({ key, error: toRunError(error).message });
+    }
+  };
+
   const rerun = () => {
     if (!payload || !settings) return;
     const { adapterId, topK, model, maxTokens, attribution } = payload.request;
@@ -136,6 +158,16 @@ export function App({ api }: { api: ApiClient }) {
         <PromptPanel
           payload={payload}
           prompt={preview?.prompt}
+          exactCount={{
+            value: exactForPrompt?.value,
+            counting: exactForPrompt?.counting,
+            error: exactForPrompt?.error,
+            disabledReason:
+              defaults && !defaults.generationEnabled
+                ? "Set ANTHROPIC_API_KEY on the server to count tokens exactly"
+                : undefined,
+            onCount: () => void countExactly(),
+          }}
           controls={
             <div className="prompt-controls">
               <TemplateEditor
@@ -191,6 +223,14 @@ export function App({ api }: { api: ApiClient }) {
       </main>
     </div>
   );
+}
+
+interface ExactCountState {
+  /** System and user text the count is for. */
+  key: string;
+  value?: number;
+  counting?: boolean;
+  error?: string;
 }
 
 const TEMPLATE_KEY = "rpi.systemPromptTemplate";

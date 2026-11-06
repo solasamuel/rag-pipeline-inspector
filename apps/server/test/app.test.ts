@@ -2,9 +2,12 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ClaudeClient } from "@rpi/core";
 import { InspectionPayloadSchema, summariseAttribution } from "@rpi/shared";
+import { claudeFixtureFetch } from "@rpi/testing";
 import { describe, expect, it } from "vitest";
 import { UNGROUNDED_QUERY } from "../src/test-mode";
+import { createApp } from "../src/app";
 import { postJson, readJson, testApp } from "./helpers";
 
 const CANARY = "sk-ant-CANARY-91c2d0";
@@ -379,5 +382,58 @@ describe("TC-ADP-024 file-directory adapter through the API, with cache stats in
     });
     expect(adapters.embeddingCache).toMatchObject({ misses: 1, entries: 1 });
     expect(adapters.embeddingCache.bytes).toBeGreaterThan(0);
+  });
+});
+
+describe("TC-PRM-021 POST /tokens/count returns Claude's exact input token count", () => {
+  const prompt = { system: "Answer from the context.", user: "<context>…</context>\n\nq?" };
+
+  it("sends the system and user text verbatim to count_tokens", async () => {
+    const { config, runtime } = testApp();
+    const transport = claudeFixtureFetch(Response.json({ input_tokens: 1342 }));
+    const claude = new ClaudeClient({ apiKey: "k", fetch: transport.fetch, maxRetries: 0 });
+    const app = createApp({ config, ...runtime, claude });
+    const res = await app.request("/tokens/count", postJson(prompt));
+    expect(res.status).toBe(200);
+    expect(await readJson(res)).toEqual({ inputTokens: 1342, model: config.model });
+    expect(transport.requests).toHaveLength(1);
+    expect(transport.requests[0]!.url).toMatch(/\/v1\/messages\/count_tokens$/);
+    expect(transport.requests[0]!.body).toEqual({
+      model: config.model,
+      system: prompt.system,
+      messages: [{ role: "user", content: prompt.user }],
+    });
+  });
+
+  it("counts for the requested model", async () => {
+    const { config, runtime } = testApp();
+    const transport = claudeFixtureFetch(Response.json({ input_tokens: 9 }));
+    const claude = new ClaudeClient({ apiKey: "k", fetch: transport.fetch, maxRetries: 0 });
+    const app = createApp({ config, ...runtime, claude });
+    await app.request("/tokens/count", postJson({ ...prompt, model: "claude-opus-5-5" }));
+    expect(transport.requests[0]!.body.model).toBe("claude-opus-5-5");
+  });
+
+  it("rejects a body without system or user text", async () => {
+    const { app } = testApp();
+    const res = await app.request("/tokens/count", postJson({ user: "q?" }));
+    expect(res.status).toBe(400);
+    expect(await readJson(res)).toMatchObject({ error: { code: "VALIDATION_ERROR" } });
+  });
+
+  it("returns 502 with a hint when no API key is configured", async () => {
+    const { config, runtime } = testApp();
+    const app = createApp({ config, ...runtime, claude: new ClaudeClient({}) });
+    const res = await app.request("/tokens/count", postJson(prompt));
+    expect(res.status).toBe(502);
+    expect(await readJson(res)).toMatchObject({
+      error: { code: "GENERATION_FAILED", hint: expect.stringMatching(/ANTHROPIC_API_KEY/) },
+    });
+  });
+
+  it("is answered offline in test mode", async () => {
+    const { app } = testApp();
+    const body = await readJson(await app.request("/tokens/count", postJson(prompt)));
+    expect(body.inputTokens).toBeGreaterThan(0);
   });
 });

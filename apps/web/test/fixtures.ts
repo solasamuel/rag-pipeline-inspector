@@ -133,12 +133,17 @@ export const defaults: ServerDefaults = {
   generationEnabled: true,
 };
 
-/** An ApiClient double whose query() is controlled per test. */
-export function fakeApi(query: ApiClient["query"] = async () => makePayload()): ApiClient {
+/** An ApiClient double whose query() is controlled per test; other methods can be overridden. */
+export function fakeApi(
+  query: ApiClient["query"] = async () => makePayload(),
+  overrides: Partial<ApiClient> = {},
+): ApiClient {
   return {
     getAdapters: async () => adapters,
     connectAdapter: async (id) => ({ ...adapters.find((a) => a.id === id)!, status: "connected" }),
     getDefaults: async () => defaults,
     query,
+    countTokens: async () => ({ inputTokens: 1342, model: defaults.model }),
+    ...overrides,
   };
 }

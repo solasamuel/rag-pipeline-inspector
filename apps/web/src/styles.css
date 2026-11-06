@@ -321,6 +321,20 @@ textarea {
   flex: 1;
   min-width: 0;
 }
+.exact-count {
+  margin: 0.3rem 0 0;
+  font-size: 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.exact-count button {
+  font-size: 0.75rem;
+}
+.exact-error {
+  color: var(--error);
+}
 .context-gauge {
   height: 0.35rem;
   background: #eceef1;
