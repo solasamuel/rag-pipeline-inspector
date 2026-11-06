@@ -7,11 +7,12 @@ import {
   ValidationError,
   resolveQueryRequest,
 } from "@rpi/shared";
-import type { ErrorCode } from "@rpi/shared";
+import type { ErrorCode, InspectionStreamEvent } from "@rpi/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { streamSSE } from "hono/streaming";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -132,7 +133,7 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
     }),
   );
 
-  app.post("/query", limitBody, async (c) => {
+  const parseQuery = async (c: Context<Env>) => {
     const parsed = QueryRequestSchema.safeParse(await jsonBody(c));
     if (!parsed.success) {
       throw new ValidationError("Invalid query request", { details: issuesOf(parsed.error) });
@@ -141,16 +142,51 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
       model: config.model,
       maxTokens: config.maxTokens,
     });
-    const payload = await runInspection(
-      {
-        getAdapter: (id) => registry.get(id),
-        claude,
-        attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
-      },
-      { query: parsed.data.query, ...resolved },
-      c.req.raw.signal,
-    );
-    return c.json(payload);
+    return { query: parsed.data.query, ...resolved };
+  };
+  const pipelineDeps = {
+    getAdapter: (id: string) => registry.get(id),
+    claude,
+    attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
+  };
+
+  app.post("/query", limitBody, async (c) => {
+    const request = await parseQuery(c);
+    return c.json(await runInspection(pipelineDeps, request, c.req.raw.signal));
+  });
+
+  // Validation errors are JSON responses; anything after the stream opens is an error event.
+  app.post("/query/stream", limitBody, async (c) => {
+    const request = await parseQuery(c);
+    return streamSSE(c, async (stream) => {
+      const cancelled = new AbortController();
+      stream.onAbort(() => cancelled.abort());
+      const signal = AbortSignal.any([c.req.raw.signal, cancelled.signal]);
+      // Writes are queued so events keep their order; once the client has gone they are dropped.
+      let writes = Promise.resolve();
+      const send = (event: InspectionStreamEvent) => {
+        writes = writes.then(async () => {
+          if (signal.aborted || stream.closed) return;
+          await stream.writeSSE({ event: event.event, data: JSON.stringify(event.data) });
+        });
+        return writes;
+      };
+      try {
+        const payload = await runInspection(pipelineDeps, request, signal, (e) => void send(e));
+        await send({ event: "done", data: { payload } });
+      } catch (err) {
+        if (signal.aborted) return;
+        if (!(err instanceof AppError)) {
+          log({ requestId: c.get("requestId"), level: "error", error: (err as Error).message });
+        }
+        const { error } =
+          err instanceof AppError
+            ? errorBody(c, err.code, err.message, { hint: err.hint })
+            : errorBody(c, "INTERNAL_ERROR", "Internal server error");
+        await send({ event: "error", data: { error } });
+      }
+      await writes.catch(() => {});
+    });
   });
 
   app.post("/tokens/count", limitBody, async (c) => {

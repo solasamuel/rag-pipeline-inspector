@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 const panel = (page: Page, name: RegExp) => page.getByRole("region", { name });
+/** The UI streams from /query/stream; /query is the fallback. */
+const QUERY_URL = /\/query(\/stream)?$/;
 
 /** Serious and critical axe violations, summarised for a readable failure. */
 async function seriousViolations(page: Page) {
@@ -42,7 +44,7 @@ test("TC-UI-021 axe finds no serious or critical violations in any state", async
   // Hold the request so the running state can be scanned.
   let release: () => void = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/query", async (route) => {
+  await page.route(QUERY_URL, async (route) => {
     await held;
     await route.continue();
   });
@@ -59,8 +61,8 @@ test("TC-UI-021 axe finds no serious or critical violations in any state", async
   await expect(panel(page, /injected prompt/i).getByRole("status")).toBeVisible();
   expect(await seriousViolations(page), "drifted").toEqual([]);
 
-  await page.unroute("**/query");
-  await page.route("**/query", (route) =>
+  await page.unroute(QUERY_URL);
+  await page.route(QUERY_URL, (route) =>
     route.fulfill({
       status: 502,
       contentType: "application/json",

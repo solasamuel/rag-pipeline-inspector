@@ -125,7 +125,7 @@ test("TC-PRM-015 re-run uses the edited template, which survives a reload", asyn
   await template.fill("Answer in one short sentence.\n\n{{chunks}}");
   await expect(prompt.getByRole("status")).toContainText("system prompt template edited");
 
-  const request = page.waitForRequest((r) => r.url().endsWith("/query"));
+  const request = page.waitForRequest((r) => /\/query(\/stream)?$/.test(r.url()));
   await page.getByRole("button", { name: "Run", exact: true }).click();
   expect((await request).postDataJSON()).toMatchObject({
     systemPromptTemplate: "Answer in one short sentence.\n\n{{chunks}}",

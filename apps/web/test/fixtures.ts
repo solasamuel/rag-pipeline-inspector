@@ -4,7 +4,12 @@ import {
   buildPrompt,
   partitionCandidates,
 } from "@rpi/shared";
-import type { AdapterSummary, InspectionPayload, RetrievedChunk } from "@rpi/shared";
+import type {
+  AdapterSummary,
+  InspectionPayload,
+  InspectionStreamEvent,
+  RetrievedChunk,
+} from "@rpi/shared";
 import type { ApiClient, ServerDefaults } from "../src/api/client";
 
 export const longText = "Refunds are accepted for unused items within thirty days of delivery. "
@@ -147,3 +152,56 @@ export function fakeApi(
     ...overrides,
   };
 }
+
+/** The /query/stream events that build `payload`, with its response text split into `deltas`. */
+export function streamEvents(
+  payload: InspectionPayload,
+  deltas: string[],
+): InspectionStreamEvent[] {
+  const { response, metadata } = payload;
+  const { attribution, attributionStatus, ...generated } = response;
+  return [
+    {
+      event: "retrieval",
+      data: {
+        id: payload.id,
+        createdAt: payload.createdAt,
+        query: payload.query,
+        request: payload.request,
+        retrievedChunks: payload.retrievedChunks,
+        metadata: {
+          adapterName: metadata.adapterName,
+          adapterKind: metadata.adapterKind,
+          nativeMetric: metadata.nativeMetric,
+          searchDurationMs: metadata.searchDurationMs,
+          scoreHistogram: metadata.scoreHistogram,
+        },
+        warnings: metadata.warnings,
+      },
+    },
+    { event: "prompt", data: { prompt: payload.prompt, warnings: [] } },
+    ...deltas.map((text): InspectionStreamEvent => ({ event: "delta", data: { text } })),
+    {
+      event: "generation_done",
+      data: {
+        response: generated,
+        generationDurationMs: metadata.generationDurationMs,
+        warnings: [],
+      },
+    },
+    {
+      event: "attribution",
+      data: {
+        attribution,
+        attributionStatus,
+        attributionDurationMs: metadata.attributionDurationMs,
+        warnings: [],
+      },
+    },
+    { event: "done", data: { payload } },
+  ];
+}
+
+/** Server-Sent Events text for `events`, as /query/stream writes it. */
+export const sseText = (events: InspectionStreamEvent[]) =>
+  events.map((e) => `event: ${e.event}\ndata: ${JSON.stringify(e.data)}\n\n`).join("");

@@ -95,6 +95,7 @@ export function ResponsePanel({
               {response.error.hint && <p className="hint">{response.error.hint}</p>}
             </div>
           )}
+          {running && !response.text && !response.error && <p className="empty">Generating…</p>}
           {response.text && response.attribution.length > 0 ? (
             <Attribution payload={payload} onActiveChunk={onActiveChunk} />
           ) : (
