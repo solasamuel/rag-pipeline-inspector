@@ -36,7 +36,6 @@ test("TC-UI-020 empty state explains the workflow and runs a sample query", asyn
 });
 
 test("TC-UI-021 axe finds no serious or critical violations in any state", async ({ page }) => {
-  // Compare mode (M4) does not exist yet; it joins this scan when it ships.
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Try a sample query" })).toBeVisible();
   expect(await seriousViolations(page), "empty").toEqual([]);
@@ -79,6 +78,18 @@ test("TC-UI-021 axe finds no serious or critical violations in any state", async
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("alert").first()).toContainText("Cannot reach Chroma");
   expect(await seriousViolations(page), "error").toEqual([]);
+
+  await page.unroute(QUERY_URL);
+  await page.getByRole("button", { name: "Compare" }).click();
+  const compare = page.getByRole("region", { name: "Compare" });
+  await compare.getByRole("textbox", { name: "Compare query" }).fill("How do I reset my password?");
+  await compare
+    .getByRole("group", { name: "Right" })
+    .getByRole("spinbutton", { name: "Threshold" })
+    .fill("0.5");
+  await compare.getByRole("button", { name: "Run both" }).click();
+  await expect(compare.getByRole("status", { name: "Overlap" })).toBeVisible();
+  expect(await seriousViolations(page), "compare").toEqual([]);
 });
 
 /** Presses Tab (or Shift+Tab) until the focused element matches, checking a visible focus ring. */

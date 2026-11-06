@@ -57,14 +57,14 @@ describe("TC-HIS-005 compare view runs both sides and highlights differences", (
     expect(overlap).toHaveTextContent("2 chunks in both · 0 only left · 1 only right");
 
     const rightResult = within(compare).getByRole("region", { name: "Right result" });
-    const rightChunks = within(rightResult).getAllByRole("listitem", { name: /chunk/i });
+    const rightChunks = within(rightResult).getAllByRole("listitem", { name: /^Chunk / });
     expect(rightChunks).toHaveLength(3);
     expect(rightChunks[2]).toHaveAttribute("data-only", "true");
     expect(rightChunks[2]).toHaveTextContent("only here");
     expect(rightChunks[0]).not.toHaveAttribute("data-only");
 
     const leftResult = within(compare).getByRole("region", { name: "Left result" });
-    expect(within(leftResult).getAllByRole("listitem", { name: /chunk/i })).toHaveLength(2);
+    expect(within(leftResult).getAllByRole("listitem", { name: /^Chunk / })).toHaveLength(2);
     for (const side of [leftResult, rightResult]) {
       expect(within(side).getByRole("list", { name: "Score distribution" })).toBeInTheDocument();
     }
