@@ -646,7 +646,7 @@ This is a local tool that handles **customer data and credentials**; treat it ac
 - File adapter: path confinement (§7.5), size limit per file (default 5 MB), extension allowlist.
 - Request limits: body ≤ 1 MB, query ≤ 4000 chars, template ≤ 20 000 chars, topK ≤ 50.
 - Rendering: all chunk/response text rendered as text nodes (no `dangerouslySetInnerHTML`); Markdown, if added, sanitised. Retrieved chunks are untrusted content and may contain prompt-injection payloads — that is shown to the user, not executed.
-- Exports may contain customer data; export dialog states this.
+- Exports may contain customer data; export dialog states this. Imports are capped at 10 MB and validated against `InspectionPayloadSchema`; a file from another `schemaVersion` is rejected with the version named, and the current view is left unchanged.
 - Dependencies: `pnpm audit` in CI; lockfile committed.
 
 ### 12.3 Error handling

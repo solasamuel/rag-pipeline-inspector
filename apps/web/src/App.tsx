@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QUERY_DEFAULTS, buildPreview, detectDrift } from "@rpi/shared";
 import type { ChunkOrdering, ClientSettings, InspectionPayload, QueryRequest } from "@rpi/shared";
 import type { AdapterSummary } from "@rpi/shared";
@@ -7,6 +7,7 @@ import { ErrorBanner, RunSummary } from "./components/Banners";
 import { HistoryDrawer } from "./components/HistoryDrawer";
 import { ChunksPanel } from "./components/ChunksPanel";
 import { CompareView } from "./components/CompareView";
+import { ExportDialog } from "./components/ExportDialog";
 import { DriftBanner } from "./components/DriftBanner";
 import { Onboarding, SAMPLE_QUERY } from "./components/Onboarding";
 import { OrderingViz } from "./components/OrderingViz";
@@ -17,6 +18,7 @@ import { TemplateEditor } from "./components/TemplateEditor";
 import { browserStorage, createHistoryStore } from "./state/history";
 import type { HistoryEntry, HistoryResult } from "./state/history";
 import { toRunError, useInspectionRunner } from "./state/inspection";
+import { downloadInspection, parseInspectionFile } from "./state/transfer";
 import type { RunError } from "./state/inspection";
 
 export function App({ api }: { api: ApiClient }) {
@@ -24,6 +26,9 @@ export function App({ api }: { api: ApiClient }) {
   const [history, setHistory] = useState<HistoryResult>(() => historyStore.load());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [comparing, setComparing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [importError, setImportError] = useState<string>();
+  const importInput = useRef<HTMLInputElement>(null);
   const saveToHistory = useCallback(
     (completed: InspectionPayload) => setHistory(historyStore.add(completed)),
     [historyStore],
@@ -132,13 +137,26 @@ export function App({ api }: { api: ApiClient }) {
     setOrderingInput(payload.request.chunkOrdering);
     setEditorRevision((r) => r + 1);
   };
-  const restore = ({ payload: saved }: HistoryEntry) => {
+  /** Shows a saved inspection (from history or a file) with the settings it ran with. */
+  const showSaved = (saved: InspectionPayload) => {
     load(saved);
+    setComparing(false);
     setQuery(saved.query);
     setThresholdInput(String(saved.request.threshold));
     changeTemplate(saved.request.systemPromptTemplate);
     setOrderingInput(saved.request.chunkOrdering);
     setEditorRevision((r) => r + 1);
+  };
+  const restore = (entry: HistoryEntry) => showSaved(entry.payload);
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    const result = await parseInspectionFile(file);
+    if (result.ok) {
+      setImportError(undefined);
+      showSaved(result.payload);
+    } else {
+      setImportError(`Could not import ${file.name}: ${result.reason}`);
+    }
   };
   const clearHistory = () => {
     historyStore.clear();
@@ -148,7 +166,18 @@ export function App({ api }: { api: ApiClient }) {
 
   const error = state.error ?? loadError;
   return (
-    <div className="app">
+    <div
+      className="app"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const file = e.dataTransfer.files[0];
+        if (!file) return;
+        e.preventDefault();
+        void importFile(file);
+      }}
+    >
       <header className="app-header">
         <h1>RAG Pipeline Inspector</h1>
         {!comparing && (
@@ -175,8 +204,47 @@ export function App({ api }: { api: ApiClient }) {
           >
             History ({history.entries.length})
           </button>
+          <button
+            type="button"
+            disabled={!payload || state.stream !== undefined}
+            onClick={() => setExporting(true)}
+          >
+            Export
+          </button>
+          <button type="button" onClick={() => importInput.current?.click()}>
+            Import
+          </button>
+          <input
+            ref={importInput}
+            type="file"
+            accept="application/json,.json"
+            aria-label="Import inspection JSON"
+            hidden
+            onChange={(e) => {
+              void importFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
         </div>
       </header>
+      {importError && (
+        <div className="import-error" role="alert">
+          {importError}{" "}
+          <button type="button" onClick={() => setImportError(undefined)}>
+            Dismiss
+          </button>
+        </div>
+      )}
+      {exporting && payload && (
+        <ExportDialog
+          query={payload.query}
+          onDownload={() => {
+            downloadInspection(payload);
+            setExporting(false);
+          }}
+          onCancel={() => setExporting(false)}
+        />
+      )}
       {history.notice && (
         <p className="notice" role="status">
           {history.notice}{" "}

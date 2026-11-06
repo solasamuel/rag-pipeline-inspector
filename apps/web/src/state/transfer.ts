@@ -1,0 +1,61 @@
+import { InspectionPayloadSchema } from "@rpi/shared";
+import type { InspectionPayload } from "@rpi/shared";
+
+/** Exports are a few hundred KB; anything this large is not one. */
+export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+
+export type ImportResult = { ok: true; payload: InspectionPayload } | { ok: false; reason: string };
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** rag-inspection-YYYYMMDD-HHMMSS.json, in UTC. */
+export function exportFileName(date: Date): string {
+  const d = `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}`;
+  const t = `${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}`;
+  return `rag-inspection-${d}-${t}.json`;
+}
+
+/** Starts a download of the payload as JSON. Payloads never contain API keys (ARCHITECTURE §12.2). */
+export function downloadInspection(payload: InspectionPayload, now = new Date()) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = exportFileName(now);
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Validates an exported file against the payload schema; never throws. */
+export async function parseInspectionFile(file: File): Promise<ImportResult> {
+  if (file.size > MAX_IMPORT_BYTES) {
+    const mb = (file.size / 1024 / 1024).toFixed(1);
+    return {
+      ok: false,
+      reason: `The file is ${mb} MB; the limit is ${MAX_IMPORT_BYTES / 1024 / 1024} MB.`,
+    };
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    return { ok: false, reason: "The file is not valid JSON." };
+  }
+  const version = (data as { schemaVersion?: unknown } | null)?.schemaVersion;
+  if (version !== undefined && version !== "1") {
+    return {
+      ok: false,
+      reason: `Unsupported export version ${JSON.stringify(version)}; this inspector reads version "1".`,
+    };
+  }
+  const parsed = InspectionPayloadSchema.safeParse(data);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .slice(0, 3)
+      .map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`)
+      .join("; ");
+    return { ok: false, reason: `Not an inspection export: ${issues}` };
+  }
+  return { ok: true, payload: parsed.data as InspectionPayload };
+}

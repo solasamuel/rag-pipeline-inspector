@@ -56,6 +56,11 @@ test("TC-UI-021 axe finds no serious or critical violations in any state", async
   await expect(panel(page, /^response$/i).getByTestId("response-text")).toBeVisible();
   expect(await seriousViolations(page), "success").toEqual([]);
 
+  await page.getByRole("button", { name: "Export" }).click();
+  await expect(page.getByRole("dialog", { name: "Export inspection" })).toBeVisible();
+  expect(await seriousViolations(page), "export dialog").toEqual([]);
+  await page.getByRole("button", { name: "Cancel" }).click();
+
   await page.getByRole("slider", { name: /threshold/i }).fill("0.5");
   await expect(panel(page, /injected prompt/i).getByRole("status")).toBeVisible();
   expect(await seriousViolations(page), "drifted").toEqual([]);
