@@ -9,6 +9,7 @@ import {
 } from "@rpi/shared";
 import type { ErrorCode } from "@rpi/shared";
 import { Hono } from "hono";
+import { z } from "zod";
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -18,6 +19,21 @@ import type { Config } from "./config";
 import { redactOptions } from "./redact";
 
 const MAX_BODY_BYTES = 1024 * 1024;
+
+const TokenCountRequestSchema = z.object({
+  system: z.string(),
+  user: z.string().min(1),
+  model: z.string().min(1).optional(),
+});
+
+const issuesOf = (error: z.ZodError) => ({
+  issues: error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+});
+
+const jsonBody = (c: Context<Env>) =>
+  c.req.json().catch((cause: unknown) => {
+    throw new ValidationError("Request body must be valid JSON", { cause });
+  });
 
 export interface AppDeps {
   config: Config;
@@ -74,6 +90,12 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
     return c.json(errorBody(c, "INTERNAL_ERROR", "Internal server error"), 500);
   });
 
+  const limitBody = bodyLimit({
+    maxSize: MAX_BODY_BYTES,
+    onError: (c) =>
+      c.json(errorBody(c as Context<Env>, "VALIDATION_ERROR", "Request body exceeds 1 MB"), 413),
+  });
+
   app.get("/health", (c) =>
     c.json({
       status: "ok",
@@ -110,44 +132,43 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
     }),
   );
 
-  app.post(
-    "/query",
-    bodyLimit({
-      maxSize: MAX_BODY_BYTES,
-      onError: (c) =>
-        c.json(errorBody(c as Context<Env>, "VALIDATION_ERROR", "Request body exceeds 1 MB"), 413),
-    }),
-    async (c) => {
-      const body = await c.req.json().catch((cause: unknown) => {
-        throw new ValidationError("Request body must be valid JSON", { cause });
+  app.post("/query", limitBody, async (c) => {
+    const parsed = QueryRequestSchema.safeParse(await jsonBody(c));
+    if (!parsed.success) {
+      throw new ValidationError("Invalid query request", { details: issuesOf(parsed.error) });
+    }
+    const resolved = resolveQueryRequest(parsed.data, {
+      model: config.model,
+      maxTokens: config.maxTokens,
+    });
+    const payload = await runInspection(
+      {
+        getAdapter: (id) => registry.get(id),
+        claude,
+        attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
+      },
+      { query: parsed.data.query, ...resolved },
+      c.req.raw.signal,
+    );
+    return c.json(payload);
+  });
+
+  app.post("/tokens/count", limitBody, async (c) => {
+    const parsed = TokenCountRequestSchema.safeParse(await jsonBody(c));
+    if (!parsed.success) {
+      throw new ValidationError("Invalid token count request", {
+        details: issuesOf(parsed.error),
       });
-      const parsed = QueryRequestSchema.safeParse(body);
-      if (!parsed.success) {
-        throw new ValidationError("Invalid query request", {
-          details: {
-            issues: parsed.error.issues.map((i) => ({
-              path: i.path.join("."),
-              message: i.message,
-            })),
-          },
-        });
-      }
-      const resolved = resolveQueryRequest(parsed.data, {
-        model: config.model,
-        maxTokens: config.maxTokens,
-      });
-      const payload = await runInspection(
-        {
-          getAdapter: (id) => registry.get(id),
-          claude,
-          attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
-        },
-        { query: parsed.data.query, ...resolved },
-        c.req.raw.signal,
-      );
-      return c.json(payload);
-    },
-  );
+    }
+    const model = parsed.data.model ?? config.model;
+    const inputTokens = await claude.countTokens({
+      system: parsed.data.system,
+      user: parsed.data.user,
+      model,
+      signal: c.req.raw.signal,
+    });
+    return c.json({ inputTokens, model });
+  });
 
   return app;
 }

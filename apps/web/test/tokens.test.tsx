@@ -61,7 +61,7 @@ describe("TC-PRM-021 'Count exactly' shows Claude's count beside the estimate", 
     );
     await user.click(within(promptPanel()).getByRole("button", { name: "Count exactly" }));
     expect(countTokens).toHaveBeenCalledTimes(2);
-    expect(countTokens.mock.calls[1]![0].user).toContain("Express shipping");
+    expect(countTokens.mock.calls[1]![0].system).toContain("Express shipping");
   });
 
   it("explains a failed count without hiding the estimate", async () => {

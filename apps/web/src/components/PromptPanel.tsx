@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { findPromptConflicts } from "@rpi/shared";
 import type { InspectionPayload, PromptPayload, PromptSection } from "@rpi/shared";
 import { TokenBreakdown } from "./TokenBreakdown";
+import type { ExactCount } from "./TokenBreakdown";
 
 /** Renders [SYSTEM]/[USER] markers inside unlabelled text as visible boundaries. */
 function Gap({ text }: { text: string }) {
@@ -134,6 +135,7 @@ export function PromptPanel({
   prompt = payload?.prompt,
   driftBanner,
   controls,
+  exactCount,
 }: {
   payload?: InspectionPayload | undefined;
   /** The prompt to show: the executed one, or a client-side preview. */
@@ -142,6 +144,8 @@ export function PromptPanel({
   driftBanner?: ReactNode;
   /** Template editor and ordering controls, shown above the prompt. */
   controls?: ReactNode;
+  /** "Count exactly" state for the prompt shown. */
+  exactCount?: ExactCount | undefined;
 }) {
   return (
     <section className="panel" aria-labelledby="prompt-title">
@@ -167,6 +171,7 @@ export function PromptPanel({
                   ? payload.response.inputTokens
                   : undefined
               }
+              exact={exactCount}
             />
             <CopyButton text={prompt.fullPrompt} />
           </div>

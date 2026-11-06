@@ -56,6 +56,13 @@ export interface ToolCallResult {
   stopReason: string | null;
 }
 
+export interface CountTokensInput {
+  system: string;
+  user: string;
+  model: string;
+  signal?: AbortSignal;
+}
+
 /** Anything that can ask Claude for one structured tool call. */
 export interface ToolCaller {
   callTool(input: ToolCallInput): Promise<ToolCallResult>;
@@ -170,6 +177,26 @@ export class ClaudeClient implements ToolCaller {
       };
     } catch (cause) {
       throw classify(cause, deadline.aborted, timeoutMs);
+    }
+  }
+
+  /** Claude's exact input token count for this system prompt and user message. */
+  async countTokens(input: CountTokensInput): Promise<number> {
+    const client = this.requireClient();
+    const deadline = AbortSignal.timeout(this.timeoutMs);
+    const signal = input.signal ? AbortSignal.any([input.signal, deadline]) : deadline;
+    try {
+      const result = await client.messages.countTokens(
+        {
+          model: input.model,
+          system: input.system,
+          messages: [{ role: "user", content: input.user }],
+        },
+        { signal },
+      );
+      return result.input_tokens;
+    } catch (cause) {
+      throw classify(cause, deadline.aborted, this.timeoutMs);
     }
   }
 

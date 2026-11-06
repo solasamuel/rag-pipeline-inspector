@@ -35,7 +35,15 @@ function attributeOffline(user: string) {
  * tool calls are answered by word overlap.
  */
 export function createTestModeClaudeFetch(): typeof globalThis.fetch {
-  return (async (_input: string | URL | Request, init?: RequestInit) => {
+  return (async (input: string | URL | Request, init?: RequestInit) => {
+    if (String(input instanceof Request ? input.url : input).endsWith("/count_tokens")) {
+      const { system, messages } = JSON.parse(String(init?.body)) as {
+        system: string;
+        messages: { content: string }[];
+      };
+      const text = system + messages.map((m) => m.content).join("");
+      return Response.json({ input_tokens: Math.ceil(text.length / 4) });
+    }
     const body = JSON.parse(String(init?.body)) as {
       system: string;
       messages: { content: string }[];

@@ -3,10 +3,23 @@ import type { TokenBreakdown as Breakdown } from "@rpi/shared";
 
 const formatNumber = (n: number) => n.toLocaleString("en-GB");
 
-function formatDelta(actual: number, estimate: number): string {
-  if (estimate === 0) return "";
+function formatPercent(actual: number, estimate: number): string {
   const percent = ((actual - estimate) / estimate) * 100;
-  return ` (${percent >= 0 ? "+" : ""}${percent.toFixed(1)}%)`;
+  return `${percent >= 0 ? "+" : ""}${percent.toFixed(1)}%`;
+}
+
+function formatDelta(actual: number, estimate: number): string {
+  return estimate === 0 ? "" : ` (${formatPercent(actual, estimate)})`;
+}
+
+export interface ExactCount {
+  /** Claude's count for the prompt currently shown, once known. */
+  value?: number | undefined;
+  counting?: boolean | undefined;
+  error?: string | undefined;
+  /** Set when counting is unavailable, e.g. no API key on the server. */
+  disabledReason?: string | undefined;
+  onCount: () => void;
 }
 
 export interface TokenBreakdownProps {
@@ -16,6 +29,7 @@ export interface TokenBreakdownProps {
   model: string;
   /** Claude's reported input tokens; only meaningful for the executed prompt. */
   actualInputTokens?: number | undefined;
+  exact?: ExactCount | undefined;
 }
 
 /** Approximate token counts per section, the real count after a run, and context-window use. */
@@ -25,6 +39,7 @@ export function TokenBreakdown({
   chunks,
   model,
   actualInputTokens,
+  exact,
 }: TokenBreakdownProps) {
   const { window, fraction, warn } = contextUsage(estimate, model);
   const percent = fraction < 0.01 ? "<1%" : `${Math.round(fraction * 100)}%`;
@@ -39,6 +54,25 @@ export function TokenBreakdown({
       <p className="token-breakdown" aria-label="Token breakdown">
         {summary}
       </p>
+      {exact && (
+        <p className="exact-count">
+          <button
+            type="button"
+            onClick={exact.onCount}
+            disabled={Boolean(exact.disabledReason) || exact.counting}
+            aria-busy={exact.counting || undefined}
+            title={exact.disabledReason ?? "Ask Claude for the exact input token count"}
+          >
+            Count exactly
+          </button>{" "}
+          {exact.value !== undefined && (
+            <span>
+              exact {formatNumber(exact.value)} ({formatPercent(exact.value, estimate)} vs estimate)
+            </span>
+          )}
+          {exact.error && <span className="exact-error">Exact count failed: {exact.error}</span>}
+        </p>
+      )}
       <div
         className="context-gauge"
         role="meter"

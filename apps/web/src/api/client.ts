@@ -18,12 +18,25 @@ export interface ServerDefaults {
   generationEnabled: boolean;
 }
 
+export interface TokenCountRequest {
+  system: string;
+  user: string;
+  model: string;
+}
+
+export interface TokenCount {
+  inputTokens: number;
+  model: string;
+}
+
 export interface ApiClient {
   getAdapters(): Promise<AdapterSummary[]>;
   /** Re-tests connectivity; rejects with ADAPTER_CONNECT_FAILED and a hint on failure. */
   connectAdapter(id: string): Promise<AdapterSummary>;
   getDefaults(): Promise<ServerDefaults>;
   query(request: QueryRequest, signal?: AbortSignal): Promise<InspectionPayload>;
+  /** Claude's exact input token count for a prompt; needs an API key on the server. */
+  countTokens(request: TokenCountRequest, signal?: AbortSignal): Promise<TokenCount>;
 }
 
 export interface ApiErrorInit {
@@ -103,6 +116,13 @@ export function createApiClient({
         })
       ).adapter,
     getDefaults: () => request<ServerDefaults>("/config/defaults"),
+    countTokens: (body, signal) =>
+      request<TokenCount>("/tokens/count", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+        ...(signal ? { signal } : {}),
+      }),
     async query(query, signal) {
       const payload = await request<unknown>("/query", {
         method: "POST",
