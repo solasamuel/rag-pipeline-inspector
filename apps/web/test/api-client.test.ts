@@ -99,3 +99,23 @@ describe("TC-UI-004 API client validates responses against the shared schema", (
     });
   });
 });
+
+describe("TC-PRM-021 API client asks the server for an exact token count", () => {
+  it("posts system, user and model to /tokens/count", async () => {
+    let seen: { url: string; body: unknown } | undefined;
+    const api = createApiClient({
+      baseUrl: "http://127.0.0.1:3333",
+      fetch: async (url, init) => {
+        seen = { url: String(url), body: JSON.parse(String(init?.body)) };
+        return respond({ inputTokens: 1342, model: "claude-sonnet-5-5" })();
+      },
+    });
+    await expect(
+      api.countTokens({ system: "s", user: "u", model: "claude-sonnet-5-5" }),
+    ).resolves.toEqual({ inputTokens: 1342, model: "claude-sonnet-5-5" });
+    expect(seen).toEqual({
+      url: "http://127.0.0.1:3333/tokens/count",
+      body: { system: "s", user: "u", model: "claude-sonnet-5-5" },
+    });
+  });
+});
