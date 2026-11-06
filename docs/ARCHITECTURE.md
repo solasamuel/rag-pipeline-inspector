@@ -239,6 +239,20 @@ Spec step 6 streams the Claude response but step 8 returns a single payload. v1 
 
 Both endpoints share `runInspection()`; the streaming variant passes an event sink.
 
+Event data (types and the client-side assembler live in `shared/stream.ts`):
+
+| Event | Data |
+|---|---|
+| `retrieval` | `id`, `createdAt`, `query`, resolved `request`, `retrievedChunks`, adapter metadata, `searchDurationMs`, `scoreHistogram`, search warnings |
+| `prompt` | `prompt` (the exact prompt that will be sent), prompt warnings |
+| `delta` | `text` — one streamed text fragment |
+| `generation_done` | the response without attribution (including `error` when generation failed), `generationDurationMs`, generation warnings |
+| `attribution` | `attribution`, `attributionStatus`, `attributionDurationMs`, attribution warnings |
+| `done` | the complete `InspectionPayload`, identical to what the events assemble to |
+| `error` | the error envelope's `error` object; the stream then closes |
+
+Request validation fails before the stream opens, as a normal JSON 400. A client disconnect aborts the pipeline's signal, which cancels the Claude stream. The web client prefers the stream and assembles a provisional payload, so Panels 1 and 2 render after retrieval and Panel 3 grows with each delta.
+
 ---
 
 ## 6. Data model and contracts

@@ -1,5 +1,11 @@
 import { useCallback, useReducer, useRef } from "react";
-import type { InspectionPayload, QueryRequest } from "@rpi/shared";
+import { emptyStreamProgress, payloadFromProgress, reduceStream } from "@rpi/shared";
+import type {
+  InspectionPayload,
+  InspectionStreamEvent,
+  QueryRequest,
+  StreamProgress,
+} from "@rpi/shared";
 import { ApiError } from "../api/client";
 import type { ApiClient } from "../api/client";
 
@@ -14,11 +20,14 @@ export interface InspectionState {
   status: "idle" | "running" | "success" | "error";
   runId: number;
   payload?: InspectionPayload;
+  /** Set while a streamed run is still arriving; payload is then provisional. */
+  stream?: StreamProgress;
   error?: RunError;
 }
 
 export type InspectionAction =
   | { type: "RUN_START"; runId: number }
+  | { type: "RUN_EVENT"; runId: number; event: InspectionStreamEvent }
   | { type: "RUN_SUCCESS"; runId: number; payload: InspectionPayload }
   | { type: "RUN_ERROR"; runId: number; error: RunError }
   | { type: "RUN_CANCEL"; runId: number }
@@ -32,19 +41,36 @@ export function inspectionReducer(
 ): InspectionState {
   switch (action.type) {
     case "RUN_START":
-      return { ...state, status: "running", runId: action.runId, error: undefined };
+      return {
+        ...state,
+        status: "running",
+        runId: action.runId,
+        error: undefined,
+        stream: undefined,
+      };
     case "LOAD_PAYLOAD":
-      return { ...state, status: "success", payload: action.payload, error: undefined };
+      return {
+        ...state,
+        status: "success",
+        payload: action.payload,
+        error: undefined,
+        stream: undefined,
+      };
   }
   // Results from superseded runs are ignored.
   if (action.runId !== state.runId) return state;
   switch (action.type) {
+    case "RUN_EVENT": {
+      const stream = reduceStream(state.stream ?? emptyStreamProgress(), action.event);
+      // Keep showing the previous run until the new one has chunks and a prompt to show.
+      return { ...state, stream, payload: payloadFromProgress(stream) ?? state.payload };
+    }
     case "RUN_SUCCESS":
-      return { ...state, status: "success", payload: action.payload };
+      return { ...state, status: "success", payload: action.payload, stream: undefined };
     case "RUN_ERROR":
-      return { ...state, status: "error", error: action.error };
+      return { ...state, status: "error", error: action.error, stream: undefined };
     case "RUN_CANCEL":
-      return { ...state, status: state.payload ? "success" : "idle" };
+      return { ...state, status: state.payload ? "success" : "idle", stream: undefined };
   }
 }
 
@@ -74,7 +100,15 @@ export function useInspectionRunner(api: ApiClient) {
       const runId = ++nextRunId.current;
       dispatch({ type: "RUN_START", runId });
       try {
-        const payload = await api.query(request, current.signal);
+        const payload = api.queryStream
+          ? await api.queryStream(
+              request,
+              (event) => {
+                if (!current.signal.aborted) dispatch({ type: "RUN_EVENT", runId, event });
+              },
+              current.signal,
+            )
+          : await api.query(request, current.signal);
         if (!current.signal.aborted) dispatch({ type: "RUN_SUCCESS", runId, payload });
       } catch (error) {
         if (!current.signal.aborted)

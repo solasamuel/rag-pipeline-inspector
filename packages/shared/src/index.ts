@@ -13,3 +13,4 @@ export * from "./request";
 export * from "./sentences";
 export * from "./attribution";
 export * from "./template-lint";
+export * from "./stream";

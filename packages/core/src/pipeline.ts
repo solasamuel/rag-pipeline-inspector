@@ -8,6 +8,7 @@ import {
 } from "@rpi/shared";
 import type {
   InspectionPayload,
+  PipelineEvent,
   ResolvedQueryRequest,
   RetrievedChunk,
   StageError,
@@ -44,14 +45,18 @@ function toStageError(error: unknown): StageError {
 /**
  * Runs retrieval → prompt construction → generation → attribution and assembles the payload.
  * Fail-soft after retrieval: a generation error still returns chunks and prompt (ARCHITECTURE §5.1).
+ * `onEvent` receives each stage's result as soon as it is known, for POST /query/stream.
  */
 export async function runInspection(
   deps: PipelineDeps,
   request: InspectionRequest,
   signal?: AbortSignal,
+  onEvent: (event: PipelineEvent) => void = () => {},
 ): Promise<InspectionPayload> {
   const clock = deps.clock ?? (() => performance.now());
   const { query, ...resolved } = request;
+  const id = deps.newId?.() ?? crypto.randomUUID();
+  const createdAt = (deps.now?.() ?? new Date()).toISOString();
   const adapter = await deps.getAdapter(request.adapterId);
 
   const searchWarnings = createWarningCollector();
@@ -75,6 +80,26 @@ export async function runInspection(
     );
   }
   const searchDurationMs = clock() - searchStart;
+  const scoreHistogram = buildHistogram(retrievedChunks.map((c) => c.score));
+  const nativeMetric = adapter.capabilities().nativeMetric;
+  onEvent({
+    event: "retrieval",
+    data: {
+      id,
+      createdAt,
+      query,
+      request: resolved,
+      retrievedChunks,
+      metadata: {
+        adapterName: adapter.name,
+        adapterKind: adapter.kind,
+        nativeMetric,
+        searchDurationMs,
+        scoreHistogram,
+      },
+      warnings: [...searchWarnings.warnings],
+    },
+  });
 
   const accepted = orderChunks(
     retrievedChunks.filter((c) => !c.rejected),
@@ -85,6 +110,7 @@ export async function runInspection(
     chunks: accepted,
     query,
   });
+  onEvent({ event: "prompt", data: { prompt, warnings: promptWarnings } });
 
   const generationStart = clock();
   let generation: GenerateResult | undefined;
@@ -95,12 +121,25 @@ export async function runInspection(
       user: prompt.userMessage,
       model: request.model,
       maxTokens: request.maxTokens,
+      onDelta: (text) => onEvent({ event: "delta", data: { text } }),
       ...(signal ? { signal } : {}),
     });
   } catch (cause) {
     error = toStageError(cause);
   }
   const generationDurationMs = clock() - generationStart;
+  const generated = {
+    text: generation?.text ?? "",
+    model: generation?.model ?? request.model,
+    inputTokens: generation?.inputTokens ?? 0,
+    outputTokens: generation?.outputTokens ?? 0,
+    stopReason: generation?.stopReason ?? null,
+    ...(error ? { error } : {}),
+  };
+  onEvent({
+    event: "generation_done",
+    data: { response: generated, generationDurationMs, warnings: generation?.warnings ?? [] },
+  });
 
   const attributionStart = clock();
   let attribution: AttributeResult = { attribution: [], status: "skipped", warnings: [] };
@@ -118,33 +157,37 @@ export async function runInspection(
     });
   }
   const attributionDurationMs = generation ? clock() - attributionStart : 0;
+  onEvent({
+    event: "attribution",
+    data: {
+      attribution: attribution.attribution,
+      attributionStatus: attribution.status,
+      attributionDurationMs,
+      warnings: attribution.warnings,
+    },
+  });
 
   return {
     schemaVersion: "1",
-    id: deps.newId?.() ?? crypto.randomUUID(),
-    createdAt: (deps.now?.() ?? new Date()).toISOString(),
+    id,
+    createdAt,
     query,
     request: resolved,
     retrievedChunks,
     prompt,
     response: {
-      text: generation?.text ?? "",
-      model: generation?.model ?? request.model,
-      inputTokens: generation?.inputTokens ?? 0,
-      outputTokens: generation?.outputTokens ?? 0,
-      stopReason: generation?.stopReason ?? null,
+      ...generated,
       attribution: attribution.attribution,
       attributionStatus: attribution.status,
-      ...(error ? { error } : {}),
     },
     metadata: {
       adapterName: adapter.name,
       adapterKind: adapter.kind,
-      nativeMetric: adapter.capabilities().nativeMetric,
+      nativeMetric,
       searchDurationMs,
       generationDurationMs,
       attributionDurationMs,
-      scoreHistogram: buildHistogram(retrievedChunks.map((c) => c.score)),
+      scoreHistogram,
       warnings: [
         ...new Set([
           ...searchWarnings.warnings,

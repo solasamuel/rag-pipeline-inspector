@@ -1,9 +1,10 @@
-import { InspectionPayloadSchema } from "@rpi/shared";
+import { InspectionPayloadSchema, createSseParser } from "@rpi/shared";
 import type {
   AdapterSummary,
   AttributionOptions,
   ChunkOrdering,
   InspectionPayload,
+  InspectionStreamEvent,
   QueryRequest,
 } from "@rpi/shared";
 
@@ -35,6 +36,15 @@ export interface ApiClient {
   connectAdapter(id: string): Promise<AdapterSummary>;
   getDefaults(): Promise<ServerDefaults>;
   query(request: QueryRequest, signal?: AbortSignal): Promise<InspectionPayload>;
+  /**
+   * POST /query/stream: reports each event as it arrives and resolves with the final payload.
+   * Optional so test doubles and older servers can fall back to query().
+   */
+  queryStream?(
+    request: QueryRequest,
+    onEvent: (event: InspectionStreamEvent) => void,
+    signal?: AbortSignal,
+  ): Promise<InspectionPayload>;
   /** Claude's exact input token count for a prompt; needs an API key on the server. */
   countTokens(request: TokenCountRequest, signal?: AbortSignal): Promise<TokenCount>;
 }
@@ -79,7 +89,7 @@ export function createApiClient({
 }: ApiClientOptions): ApiClient {
   const doFetch = fetchImpl ?? ((...args: Parameters<typeof fetch>) => globalThis.fetch(...args));
 
-  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  async function send(path: string, init?: RequestInit): Promise<Response> {
     let response: Response;
     try {
       response = await doFetch(`${baseUrl}${path}`, init);
@@ -92,9 +102,10 @@ export function createApiClient({
         hint: "Start it with `pnpm dev` (the API listens on port 3333).",
       });
     }
-    const body = (await response.json().catch(() => undefined)) as
-      { error?: { code: string; message: string; hint?: string; requestId?: string } } | undefined;
     if (!response.ok) {
+      const body = (await response.json().catch(() => undefined)) as
+        | { error?: { code: string; message: string; hint?: string; requestId?: string } }
+        | undefined;
       const error = body?.error;
       throw new ApiError({
         status: response.status,
@@ -104,8 +115,27 @@ export function createApiClient({
         ...(error?.requestId ? { requestId: error.requestId } : {}),
       });
     }
-    return body as T;
+    return response;
   }
+
+  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    const response = await send(path, init);
+    return (await response.json().catch(() => undefined)) as T;
+  }
+
+  const checked = (payload: unknown): InspectionPayload => {
+    if (!validate) return payload as InspectionPayload;
+    const parsed = InspectionPayloadSchema.safeParse(payload);
+    if (!parsed.success) {
+      const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+      throw new ApiError({
+        status: 200,
+        code: "INVALID_RESPONSE",
+        message: `Response does not match the inspection schema: ${issues}`,
+      });
+    }
+    return parsed.data;
+  };
 
   return {
     getAdapters: async () => (await request<{ adapters: AdapterSummary[] }>("/adapters")).adapters,
@@ -124,25 +154,62 @@ export function createApiClient({
         ...(signal ? { signal } : {}),
       }),
     async query(query, signal) {
-      const payload = await request<unknown>("/query", {
+      return checked(
+        await request<unknown>("/query", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(query),
+          ...(signal ? { signal } : {}),
+        }),
+      );
+    },
+    async queryStream(query, onEvent, signal) {
+      const response = await send("/query/stream", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", accept: "text/event-stream" },
         body: JSON.stringify(query),
         ...(signal ? { signal } : {}),
       });
-      if (!validate) return payload as InspectionPayload;
-      const parsed = InspectionPayloadSchema.safeParse(payload);
-      if (!parsed.success) {
-        const issues = parsed.error.issues
-          .map((i) => `${i.path.join(".")}: ${i.message}`)
-          .join("; ");
+      let payload: InspectionPayload | undefined;
+      let failure: ApiError | undefined;
+      const parser = createSseParser(({ event, data }) => {
+        if (payload || failure) return;
+        const parsed = { event, data: JSON.parse(data) } as InspectionStreamEvent;
+        if (parsed.event === "error") {
+          const { code, message, hint, requestId } = parsed.data.error;
+          failure = new ApiError({
+            status: response.status,
+            code,
+            message,
+            ...(hint ? { hint } : {}),
+            ...(requestId ? { requestId } : {}),
+          });
+          return;
+        }
+        if (parsed.event === "done") payload = checked(parsed.data.payload);
+        onEvent(parsed);
+      });
+      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          parser.push(value);
+        }
+        parser.end();
+      } catch (error) {
+        if (isAbort(error) || signal?.aborted) throw error;
+      }
+      if (failure) throw failure;
+      if (!payload) {
         throw new ApiError({
-          status: 200,
-          code: "INVALID_RESPONSE",
-          message: `Response does not match the inspection schema: ${issues}`,
+          status: response.status,
+          code: "STREAM_INTERRUPTED",
+          message: "The inspection stream ended before the run finished",
+          hint: "Re-run the query.",
         });
       }
-      return parsed.data;
+      return payload;
     },
   };
 }
