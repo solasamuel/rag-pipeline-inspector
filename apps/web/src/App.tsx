@@ -6,6 +6,7 @@ import type { ApiClient, ServerDefaults } from "./api/client";
 import { ErrorBanner, RunSummary } from "./components/Banners";
 import { HistoryDrawer } from "./components/HistoryDrawer";
 import { ChunksPanel } from "./components/ChunksPanel";
+import { CompareView } from "./components/CompareView";
 import { DriftBanner } from "./components/DriftBanner";
 import { Onboarding, SAMPLE_QUERY } from "./components/Onboarding";
 import { OrderingViz } from "./components/OrderingViz";
@@ -22,6 +23,7 @@ export function App({ api }: { api: ApiClient }) {
   const [historyStore] = useState(() => createHistoryStore({ storage: browserStorage() }));
   const [history, setHistory] = useState<HistoryResult>(() => historyStore.load());
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const saveToHistory = useCallback(
     (completed: InspectionPayload) => setHistory(historyStore.add(completed)),
     [historyStore],
@@ -149,25 +151,31 @@ export function App({ api }: { api: ApiClient }) {
     <div className="app">
       <header className="app-header">
         <h1>RAG Pipeline Inspector</h1>
-        <QueryBar
-          adapters={adapters}
-          defaults={defaults}
-          running={state.status === "running"}
-          query={query}
-          onQueryChange={setQuery}
-          threshold={thresholdText}
-          onThresholdChange={setThresholdInput}
-          onRun={runFromBar}
-          onCancel={cancel}
-        />
-        <button
-          type="button"
-          className="history-toggle"
-          aria-expanded={historyOpen}
-          onClick={() => setHistoryOpen((open) => !open)}
-        >
-          History ({history.entries.length})
-        </button>
+        {!comparing && (
+          <QueryBar
+            adapters={adapters}
+            defaults={defaults}
+            running={state.status === "running"}
+            query={query}
+            onQueryChange={setQuery}
+            threshold={thresholdText}
+            onThresholdChange={setThresholdInput}
+            onRun={runFromBar}
+            onCancel={cancel}
+          />
+        )}
+        <div className="header-actions">
+          <button type="button" aria-pressed={comparing} onClick={() => setComparing((on) => !on)}>
+            Compare
+          </button>
+          <button
+            type="button"
+            aria-expanded={historyOpen}
+            onClick={() => setHistoryOpen((open) => !open)}
+          >
+            History ({history.entries.length})
+          </button>
+        </div>
       </header>
       {history.notice && (
         <p className="notice" role="status">
@@ -180,88 +188,101 @@ export function App({ api }: { api: ApiClient }) {
       {historyOpen && (
         <HistoryDrawer entries={history.entries} onRestore={restore} onClear={clearHistory} />
       )}
-      {error && <ErrorBanner error={error} />}
-      {state.payload && <RunSummary payload={state.payload} />}
-      {!payload && state.status !== "running" && (
-        <Onboarding
-          sampleAvailable={adapters.some((a) => a.id === "sample" && a.status !== "error")}
-          onTrySample={trySample}
+      {comparing ? (
+        <CompareView
+          api={api}
+          adapters={adapters}
+          defaults={defaults}
+          initialQuery={query}
+          initialTemplate={template}
+          onClose={() => setComparing(false)}
         />
-      )}
-      <main className="panels">
-        <ChunksPanel
-          payload={payload}
-          selection={preview}
-          threshold={clientThreshold}
-          onThresholdChange={(t) => setThresholdInput(String(t))}
-          highlightedChunkId={activeChunk}
-        />
-        <PromptPanel
-          payload={payload}
-          prompt={preview?.prompt}
-          exactCount={{
-            value: exactForPrompt?.value,
-            counting: exactForPrompt?.counting,
-            error: exactForPrompt?.error,
-            disabledReason:
-              defaults && !defaults.generationEnabled
-                ? "Set ANTHROPIC_API_KEY on the server to count tokens exactly"
-                : undefined,
-            onCount: () => void countExactly(),
-          }}
-          controls={
-            <div className="prompt-controls">
-              <TemplateEditor
-                key={editorRevision}
-                value={template}
-                executed={payload?.request.systemPromptTemplate}
-                defaultTemplate={defaults?.systemPromptTemplate}
-                onChange={changeTemplate}
-              />
-              <div className="ordering-controls">
-                <label>
-                  Chunk order
-                  <select
-                    value={ordering}
-                    onChange={(e) => setOrderingInput(e.target.value as ChunkOrdering)}
-                  >
-                    <option value="score">score (best first)</option>
-                    <option value="reverse_score">reverse score (best last)</option>
-                    <option value="document">document order</option>
-                  </select>
-                </label>
-                {preview && (
-                  <OrderingViz
-                    chunks={preview.prompt.includedChunkIds.map((id) => ({
-                      id,
-                      source: preview.accepted.find((c) => c.id === id)?.source ?? id,
-                      rank: rankById.get(id) ?? 0,
-                    }))}
+      ) : (
+        <>
+          {error && <ErrorBanner error={error} />}
+          {state.payload && <RunSummary payload={state.payload} />}
+          {!payload && state.status !== "running" && (
+            <Onboarding
+              sampleAvailable={adapters.some((a) => a.id === "sample" && a.status !== "error")}
+              onTrySample={trySample}
+            />
+          )}
+          <main className="panels">
+            <ChunksPanel
+              payload={payload}
+              selection={preview}
+              threshold={clientThreshold}
+              onThresholdChange={(t) => setThresholdInput(String(t))}
+              highlightedChunkId={activeChunk}
+            />
+            <PromptPanel
+              payload={payload}
+              prompt={preview?.prompt}
+              exactCount={{
+                value: exactForPrompt?.value,
+                counting: exactForPrompt?.counting,
+                error: exactForPrompt?.error,
+                disabledReason:
+                  defaults && !defaults.generationEnabled
+                    ? "Set ANTHROPIC_API_KEY on the server to count tokens exactly"
+                    : undefined,
+                onCount: () => void countExactly(),
+              }}
+              controls={
+                <div className="prompt-controls">
+                  <TemplateEditor
+                    key={editorRevision}
+                    value={template}
+                    executed={payload?.request.systemPromptTemplate}
+                    defaultTemplate={defaults?.systemPromptTemplate}
+                    onChange={changeTemplate}
                   />
-                )}
-              </div>
-            </div>
-          }
-          driftBanner={
-            payload &&
-            settings &&
-            drift?.drifted && (
-              <DriftBanner
-                descriptions={describeDrift(payload, settings, drift.reasons)}
-                running={state.status === "running"}
-                onRerun={rerun}
-                onRevert={revert}
-              />
-            )
-          }
-        />
-        <ResponsePanel
-          payload={payload}
-          running={state.status === "running"}
-          stale={drift?.drifted ?? false}
-          onActiveChunk={setActiveChunk}
-        />
-      </main>
+                  <div className="ordering-controls">
+                    <label>
+                      Chunk order
+                      <select
+                        value={ordering}
+                        onChange={(e) => setOrderingInput(e.target.value as ChunkOrdering)}
+                      >
+                        <option value="score">score (best first)</option>
+                        <option value="reverse_score">reverse score (best last)</option>
+                        <option value="document">document order</option>
+                      </select>
+                    </label>
+                    {preview && (
+                      <OrderingViz
+                        chunks={preview.prompt.includedChunkIds.map((id) => ({
+                          id,
+                          source: preview.accepted.find((c) => c.id === id)?.source ?? id,
+                          rank: rankById.get(id) ?? 0,
+                        }))}
+                      />
+                    )}
+                  </div>
+                </div>
+              }
+              driftBanner={
+                payload &&
+                settings &&
+                drift?.drifted && (
+                  <DriftBanner
+                    descriptions={describeDrift(payload, settings, drift.reasons)}
+                    running={state.status === "running"}
+                    onRerun={rerun}
+                    onRevert={revert}
+                  />
+                )
+              }
+            />
+            <ResponsePanel
+              payload={payload}
+              running={state.status === "running"}
+              stale={drift?.drifted ?? false}
+              onActiveChunk={setActiveChunk}
+            />
+          </main>
+        </>
+      )}
     </div>
   );
 }
