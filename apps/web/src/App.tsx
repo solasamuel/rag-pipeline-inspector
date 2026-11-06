@@ -4,6 +4,7 @@ import type { ChunkOrdering, ClientSettings, InspectionPayload, QueryRequest } f
 import type { AdapterSummary } from "@rpi/shared";
 import type { ApiClient, ServerDefaults } from "./api/client";
 import { ErrorBanner, RunSummary } from "./components/Banners";
+import { HistoryDrawer } from "./components/HistoryDrawer";
 import { ChunksPanel } from "./components/ChunksPanel";
 import { DriftBanner } from "./components/DriftBanner";
 import { Onboarding, SAMPLE_QUERY } from "./components/Onboarding";
@@ -12,11 +13,20 @@ import { PromptPanel } from "./components/PromptPanel";
 import { QueryBar } from "./components/QueryBar";
 import { ResponsePanel } from "./components/ResponsePanel";
 import { TemplateEditor } from "./components/TemplateEditor";
+import { browserStorage, createHistoryStore } from "./state/history";
+import type { HistoryEntry, HistoryResult } from "./state/history";
 import { toRunError, useInspectionRunner } from "./state/inspection";
 import type { RunError } from "./state/inspection";
 
 export function App({ api }: { api: ApiClient }) {
-  const { state, run, cancel } = useInspectionRunner(api);
+  const [historyStore] = useState(() => createHistoryStore({ storage: browserStorage() }));
+  const [history, setHistory] = useState<HistoryResult>(() => historyStore.load());
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const saveToHistory = useCallback(
+    (completed: InspectionPayload) => setHistory(historyStore.add(completed)),
+    [historyStore],
+  );
+  const { state, run, cancel, load } = useInspectionRunner(api, saveToHistory);
   const [adapters, setAdapters] = useState<AdapterSummary[]>([]);
   const [defaults, setDefaults] = useState<ServerDefaults>();
   const [loadError, setLoadError] = useState<RunError>();
@@ -120,6 +130,18 @@ export function App({ api }: { api: ApiClient }) {
     setOrderingInput(payload.request.chunkOrdering);
     setEditorRevision((r) => r + 1);
   };
+  const restore = ({ payload: saved }: HistoryEntry) => {
+    load(saved);
+    setQuery(saved.query);
+    setThresholdInput(String(saved.request.threshold));
+    changeTemplate(saved.request.systemPromptTemplate);
+    setOrderingInput(saved.request.chunkOrdering);
+    setEditorRevision((r) => r + 1);
+  };
+  const clearHistory = () => {
+    historyStore.clear();
+    setHistory({ entries: [] });
+  };
   const rankById = new Map(preview?.accepted.map((c, i) => [c.id, i + 1]));
 
   const error = state.error ?? loadError;
@@ -138,7 +160,26 @@ export function App({ api }: { api: ApiClient }) {
           onRun={runFromBar}
           onCancel={cancel}
         />
+        <button
+          type="button"
+          className="history-toggle"
+          aria-expanded={historyOpen}
+          onClick={() => setHistoryOpen((open) => !open)}
+        >
+          History ({history.entries.length})
+        </button>
       </header>
+      {history.notice && (
+        <p className="notice" role="status">
+          {history.notice}{" "}
+          <button type="button" onClick={() => setHistory((h) => ({ entries: h.entries }))}>
+            Dismiss
+          </button>
+        </p>
+      )}
+      {historyOpen && (
+        <HistoryDrawer entries={history.entries} onRestore={restore} onClear={clearHistory} />
+      )}
       {error && <ErrorBanner error={error} />}
       {state.payload && <RunSummary payload={state.payload} />}
       {!payload && state.status !== "running" && (

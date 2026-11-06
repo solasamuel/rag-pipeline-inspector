@@ -69,6 +69,21 @@ describe("TC-PRM-013 template edit updates the preview without a network request
     expect(onChange).toHaveBeenCalledExactlyOnceWith(`${EXECUTED}\nBe terse.`);
   });
 
+  it("applies a pending edit as soon as the editor loses focus", () => {
+    const onChange = vi.fn();
+    render(
+      <TemplateEditor
+        value={EXECUTED}
+        executed={EXECUTED}
+        defaultTemplate={DEFAULT_SYSTEM_PROMPT_TEMPLATE}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.change(editor(), { target: { value: `${EXECUTED}\nBe terse.` } });
+    fireEvent.blur(editor());
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(`${EXECUTED}\nBe terse.`);
+  });
+
   it("rebuilds the preview's system section from the edited template", async () => {
     const { user, query } = await runOnce();
     await user.type(editor(), " Be terse.");
