@@ -864,3 +864,48 @@ li[data-only="true"] .compare-badge {
   margin: 0;
   white-space: pre-wrap;
 }
+
+.import-error {
+  margin: 0;
+  padding: 0.4rem 1rem;
+  font-size: 0.85rem;
+  color: var(--error);
+  background: var(--error-bg);
+  border-bottom: 1px solid var(--border);
+}
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.35);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 10;
+}
+.dialog {
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  max-width: 32rem;
+  display: grid;
+  gap: 0.6rem;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.2);
+}
+.dialog h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.dialog p {
+  margin: 0;
+}
+.dialog-warning {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--chunk-border);
+  background: var(--chunks);
+  font-size: 0.9rem;
+}
+.dialog-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
