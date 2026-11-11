@@ -10,7 +10,7 @@ import type { InspectionPayload, InspectionStreamEvent } from "@rpi/shared";
 import { claudeFixtureFetch, claudeStreamResponse } from "@rpi/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
-import { postJson, readJson, testApp } from "./helpers";
+import { captureLogs, postJson, readJson, testApp } from "./helpers";
 
 const QUERY = {
   query: "How many days do I have to return an item for a refund?",
@@ -134,10 +134,10 @@ describe("TC-API-015 client abort cancels the upstream Claude stream", () => {
       return new Response(body, { headers: { "content-type": "text/event-stream" } });
     });
 
-    const logs: Record<string, unknown>[] = [];
+    const logs = captureLogs();
     const { config, runtime } = testApp();
     const claude = new ClaudeClient({ apiKey: "k", fetch: transport.fetch, maxRetries: 0 });
-    const app = createApp({ config, ...runtime, claude, log: (entry) => logs.push(entry) });
+    const app = createApp({ config, ...runtime, claude, logger: logs.logger });
 
     const client = new AbortController();
     const res = await app.request(
@@ -165,6 +165,7 @@ describe("TC-API-015 client abort cancels the upstream Claude stream", () => {
     ).resolves.toBe("aborted");
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(rejections).toEqual([]);
-    expect(logs.filter((entry) => entry.level === "error")).toEqual([]);
+    // pino level 50 is error.
+    expect(logs.entries().filter((entry) => Number(entry.level) >= 50)).toEqual([]);
   });
 });
