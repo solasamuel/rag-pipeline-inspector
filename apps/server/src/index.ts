@@ -1,5 +1,7 @@
 import type { AddressInfo } from "node:net";
 import { ConfigError, loadConfig } from "./config";
+import { createLogger } from "./logger";
+import { secretsOf } from "./redact";
 import { startServer } from "./server";
 
 try {
@@ -11,7 +13,12 @@ try {
   });
   for (const warning of warnings) console.warn(`⚠ ${warning}`);
 
-  const server = await startServer(config, { log: (entry) => console.log(JSON.stringify(entry)) });
+  const logger = createLogger({
+    level: config.logLevel,
+    content: config.logContent,
+    secrets: secretsOf(config),
+  });
+  const server = await startServer(config, { logger });
   const { address, port } = server.address() as AddressInfo;
   console.log(
     `RAG Pipeline Inspector API on http://${address}:${port}${configPath ? ` (config: ${configPath})` : ""}`,

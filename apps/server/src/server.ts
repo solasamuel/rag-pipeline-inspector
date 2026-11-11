@@ -25,18 +25,19 @@ export function checkBindAddress({
 }
 
 export interface StartOptions {
-  log?: AppDeps["log"];
+  logger?: AppDeps["logger"];
   /** Receives the remote-bind warning; defaults to stderr. */
   warn?: (message: string) => void;
 }
 
 export async function startServer(
   config: Config,
-  { log, warn = (message) => console.warn(`⚠ ${message}`) }: StartOptions = {},
+  { logger, warn = (message) => console.warn(`⚠ ${message}`) }: StartOptions = {},
 ): Promise<ServerType> {
   const bindWarning = checkBindAddress(config);
   if (bindWarning) warn(bindWarning);
-  const app = createApp({ config, ...createRuntime(config), ...(log ? { log } : {}) });
+  const runtime = createRuntime(config, logger ? (message) => logger.warn(message) : undefined);
+  const app = createApp({ config, ...runtime, ...(logger ? { logger } : {}) });
   return new Promise((resolve) => {
     const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () =>
       resolve(server),

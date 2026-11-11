@@ -2,7 +2,8 @@ import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../src/config";
 import { startServer } from "../src/server";
-import { postJson, readJson, testApp } from "./helpers";
+import { createApp } from "../src/app";
+import { captureLogs, postJson, readJson, testApp } from "./helpers";
 
 const QUERY = { query: "How long do refunds take?", adapterId: "sample" };
 
@@ -49,6 +50,16 @@ describe("TC-SEC-002 Host header allowlist blocks DNS rebinding", () => {
       });
     }
     expect((await app.request("/health", { headers: { host: "evil.example" } })).status).toBe(403);
+  });
+
+  it("logs the rejected request", async () => {
+    const { config, runtime } = testApp();
+    const logs = captureLogs();
+    const app = createApp({ config, ...runtime, logger: logs.logger });
+    await app.request("/health", { headers: { host: "evil.example" } });
+    expect(logs.entries()).toContainEqual(
+      expect.objectContaining({ event: "request", path: "/health", status: 403 }),
+    );
   });
 
   it("allows localhost, 127.0.0.1 and [::1] on any port", async () => {

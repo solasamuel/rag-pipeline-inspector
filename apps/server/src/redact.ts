@@ -16,3 +16,36 @@ export function redactOptions(options: Record<string, unknown>): Record<string, 
     }),
   );
 }
+
+/** Every configured secret value: API keys and secret-looking adapter options. */
+export function secretsOf(config: {
+  anthropicApiKey?: string | undefined;
+  voyageApiKey?: string | undefined;
+  openaiApiKey?: string | undefined;
+  adapters: { options: Record<string, unknown> }[];
+}): string[] {
+  const found = [config.anthropicApiKey, config.voyageApiKey, config.openaiApiKey];
+  const visit = (options: Record<string, unknown>) => {
+    for (const [key, value] of Object.entries(options)) {
+      if (typeof value === "string" && SECRET_KEY.test(key)) found.push(value);
+      else if (value && typeof value === "object" && !Array.isArray(value))
+        visit(value as Record<string, unknown>);
+    }
+  };
+  for (const adapter of config.adapters) visit(adapter.options);
+  // Very short values would mask ordinary words; real credentials are long.
+  return [...new Set(found.filter((s): s is string => typeof s === "string" && s.length >= 8))];
+}
+
+/** Returns a function that masks any occurrence of a secret value in text. */
+export function createScrubber(secrets: readonly string[]): (text: string) => string {
+  if (secrets.length === 0) return (text) => text;
+  // Longest first, so a secret that contains another is masked whole.
+  const ordered = [...secrets].sort((a, b) => b.length - a.length);
+  return (text) => {
+    let out = text;
+    for (const secret of ordered)
+      if (out.includes(secret)) out = out.replaceAll(secret, redactValue(secret));
+    return out;
+  };
+}

@@ -3,6 +3,7 @@ import { dirname, isAbsolute, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { AdapterConfigSchema } from "@rpi/shared";
 import { z } from "zod";
+import { LOG_LEVELS } from "./logger";
 
 export const DEFAULT_ADAPTERS = [
   {
@@ -43,6 +44,9 @@ export const ConfigSchema = z.object({
   corsOrigins: z.array(z.url()).default(["http://localhost:5173", "http://127.0.0.1:5173"]),
   /** Extra Host header names accepted besides loopback and the bind host (DNS-rebinding guard). */
   allowedHosts: z.array(z.string().min(1)).default([]),
+  logLevel: z.enum(LOG_LEVELS).default("info"),
+  /** Log query, chunk, prompt and response text at debug level. Off by default: it is customer data. */
+  logContent: z.boolean().default(false),
 });
 
 export type Config = z.infer<typeof ConfigSchema> & {
@@ -83,6 +87,7 @@ const ENV_KEYS: Record<string, string> = {
   OPENAI_API_KEY: "openaiApiKey",
   OPENAI_BASE_URL: "openaiBaseUrl",
   RPI_CACHE_DIR: "cacheDir",
+  LOG_LEVEL: "logLevel",
 };
 
 const ENV_TIMEOUTS: Record<string, string> = {
@@ -105,6 +110,8 @@ function envLayer(env: LoadConfigInput["env"]) {
     layer.corsOrigins = env.RPI_CORS_ORIGINS.split(",").map((o) => o.trim());
   if (env.RPI_ALLOWED_HOSTS)
     layer.allowedHosts = env.RPI_ALLOWED_HOSTS.split(",").map((h) => h.trim());
+  if (env.RPI_LOG_CONTENT)
+    layer.logContent = env.RPI_LOG_CONTENT === "1" || env.RPI_LOG_CONTENT === "true";
   if (env.RPI_TEST_MODE) layer.testMode = env.RPI_TEST_MODE === "1" || env.RPI_TEST_MODE === "true";
   return compact(layer);
 }
