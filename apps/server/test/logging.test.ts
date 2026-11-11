@@ -167,6 +167,9 @@ describe("TC-SEC-006 canary secrets never appear in logs, responses, exports or 
     const runtime = createRuntime(config, (message) => logs.logger.warn(message));
     const app = createApp({ config, ...runtime, logger: logs.logger });
 
+    app.get("/__boom", () => {
+      throw new Error(`exploded with ${CANARIES.claude}`);
+    });
     const bodies: string[] = [];
     const call = async (path: string, init?: RequestInit) => {
       const res = await app.request(path, init);
@@ -193,13 +196,12 @@ describe("TC-SEC-006 canary secrets never appear in logs, responses, exports or 
     await call("/adapters/docs/connect", { method: "POST" }); // cached, so reindex succeeds
     await call("/query", query("docs")); // query embedding fails
     await call("/adapters", {});
-    app.get("/__boom", () => {
-      throw new Error(`exploded with ${CANARIES.claude}`);
-    });
     await call("/__boom");
 
     // The upstreams really saw the keys, so a leak would have something to leak.
-    const sent = JSON.stringify(upstream.fetch.mock.calls.map(([, init]) => init?.headers));
+    const sent = JSON.stringify(
+      upstream.fetch.mock.calls.map(([, init]) => [...new Headers(init?.headers)]),
+    );
     for (const canary of Object.values(CANARIES)) expect(sent).toContain(canary);
     expect(bodies.some((b) => b.startsWith("/query 200") && b.includes("GENERATION_FAILED"))).toBe(
       true,

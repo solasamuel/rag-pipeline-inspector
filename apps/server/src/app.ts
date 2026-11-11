@@ -1,4 +1,4 @@
-import type { AdapterRegistry, ClaudeClient, EmbeddingCache } from "@rpi/core";
+import type { AdapterRegistry, ClaudeClient, EmbeddingCache, PipelineDeps } from "@rpi/core";
 import { runInspection } from "@rpi/core";
 import {
   AppError,
@@ -7,7 +7,7 @@ import {
   ValidationError,
   resolveQueryRequest,
 } from "@rpi/shared";
-import type { ErrorCode, InspectionStreamEvent } from "@rpi/shared";
+import type { ErrorCode, InspectionStreamEvent, PipelineEvent } from "@rpi/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Context } from "hono";
@@ -17,7 +17,9 @@ import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Config } from "./config";
-import { redactOptions } from "./redact";
+import { silentLogger } from "./logger";
+import type { Logger } from "./logger";
+import { createScrubber, redactOptions, secretsOf } from "./redact";
 import { hostAllowlist } from "./security";
 
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -42,7 +44,7 @@ export interface AppDeps {
   registry: AdapterRegistry;
   claude: ClaudeClient;
   cache?: EmbeddingCache;
-  log?: (entry: Record<string, unknown>) => void;
+  logger?: Logger;
 }
 
 type Env = { Variables: { requestId: string } };
@@ -64,17 +66,24 @@ function errorBody(
   };
 }
 
-export function createApp({ config, registry, claude, cache, log = () => {} }: AppDeps) {
+export function createApp({ config, registry, claude, cache, logger = silentLogger() }: AppDeps) {
   const app = new Hono<Env>();
+  // Upstream errors are passed on to the user; a provider that echoes a credential must not leak it.
+  const scrub = createScrubber(secretsOf(config));
 
   app.use(requestId());
-  // Before CORS and routes: a page on a rebound domain gets nothing back, not even preflight headers.
-  app.use(hostAllowlist(config));
-  app.use(cors({ origin: (origin) => (config.corsOrigins.includes(origin) ? origin : null) }));
   app.use(async (c, next) => {
     const start = performance.now();
     await next();
-    log({
+    if (c.res.headers.get("content-type")?.startsWith("application/json")) {
+      const body = await c.res.text();
+      const scrubbed = scrub(body);
+      const headers = new Headers(c.res.headers);
+      headers.delete("content-length");
+      c.res = new Response(scrubbed, { status: c.res.status, headers });
+    }
+    logger.info({
+      event: "request",
       requestId: c.get("requestId"),
       method: c.req.method,
       path: c.req.path,
@@ -83,6 +92,9 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
     });
   });
 
+  // Before CORS and routes: a page on a rebound domain gets nothing back, not even preflight headers.
+  app.use(hostAllowlist(config));
+  app.use(cors({ origin: (origin) => (config.corsOrigins.includes(origin) ? origin : null) }));
   app.onError((err, c) => {
     if (err instanceof AppError) {
       return c.json(
@@ -90,7 +102,7 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
         err.httpStatus as ContentfulStatusCode,
       );
     }
-    log({ requestId: c.get("requestId"), level: "error", error: err.message, stack: err.stack });
+    logger.error({ event: "error", requestId: c.get("requestId"), err });
     return c.json(errorBody(c, "INTERNAL_ERROR", "Internal server error"), 500);
   });
 
@@ -149,15 +161,36 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
     });
     return { query: parsed.data.query, ...resolved };
   };
-  const pipelineDeps = {
-    getAdapter: (id: string) => registry.get(id),
-    claude,
-    attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
+  /** Pipeline wiring for one request: stage timings at info, content only at opted-in debug. */
+  const pipelineFor = (c: Context<Env>) => {
+    const requestId = c.get("requestId");
+    const deps: PipelineDeps = {
+      getAdapter: (id: string) => registry.get(id),
+      claude,
+      attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
+      onStage: (e) =>
+        e.phase === "start"
+          ? logger.info({ event: "stage_start", requestId, stage: e.stage })
+          : logger.info({
+              event: "stage_end",
+              requestId,
+              stage: e.stage,
+              durationMs: e.durationMs,
+              ok: e.ok,
+              ...e.fields,
+            }),
+    };
+    const logContent = (e: PipelineEvent) => {
+      if (e.event !== "delta" && logger.isLevelEnabled("debug"))
+        logger.debug({ event: "stage_content", requestId, stage: e.event, data: e.data });
+    };
+    return { deps, logContent };
   };
 
   app.post("/query", async (c) => {
     const request = await parseQuery(c);
-    return c.json(await runInspection(pipelineDeps, request, c.req.raw.signal));
+    const { deps, logContent } = pipelineFor(c);
+    return c.json(await runInspection(deps, request, c.req.raw.signal, logContent));
   });
 
   // Validation errors are JSON responses; anything after the stream opens is an error event.
@@ -172,17 +205,21 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
       const send = (event: InspectionStreamEvent) => {
         writes = writes.then(async () => {
           if (signal.aborted || stream.closed) return;
-          await stream.writeSSE({ event: event.event, data: JSON.stringify(event.data) });
+          await stream.writeSSE({ event: event.event, data: scrub(JSON.stringify(event.data)) });
         });
         return writes;
       };
       try {
-        const payload = await runInspection(pipelineDeps, request, signal, (e) => void send(e));
+        const { deps, logContent } = pipelineFor(c);
+        const payload = await runInspection(deps, request, signal, (e) => {
+          logContent(e);
+          void send(e);
+        });
         await send({ event: "done", data: { payload } });
       } catch (err) {
         if (signal.aborted) return;
         if (!(err instanceof AppError)) {
-          log({ requestId: c.get("requestId"), level: "error", error: (err as Error).message });
+          logger.error({ event: "error", requestId: c.get("requestId"), err });
         }
         const { error } =
           err instanceof AppError

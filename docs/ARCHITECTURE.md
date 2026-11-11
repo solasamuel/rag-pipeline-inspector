@@ -634,6 +634,7 @@ Precedence: CLI flags → env vars → `rag-inspector.config.json` → defaults.
 | Adapters | config file `adapters[]` | sample in-memory adapter on `fixtures/sample.json` |
 | Cache dir | `RPI_CACHE_DIR` | `.rag-inspector` |
 | Timeouts | `RPI_*_TIMEOUT_MS` | search 15 s, generation 120 s, attribution 60 s |
+| Logging | `LOG_LEVEL`, `RPI_LOG_CONTENT` | `info`; content off |
 | Remote access | `--allow-remote`, `allowedHosts` / `RPI_ALLOWED_HOSTS` | off; loopback names only |
 
 ### 12.2 Security
@@ -657,6 +658,10 @@ Typed error hierarchy (`AppError` → `AdapterError`, `EmbeddingError`, `Generat
 ### 12.4 Observability
 
 - Structured JSON logs (pino) with `requestId`, stage, duration, adapter, model — never prompt/chunk content at `info` level; `debug` level may include content and is opt-in.
+  - `request` — method, path, status, `durationMs`, one per HTTP request.
+  - `stage_start` / `stage_end` — for `retrieval`, `prompt`, `generation` and `attribution`, with `durationMs`, `ok`, and counts, ids and codes only (adapter, chunk counts, model, token counts, stop reason, error code, attribution status).
+  - `stage_content` — query, chunks, prompt and response for each stage. Written only when `LOG_LEVEL=debug` **and** `RPI_LOG_CONTENT=1`; the logger drops these entries otherwise, whatever the level.
+  - Every configured secret value (API keys, secret-looking adapter options) is masked in every log line, JSON response and stream event, so an upstream error that echoes a credential cannot leak it. Credential fields (`apiKey`, `key`, `authorization`, …) are censored by path as well.
 - Stage timings in every payload (`metadata.*DurationMs`).
 - `/health` reports configured adapters, connection status, API key presence (boolean only).
 
