@@ -109,6 +109,8 @@ describe("TC-ATT-005 substring pass performance", () => {
     const response = prose(1500) + chunks[3]!.text.slice(100, 400) + prose(200);
     const sentences = segmentSentences(response);
 
+    // Warm up first so JIT compilation is not counted against the budget.
+    for (let i = 0; i < 10; i++) substringPass(sentences, chunks);
     const times: number[] = [];
     for (let i = 0; i < 40; i++) {
       const start = performance.now();

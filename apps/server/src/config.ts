@@ -41,6 +41,8 @@ export const ConfigSchema = z.object({
   testMode: z.boolean().default(false),
   /** Browser origins allowed to call the API (the web UI). */
   corsOrigins: z.array(z.url()).default(["http://localhost:5173", "http://127.0.0.1:5173"]),
+  /** Extra Host header names accepted besides loopback and the bind host (DNS-rebinding guard). */
+  allowedHosts: z.array(z.string().min(1)).default([]),
 });
 
 export type Config = z.infer<typeof ConfigSchema> & {
@@ -101,6 +103,8 @@ function envLayer(env: LoadConfigInput["env"]) {
   if (Object.keys(timeouts).length) layer.timeouts = timeouts;
   if (env.RPI_CORS_ORIGINS)
     layer.corsOrigins = env.RPI_CORS_ORIGINS.split(",").map((o) => o.trim());
+  if (env.RPI_ALLOWED_HOSTS)
+    layer.allowedHosts = env.RPI_ALLOWED_HOSTS.split(",").map((h) => h.trim());
   if (env.RPI_TEST_MODE) layer.testMode = env.RPI_TEST_MODE === "1" || env.RPI_TEST_MODE === "true";
   return compact(layer);
 }

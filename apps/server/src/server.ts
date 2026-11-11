@@ -6,7 +6,9 @@ import { ConfigError } from "./config";
 import type { Config } from "./config";
 import { createRuntime } from "./runtime";
 
-const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
+import { LOOPBACK_HOSTS } from "./security";
+
+const LOOPBACK = new Set<string>(LOOPBACK_HOSTS);
 
 /** Refuses non-loopback binds unless explicitly allowed; returns a warning when allowed. */
 export function checkBindAddress({
@@ -22,8 +24,18 @@ export function checkBindAddress({
   return `Warning: listening on ${host}. Anyone who can reach this address can query your vector stores.`;
 }
 
-export function startServer(config: Config, log?: AppDeps["log"]): Promise<ServerType> {
-  checkBindAddress(config);
+export interface StartOptions {
+  log?: AppDeps["log"];
+  /** Receives the remote-bind warning; defaults to stderr. */
+  warn?: (message: string) => void;
+}
+
+export async function startServer(
+  config: Config,
+  { log, warn = (message) => console.warn(`⚠ ${message}`) }: StartOptions = {},
+): Promise<ServerType> {
+  const bindWarning = checkBindAddress(config);
+  if (bindWarning) warn(bindWarning);
   const app = createApp({ config, ...createRuntime(config), ...(log ? { log } : {}) });
   return new Promise((resolve) => {
     const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () =>
