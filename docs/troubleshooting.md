@@ -1,0 +1,183 @@
+# Troubleshooting
+
+Each entry quotes the message the inspector shows, then the fix. ‹Angle-quoted› parts vary. Errors
+from a run appear in the panel for the stage that failed, with the hint underneath; startup errors
+are printed in the terminal.
+
+## Starting the server
+
+> Port ‹port› on ‹host› is already in use. Stop the other process or choose another port with --port.
+
+Another inspector (or anything else) is using the port. Stop it, or start on another port:
+`pnpm dev -- --port 3400`, `rag-pipeline-inspector --port 3400` or `RPI_PORT=3400`. With `pnpm dev`,
+the UI expects the API on 3333; set `VITE_API_URL=http://127.0.0.1:3400` too.
+
+> Invalid configuration
+
+The lines after it name each bad key and why, for example `- port: Too big: expected number to be
+<=65535`. Fix the key in `rag-inspector.config.json` or the environment variable that sets it; see
+[configuration](configuration.md).
+
+> Run with --help for usage.
+
+A command-line flag is misspelt or missing its value. `--help` lists them all.
+
+> Refusing to bind to ‹host›: the inspector handles customer data and credentials. Pass --allow-remote to expose it.
+
+`--host` or `RPI_HOST` is not a loopback address. Use `127.0.0.1`, or pass `--allow-remote` if you
+really mean to expose it on your network.
+
+> ANTHROPIC_API_KEY is not set: generation is disabled (retrieval and prompt inspection still work).
+
+A warning, not an error. Set `ANTHROPIC_API_KEY` to see Claude's answers, or use
+`RPI_TEST_MODE=1` to try everything offline.
+
+## In the browser
+
+> Cannot reach the inspector API at ‹url›
+
+The UI is open but the server is not running, or is on another port. Start it with `pnpm dev`. If
+you changed the API port, set `VITE_API_URL` to match.
+
+> Host "‹name›" is not allowed
+
+You opened the inspector by a name other than `localhost`, `127.0.0.1` or `[::1]` (for example
+your machine's LAN name). Use `localhost`, or add the name to `allowedHosts` / `RPI_ALLOWED_HOSTS`
+if you started with `--allow-remote` on purpose.
+
+> No adapter with id "‹id›". Available: ‹ids›
+
+The UI asked for an adapter that is not configured, usually after you edited the config and
+restarted. Reload the page.
+
+## The query embedding has the wrong number of dimensions
+
+> Query embedding (‹provider›) has ‹n› dimensions but the store's chunks have ‹m›
+
+> Use the embedding model the store was built with (set embeddingProvider on this adapter).
+
+The query was embedded with a different model than the store. Set `embeddingProvider` on the
+adapter to the model that built the store, for example `"openai:text-embedding-3-small"` for 1536
+dimensions or `"voyage:voyage-3.5"` for 1024.
+
+> ‹provider› embeddings are not configured
+
+> Set VOYAGE_API_KEY, or choose another provider with RPI_EMBEDDINGS.
+
+The adapter needs a provider whose key is missing. Set the key, or set `embeddingProvider` to a
+provider you have.
+
+> ‹provider› embeddings request timed out after ‹ms› ms
+
+The embeddings API was slow or unreachable. Re-run; raise `RPI_SEARCH_TIMEOUT_MS` if it keeps
+happening.
+
+## In-memory store
+
+> Cannot read ‹path›: ‹reason›
+
+The `path` in the adapter's options does not exist. Relative paths are resolved against the config
+file's directory.
+
+> ‹path› is not valid JSON: ‹reason›
+
+The store file is not JSON, or was cut off. Other format problems name the item, for example
+`item 12 has 768 dimensions, expected 1024`. The expected format is in
+[the in-memory guide](adapters/in-memory.md#file-format).
+
+## Chroma
+
+> Cannot reach Chroma at ‹host›: ‹reason›
+
+> Start Chroma (`chroma run --path ./chroma-data` or `docker run -p 8000:8000 chromadb/chroma`) and check options.url.
+
+Chroma is not running at `options.url`, or the URL is wrong.
+
+> Chroma collection "‹name›" not found at ‹host›. Available: ‹names›
+
+Set `options.collection` to one of the names listed. `(none)` means you are connected to an empty
+server, often a different tenant or database than the one with your data (`options.tenant`,
+`options.database`).
+
+> Chroma at ‹host› rejected the credentials
+
+> Set auth headers in options.headers (e.g. Authorization or X-Chroma-Token).
+
+## Supabase
+
+> Supabase function "‹name›" not found at ‹host›: ‹message›
+
+> Install sql/match_documents.sql in the Supabase SQL editor (set vector(N) to your embedding dimension) or set options.rpcName.
+
+The match function is missing or has a different name or signature. Install it with
+[the Supabase guide](adapters/supabase.md#1-install-the-match-function). After changing a function's
+signature in Postgres, PostgREST may need a moment to reload its schema cache.
+
+> Supabase rejected a ‹n›-dimension embedding: ‹message›
+
+> Make options.embeddingDimensions, the vector(N) in match_documents and your embedding model agree.
+
+Three numbers must agree: `embeddingDimensions` in the config, `vector(N)` in the SQL function
+and table, and the embedding model's output (1536 for `text-embedding-3-small`, 1024 for
+`voyage-3.5`).
+
+> Supabase at ‹host› rejected the key: ‹message›
+
+> Use the project's anon key (Settings → API) with an RLS read policy on documents.
+
+The key is wrong, or the `anon` role cannot read the table. The SQL file creates a read policy.
+
+> Cannot reach Supabase at ‹host›: ‹message›
+
+> Check options.url (https://<project>.supabase.co) and your network connection.
+
+> Supabase adapter is using a service-role key, which bypasses row-level security. Use the anon key with an RLS read policy on documents.
+
+A warning on every run: a service-role key can read everything. Switch to the anon key.
+
+## File directory
+
+> Cannot read directory ‹path›: ‹reason›
+
+`options.root` does not exist. Relative paths are resolved against the config file's directory.
+
+A document is missing from results: open the run's warnings. Every skipped file is listed with the
+reason: hidden, wrong extension, over the size limit, a symlink outside the root, or an `include`
+pattern that points outside it. See [what gets read](adapters/file-directory.md#what-gets-read).
+
+## Claude
+
+> ANTHROPIC_API_KEY is not set
+
+> Set ANTHROPIC_API_KEY to enable generation. Retrieval and prompt inspection still work without it.
+
+> Claude API error ‹status›: ‹message›
+
+> Check ANTHROPIC_API_KEY.
+
+The API rejected the request; with status 401 the key is wrong or revoked. A 404 usually means the
+model id in `RPI_MODEL` does not exist.
+
+> Wait a moment and re-run.
+
+Shown with `RATE_LIMITED`: you hit your rate limit. The client already retried.
+
+> Claude generation timed out after ‹ms› ms
+
+Long answers can take a while; raise `RPI_GENERATION_TIMEOUT_MS`, or lower `maxTokens`.
+
+> Could not reach the Claude API
+
+> Check your network connection.
+
+> Attribution incomplete — Claude pass unavailable; showing direct quotes only
+
+Generation worked but the attribution pass did not, so only sentences that quote a chunk directly
+are attributed. Usually a timeout (`RPI_ATTRIBUTION_TIMEOUT_MS`) or a rate limit; re-run.
+
+## Requests
+
+> Request body exceeds 1 MB
+
+A query, template or token-count request is too large. The limits are a 4,000-character query and
+a 20,000-character template.

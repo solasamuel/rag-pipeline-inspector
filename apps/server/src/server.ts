@@ -44,9 +44,28 @@ export async function startServer(
     ...(logger ? { logger } : {}),
     ...(webRoot ? { webRoot } : {}),
   });
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () =>
       resolve(server),
     );
+    // Listen failures are configuration problems: report them in one line, not a stack trace.
+    server.once("error", (error: NodeJS.ErrnoException) => {
+      const where = `Port ${config.port} on ${config.host}`;
+      if (error.code === "EADDRINUSE") {
+        reject(
+          new ConfigError(
+            `${where} is already in use. Stop the other process or choose another port with --port.`,
+          ),
+        );
+      } else if (error.code === "EACCES") {
+        reject(
+          new ConfigError(
+            `${where} needs elevated permissions. Choose a port above 1023 with --port.`,
+          ),
+        );
+      } else if (error.code === "EADDRNOTAVAIL") {
+        reject(new ConfigError(`Cannot bind to ${config.host}: no such address on this machine.`));
+      } else reject(error);
+    });
   });
 }
