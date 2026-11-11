@@ -675,6 +675,11 @@ Typed error hierarchy (`AppError` → `AdapterError`, `EmbeddingError`, `Generat
 | File adapter cold index, 200 files, cached | < 2 s |
 | `/query` overhead excluding upstream calls | < 100 ms |
 
+How they are measured:
+
+- **Node cases** (search, cold index, `/query` overhead) live in `perf/cases.ts`; `pnpm perf` times each after warm-up runs and reports p50/p95. `pnpm perf --check` (a CI job) fails when a p95 is over its budget or more than 25% (and more than 1 ms) slower than `perf/baseline.json`. Each run also times a fixed CPU workload, and the baseline is scaled by the ratio, so a slower CI machine is not read as a regression. A failing case is re-measured twice and keeps its best p95, so one noisy run does not fail the gate. Refresh the baseline with `pnpm perf --update-baseline` after an intended change.
+- **Browser cases** (slider, template preview) are Playwright tests in `e2e/performance.spec.ts` against the production build (`vite preview`); development React is several times slower and would measure the wrong thing.
+
 ### 12.6 Accessibility
 
 Panels are landmark regions; slider is a native `<input type="range">` with `aria-valuetext`; a stale (drifted) response is shown in greyscale with a dashed border rather than faded, so it stays readable; axe-core scans the empty, running, success, drifted and error states in Playwright; attribution colour is never the only signal (chunk number badge on hover/focus, underline style); WCAG AA contrast; full keyboard operation of the query → inspect loop.
@@ -699,6 +704,7 @@ Panels are landmark regions; slider is a native `<input type="range">` with `ari
 | **D-12** | Session history and compare are client-side (`localStorage`), capped at 10 payloads / ~5 MB. | No server persistence needed; keeps customer data on the engineer's machine. |
 | **D-13** | Generation model is configuration, not code. | Model ids change; the spec's id is honoured if configured, default is the current Sonnet. |
 | **D-14** | Attribution pass 2 sends no `temperature` and uses `tool_choice: auto` with a strict tool, retrying once when the tool is not called. | The backlog asked for temperature 0 and a forced tool call. Current models reject both (Haiku 5.5 rejects non-default sampling parameters; Sonnet/Opus 5.5 reject forced tool choice), so the call would 400 on the default model. The strict schema keeps the output structurally valid. |
+| **D-15** | Performance budgets use a small p95 harness (`perf/`) rather than `vitest bench`. | The test plan named Vitest bench, but it reports mean and p99 rather than the p95 the budgets are written in, and has no machine-independent baseline. The harness reports p95, scales baselines by a calibration loop and re-measures before failing. |
 
 ---
 
