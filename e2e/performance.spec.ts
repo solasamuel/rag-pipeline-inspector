@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { PREVIEW_URL } from "../playwright.config";
+
+// Budgets apply to what users run: the production build, served by `vite preview`.
+test.use({ baseURL: PREVIEW_URL });
 
 /** A real payload from the server, padded to `candidates` retrieved chunks with spread scores. */
 async function syntheticPayload(page: Page, candidates: number) {
@@ -49,19 +53,28 @@ test("TC-PRF-002 threshold slider updates within one frame with 100 candidates",
     const output = input.parentElement!.querySelector("output")!;
     const times: number[] = [];
     for (let step = 0; step < 20; step++) {
-      const next = (0.3 + step * 0.03).toFixed(2);
+      // The slider's step is 0.05: sweep 0.30 → 0.95, then back down to 0.65.
+      const next = (step < 14 ? 0.3 + step * 0.05 : 0.95 - (step - 13) * 0.05).toFixed(2);
+      const committed = new Promise<number>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (output.textContent !== next) return;
+          observer.disconnect();
+          resolve(performance.now());
+        });
+        observer.observe(output, { subtree: true, childList: true, characterData: true });
+      });
       const start = performance.now();
       setValue.call(input, next);
       input.dispatchEvent(new Event("input", { bubbles: true }));
-      while (output.textContent !== next) await Promise.resolve();
-      times.push(performance.now() - start);
+      times.push((await committed) - start);
       await new Promise((r) => requestAnimationFrame(() => r(undefined)));
     }
     return times;
   });
   expect(samples).toHaveLength(20);
+  test.info().annotations.push({ type: "p95 ms", description: p95(samples).toFixed(1) });
   expect(p95(samples), `samples: ${samples.map((s) => s.toFixed(1)).join(", ")}`).toBeLessThan(16);
-  // The last step really re-rendered the chunk list: 0.87 keeps only the top few candidates.
+  // The chunk list followed the slider: at 0.65 the top candidate is still accepted.
   await expect(page.getByRole("region", { name: /retrieved chunks/i })).toContainText(
     "synthetic/doc-0.md",
   );
@@ -108,6 +121,9 @@ test("TC-PRF-003 template preview updates within 50 ms after the debounce", asyn
     samples.push(latency - 100); // the editor's debounce
   }
   await expect(preview).toContainText("MARKER-7");
+  test
+    .info()
+    .annotations.push({ type: "p95 ms after debounce", description: p95(samples).toFixed(1) });
   expect(
     p95(samples),
     `after debounce: ${samples.map((s) => s.toFixed(1)).join(", ")}`,

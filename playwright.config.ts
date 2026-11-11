@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 const API_PORT = 3334;
 const WEB_PORT = 5174;
 const WEB_URL = `http://127.0.0.1:${WEB_PORT}`;
+// Performance budgets are for the production build, not the slower development React.
+const PREVIEW_PORT = 5175;
+export const PREVIEW_URL = `http://127.0.0.1:${PREVIEW_PORT}`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -23,7 +26,11 @@ export default defineConfig({
       // Test mode: fake embeddings and a deterministic offline Claude transport.
       command: "pnpm --filter @rpi/server start",
       url: `http://127.0.0.1:${API_PORT}/health`,
-      env: { RPI_TEST_MODE: "1", RPI_PORT: String(API_PORT), RPI_CORS_ORIGINS: WEB_URL },
+      env: {
+        RPI_TEST_MODE: "1",
+        RPI_PORT: String(API_PORT),
+        RPI_CORS_ORIGINS: `${WEB_URL},${PREVIEW_URL}`,
+      },
       reuseExistingServer: false,
     },
     {
@@ -31,6 +38,13 @@ export default defineConfig({
       url: WEB_URL,
       env: { VITE_API_URL: `http://127.0.0.1:${API_PORT}` },
       reuseExistingServer: false,
+    },
+    {
+      command: `pnpm --filter @rpi/web exec vite build --logLevel warn && pnpm --filter @rpi/web exec vite preview --host 127.0.0.1 --port ${PREVIEW_PORT} --strictPort`,
+      url: PREVIEW_URL,
+      env: { VITE_API_URL: `http://127.0.0.1:${API_PORT}` },
+      reuseExistingServer: false,
+      timeout: 120_000,
     },
   ],
 });
