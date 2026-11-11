@@ -101,6 +101,29 @@ describe("TC-ADP-020 FileDirectoryAdapter reads only allowed files under root", 
     expect(all.some((c) => c.text.includes("SECRET"))).toBe(false);
   });
 
+  it("TC-SEC-009 never reads outside realpath(root) via include globs or symlinked dirs", async () => {
+    const outer = await mkdtemp(join(tmpdir(), "rpi-outer-"));
+    await writeFile(join(outer, "leak.md"), "OUTSIDE: private roadmap notes.");
+    const root = join(outer, "root");
+    await mkdir(root);
+    await writeFile(join(root, "faq.md"), PARAGRAPH);
+    await symlink(outer, join(root, "up"));
+    await symlink("/etc", join(root, "etc"));
+
+    const { adapter } = await connect(root, {
+      include: ["../**/*.md", "/etc/**/*.md", "**/*.md"],
+    });
+    expect(await sources(adapter)).toEqual(["faq.md"]);
+    const all = await adapter.search("notes", { topK: 50, threshold: 0, includeRejected: true });
+    expect(all.some((c) => c.text.includes("OUTSIDE"))).toBe(false);
+
+    const warnings = adapter.warnings.join("\n");
+    expect(warnings).toMatch(/up.*outside root/);
+    expect(warnings).toMatch(/etc.*outside root/);
+    expect(warnings).toMatch(/include pattern "\.\.\/\*\*\/\*\.md".*outside root/);
+    expect(warnings).toMatch(/include pattern "\/etc\/\*\*\/\*\.md".*outside root/);
+  });
+
   it("surfaces skip warnings in the run's warnings", async () => {
     const root = await tree({ "a.md": PARAGRAPH, "b.pdf": "x" });
     const { adapter } = await connect(root);
