@@ -16,7 +16,9 @@ echo "README quickstart:"; sed 's/^/  $ /' "$work/quickstart.sh"
 
 git -C "$repo" bundle create "$work/repo.bundle" HEAD 2>/dev/null
 # The last command starts the app and never exits; it runs in the background while we probe.
-head -n -1 "$work/quickstart.sh" | sed 's#https://github.com/[^ ]*rag-pipeline-inspector\(\.git\)\?#/work/repo.bundle#' > "$work/setup.sh"
+# (sed '$d' drops the last line; BSD head has no negative counts.)
+sed '$d' "$work/quickstart.sh" |
+  sed -E 's#https://github.com/[^ ]*rag-pipeline-inspector(\.git)?#/work/repo.bundle rag-pipeline-inspector#' > "$work/setup.sh"
 tail -n 1 "$work/quickstart.sh" > "$work/start.sh"
 
 cat > "$work/run.sh" <<'EOF'
@@ -27,10 +29,10 @@ bash -euo pipefail /work/setup.sh
 cd rag-pipeline-inspector
 (bash /work/start.sh > /tmp/app.log 2>&1 &)
 for _ in $(seq 1 120); do
-  curl -sf http://127.0.0.1:3333/health > /dev/null && curl -sf http://127.0.0.1:5173/ > /dev/null && break
+  curl -sf http://127.0.0.1:3333/health > /dev/null && curl -sf http://localhost:5173/ > /dev/null && break
   sleep 1
 done
-curl -sf http://127.0.0.1:5173/ | grep -q '<div id="root">' || { echo "UI did not start"; cat /tmp/app.log; exit 1; }
+curl -sf http://localhost:5173/ | grep -q '<div id="root">' || { echo "UI did not start"; cat /tmp/app.log; exit 1; }
 curl -sf -X POST http://127.0.0.1:3333/query -H 'content-type: application/json' \
   -d '{"query":"How do I reset my password?","adapterId":"sample"}' | grep -q '"retrievedChunks":\[{' \
   || { echo "sample query failed"; cat /tmp/app.log; exit 1; }

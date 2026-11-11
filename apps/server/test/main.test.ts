@@ -50,10 +50,37 @@ describe("CLI entrypoint (TK-12.02.02)", () => {
     expect(err.join("\n")).not.toMatch(/at .*\.ts:\d+/);
   });
 
+  it("accepts the `--` separator that `pnpm dev -- --port 4000` passes through", async () => {
+    const { result, out } = run(["--", "--version"]);
+    expect(await result).toMatchObject({ exitCode: 0 });
+    expect(out).toEqual(["9.8.7"]);
+    const { result: invalid, err } = run(["--", "--port", "99999"]);
+    expect(await invalid).toMatchObject({ exitCode: 1 });
+    expect(err.join("\n")).toMatch(/port/);
+    expect(err.join("\n")).not.toMatch(/positional/);
+  });
+
   it("reports invalid configuration and exits 1", async () => {
     const { result, err } = run(["--port", "99999"]);
     expect(await result).toMatchObject({ exitCode: 1 });
     expect(err.join("\n")).toMatch(/port/);
+  });
+
+  it("reports a port that is already in use, without a stack trace", async () => {
+    const { createServer } = await import("node:net");
+    const holder = createServer();
+    await new Promise<void>((r) => holder.listen(0, "127.0.0.1", r));
+    const { port } = holder.address() as AddressInfo;
+    try {
+      const { result, err } = run(["--port", String(port)]);
+      expect(await result).toMatchObject({ exitCode: 1 });
+      expect(err.join("\n")).toMatch(
+        new RegExp(`Port ${port} on 127\\.0\\.0\\.1 is already in use`),
+      );
+      expect(err.join("\n")).toMatch(/--port/);
+    } finally {
+      await new Promise((r) => holder.close(r));
+    }
   });
 
   it("starts from any directory using the bundled sample store and web root", async () => {

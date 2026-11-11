@@ -58,6 +58,8 @@ export async function main({
   out = (line) => console.log(line),
   err = (line) => console.error(line),
 }: MainOptions): Promise<MainResult> {
+  // `pnpm dev -- --port 4000` passes the separator through; it is not a positional argument.
+  if (argv[0] === "--") argv = argv.slice(1);
   if (argv.includes("--help") || argv.includes("-h")) {
     out(USAGE);
     return { exitCode: 0 };
