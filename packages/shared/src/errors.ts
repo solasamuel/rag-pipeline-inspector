@@ -10,6 +10,7 @@ export const ERROR_CODES = [
   "UPSTREAM_TIMEOUT",
   "RATE_LIMITED",
   "HOST_NOT_ALLOWED",
+  "NOT_FOUND",
   "INTERNAL_ERROR",
 ] as const;
 
@@ -27,6 +28,7 @@ const HTTP_STATUS: Record<ErrorCode, number> = {
   UPSTREAM_TIMEOUT: 504,
   RATE_LIMITED: 429,
   HOST_NOT_ALLOWED: 403,
+  NOT_FOUND: 404,
   INTERNAL_ERROR: 500,
 };
 

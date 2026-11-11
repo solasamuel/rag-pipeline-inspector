@@ -1,11 +1,12 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { apiBaseUrl } from "./api/base-url";
 import { createApiClient } from "./api/client";
 import "./styles.css";
 
 const api = createApiClient({
-  baseUrl: import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3333",
+  baseUrl: apiBaseUrl(import.meta.env),
   validate: import.meta.env.DEV,
 });
 

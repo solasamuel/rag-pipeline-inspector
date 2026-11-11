@@ -98,8 +98,11 @@ export function createApiClient({
       throw new ApiError({
         status: 0,
         code: "NETWORK_ERROR",
-        message: `Cannot reach the inspector API at ${baseUrl}`,
-        hint: "Start it with `pnpm dev` (the API listens on port 3333).",
+        message: `Cannot reach the inspector API at ${baseUrl || "this address"}`,
+        // A same-origin client is the packaged CLI, which serves this page itself.
+        hint: baseUrl
+          ? "Start it with `pnpm dev` (the API listens on port 3333)."
+          : "The inspector server has stopped. Start it again with `rag-pipeline-inspector`.",
       });
     }
     if (!response.ok) {

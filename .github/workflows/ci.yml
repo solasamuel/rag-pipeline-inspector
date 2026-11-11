@@ -46,6 +46,19 @@ jobs:
       # Budgets from ARCHITECTURE §12.5, and > 25% regressions against perf/baseline.json.
       - run: pnpm perf --check
 
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # npm pack → install the tarball into an empty prefix → start → /health, UI, SPA fallback (TC-REL-003).
+      - run: pnpm smoke:pack
+
   e2e:
     runs-on: ubuntu-latest
     steps:

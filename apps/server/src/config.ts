@@ -5,11 +5,13 @@ import { AdapterConfigSchema } from "@rpi/shared";
 import { z } from "zod";
 import { LOG_LEVELS } from "./logger";
 
+export const DEFAULT_SAMPLE_PATH = "fixtures/sample.json";
+
 export const DEFAULT_ADAPTERS = [
   {
     id: "sample",
     kind: "in-memory" as const,
-    options: { path: "fixtures/sample.json" },
+    options: { path: DEFAULT_SAMPLE_PATH },
     // The bundled sample was embedded with the offline fake provider.
     embeddingProvider: "fake:256",
   },
@@ -64,6 +66,8 @@ export interface LoadConfigInput {
   cwd: string;
   /** Returns file contents, or undefined when the file does not exist. */
   readFile?: (path: string) => string | undefined;
+  /** The zero-config sample store; the packaged CLI ships its own copy. */
+  samplePath?: string;
 }
 
 export interface LoadedConfig {
@@ -117,16 +121,22 @@ function envLayer(env: LoadConfigInput["env"]) {
 }
 
 function cliLayer(argv: string[]) {
-  const { values } = parseArgs({
-    args: argv,
-    strict: true,
-    options: {
-      port: { type: "string" },
-      host: { type: "string" },
-      config: { type: "string" },
-      "allow-remote": { type: "boolean" },
-    },
-  });
+  let values;
+  try {
+    ({ values } = parseArgs({
+      args: argv,
+      strict: true,
+      options: {
+        port: { type: "string" },
+        host: { type: "string" },
+        config: { type: "string" },
+        "allow-remote": { type: "boolean" },
+      },
+    }));
+  } catch (error) {
+    // parseArgs throws TypeErrors such as "Unknown option '--prot'"; they are user input errors.
+    throw new ConfigError(`${(error as Error).message}. Run with --help for usage.`);
+  }
   return {
     configPath: values.config,
     layer: compact({ port: values.port, host: values.host, allowRemote: values["allow-remote"] }),
@@ -152,6 +162,7 @@ export function loadConfig({
   env,
   cwd,
   readFile = defaultReadFile,
+  samplePath = DEFAULT_SAMPLE_PATH,
 }: LoadConfigInput): LoadedConfig {
   const cli = cliLayer(argv);
   const explicitPath = cli.configPath ?? env.RPI_CONFIG;
@@ -184,7 +195,8 @@ export function loadConfig({
   }
 
   const config: Config = { ...parsed.data, baseDir: file.found ? dirname(path) : cwd };
-  if (config.adapters.length === 0) config.adapters = DEFAULT_ADAPTERS.map((a) => ({ ...a }));
+  if (config.adapters.length === 0)
+    config.adapters = DEFAULT_ADAPTERS.map((a) => ({ ...a, options: { path: samplePath } }));
 
   const warnings: string[] = [];
   // Test mode uses an offline Claude transport, so no key is needed.
