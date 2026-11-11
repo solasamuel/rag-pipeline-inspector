@@ -11,3 +11,4 @@ test-results/
 .DS_Store
 .vitest/
 perf/results.json
+apps/cli/README.md

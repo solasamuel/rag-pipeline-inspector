@@ -28,16 +28,22 @@ export interface StartOptions {
   logger?: AppDeps["logger"];
   /** Receives the remote-bind warning; defaults to stderr. */
   warn?: (message: string) => void;
+  webRoot?: string;
 }
 
 export async function startServer(
   config: Config,
-  { logger, warn = (message) => console.warn(`⚠ ${message}`) }: StartOptions = {},
+  { logger, webRoot, warn = (message) => console.warn(`⚠ ${message}`) }: StartOptions = {},
 ): Promise<ServerType> {
   const bindWarning = checkBindAddress(config);
   if (bindWarning) warn(bindWarning);
   const runtime = createRuntime(config, logger ? (message) => logger.warn(message) : undefined);
-  const app = createApp({ config, ...runtime, ...(logger ? { logger } : {}) });
+  const app = createApp({
+    config,
+    ...runtime,
+    ...(logger ? { logger } : {}),
+    ...(webRoot ? { webRoot } : {}),
+  });
   return new Promise((resolve) => {
     const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () =>
       resolve(server),

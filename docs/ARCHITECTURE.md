@@ -106,6 +106,7 @@ rag-pipeline-inspector/
 │   │       ├── app.ts          # Hono app factory (testable without listening)
 │   │       ├── routes/         # query.ts, adapters.ts, health.ts, config.ts
 │   │       └── middleware/     # error handler, request id, logging, cors
+│   ├── cli/                    # published package: bundles server + built web UI (§12.7)
 │   └── web/                    # React + Vite
 │       └── src/
 │           ├── App.tsx
@@ -414,7 +415,7 @@ Error envelope (all non-2xx):
 { "error": { "code": "ADAPTER_CONNECT_FAILED", "message": "Chroma at http://localhost:8000 unreachable", "requestId": "…", "details": {} } }
 ```
 
-Error codes: `VALIDATION_ERROR`, `ADAPTER_NOT_FOUND`, `ADAPTER_CONNECT_FAILED`, `RETRIEVAL_FAILED`, `EMBEDDING_FAILED`, `EMBEDDING_DIMENSION_MISMATCH`, `GENERATION_FAILED`, `UPSTREAM_TIMEOUT`, `RATE_LIMITED`, `HOST_NOT_ALLOWED` (403, `Host` header not on the allowlist), `INTERNAL_ERROR`.
+Error codes: `VALIDATION_ERROR`, `ADAPTER_NOT_FOUND`, `ADAPTER_CONNECT_FAILED`, `RETRIEVAL_FAILED`, `EMBEDDING_FAILED`, `EMBEDDING_DIMENSION_MISMATCH`, `GENERATION_FAILED`, `UPSTREAM_TIMEOUT`, `RATE_LIMITED`, `HOST_NOT_ALLOWED` (403, `Host` header not on the allowlist), `NOT_FOUND` (404, no such route or file), `INTERNAL_ERROR`.
 
 ---
 
@@ -683,6 +684,13 @@ How they are measured:
 ### 12.6 Accessibility
 
 Panels are landmark regions; slider is a native `<input type="range">` with `aria-valuetext`; a stale (drifted) response is shown in greyscale with a dashed border rather than faded, so it stays readable; axe-core scans the empty, running, success, drifted and error states in Playwright; attribution colour is never the only signal (chunk number badge on hover/focus, underline style); WCAG AA contrast; full keyboard operation of the query → inspect loop.
+
+### 12.7 Packaging and release
+
+- `apps/cli` is the published package, `rag-pipeline-inspector`. Its build bundles `apps/server` and the workspace packages into one ESM file (`dist/cli.js`, esbuild) and copies in the built web UI (`dist/web`), the sample store (`dist/fixtures/sample.json`) and `sql/`. npm dependencies (Hono, the Anthropic SDK, pino, zod, the Chroma and PostgREST clients) stay external and are installed with the package.
+- In the package, one server serves the API and the UI: built files from `dist/web` (fingerprinted `/assets/*` cached as immutable), and `index.html` for any other page request that has no file extension (SPA fallback). Other unknown paths get a JSON `404 NOT_FOUND`. A production build of the UI calls its own origin; `vite dev` calls `http://127.0.0.1:3333`.
+- `pnpm smoke:pack` (CI job `package`) builds, runs `npm pack`, installs the tarball into an empty prefix, starts the binary from an empty directory and checks `/health`, `/`, a client route, an asset and a zero-config query (TC-REL-003).
+- Pushing a `v*` tag runs `.github/workflows/release.yml`: the tag must equal the package version; lint, typecheck, tests, audit and the pack smoke test run; the GitHub release gets the tarball and notes from `CHANGELOG.md` plus generated notes. A tag with a `-` is a pre-release. npm publish runs only when an `NPM_TOKEN` secret exists.
 
 ---
 

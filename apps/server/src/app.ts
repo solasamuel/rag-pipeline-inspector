@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { extname, join } from "node:path";
+import { serveStatic } from "@hono/node-server/serve-static";
 import type { AdapterRegistry, ClaudeClient, EmbeddingCache, PipelineDeps } from "@rpi/core";
 import { runInspection } from "@rpi/core";
 import {
@@ -45,6 +48,8 @@ export interface AppDeps {
   claude: ClaudeClient;
   cache?: EmbeddingCache;
   logger?: Logger;
+  /** Built web UI to serve on the same port (packaged CLI). Development uses Vite instead. */
+  webRoot?: string;
 }
 
 type Env = { Variables: { requestId: string } };
@@ -66,7 +71,14 @@ function errorBody(
   };
 }
 
-export function createApp({ config, registry, claude, cache, logger = silentLogger() }: AppDeps) {
+export function createApp({
+  config,
+  registry,
+  claude,
+  cache,
+  logger = silentLogger(),
+  webRoot,
+}: AppDeps) {
   const app = new Hono<Env>();
   // Upstream errors are passed on to the user; a provider that echoes a credential must not leak it.
   const scrub = createScrubber(secretsOf(config));
@@ -247,6 +259,26 @@ export function createApp({ config, registry, claude, cache, logger = silentLogg
     });
     return c.json({ inputTokens, model });
   });
+
+  if (webRoot) {
+    // Vite fingerprints asset names, so they never change under the same URL.
+    app.use("/assets/*", async (c, next) => {
+      await next();
+      if (c.res.ok) c.header("Cache-Control", "public, max-age=31536000, immutable");
+    });
+    app.use("*", serveStatic({ root: webRoot }));
+    // Client-side routes get the app shell; missing files (with an extension) stay 404.
+    let shell: Promise<string> | undefined;
+    app.get("*", async (c, next) => {
+      if (!c.req.header("accept")?.includes("text/html") || extname(c.req.path)) return next();
+      shell ??= readFile(join(webRoot, "index.html"), "utf8");
+      return c.html(await shell);
+    });
+  }
+
+  app.notFound((c) =>
+    c.json(errorBody(c, "NOT_FOUND", `No route for ${c.req.method} ${c.req.path}`), 404),
+  );
 
   return app;
 }
