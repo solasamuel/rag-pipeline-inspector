@@ -131,7 +131,12 @@ export class FileDirectoryAdapter implements VectorStoreAdapter {
   }
 
   private async scan(root: string, options: FileDirectoryOptions, skipped: string[]) {
-    const include = options.include.map(globToRegExp);
+    // Paths are matched relative to root, so a pattern that escapes it could never match; say so.
+    const escapes = (glob: string) => isAbsolute(glob) || glob.split("/").includes("..");
+    for (const glob of options.include.filter(escapes)) {
+      skipped.push(`Ignored include pattern "${glob}": it points outside root`);
+    }
+    const include = options.include.filter((g) => !escapes(g)).map(globToRegExp);
     const files: { path: string; text: string }[] = [];
     const visited = new Set<string>();
 

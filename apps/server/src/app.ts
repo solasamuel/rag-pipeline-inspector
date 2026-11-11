@@ -18,6 +18,7 @@ import { requestId } from "hono/request-id";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Config } from "./config";
 import { redactOptions } from "./redact";
+import { hostAllowlist } from "./security";
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -67,6 +68,8 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
   const app = new Hono<Env>();
 
   app.use(requestId());
+  // Before CORS and routes: a page on a rebound domain gets nothing back, not even preflight headers.
+  app.use(hostAllowlist(config));
   app.use(cors({ origin: (origin) => (config.corsOrigins.includes(origin) ? origin : null) }));
   app.use(async (c, next) => {
     const start = performance.now();
@@ -96,6 +99,8 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
     onError: (c) =>
       c.json(errorBody(c as Context<Env>, "VALIDATION_ERROR", "Request body exceeds 1 MB"), 413),
   });
+
+  app.on("POST", "*", limitBody);
 
   app.get("/health", (c) =>
     c.json({
@@ -150,13 +155,13 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
     attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
   };
 
-  app.post("/query", limitBody, async (c) => {
+  app.post("/query", async (c) => {
     const request = await parseQuery(c);
     return c.json(await runInspection(pipelineDeps, request, c.req.raw.signal));
   });
 
   // Validation errors are JSON responses; anything after the stream opens is an error event.
-  app.post("/query/stream", limitBody, async (c) => {
+  app.post("/query/stream", async (c) => {
     const request = await parseQuery(c);
     return streamSSE(c, async (stream) => {
       const cancelled = new AbortController();
@@ -189,7 +194,7 @@ export function createApp({ config, registry, claude, cache, log = () => {} }: A
     });
   });
 
-  app.post("/tokens/count", limitBody, async (c) => {
+  app.post("/tokens/count", async (c) => {
     const parsed = TokenCountRequestSchema.safeParse(await jsonBody(c));
     if (!parsed.success) {
       throw new ValidationError("Invalid token count request", {

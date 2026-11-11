@@ -414,7 +414,7 @@ Error envelope (all non-2xx):
 { "error": { "code": "ADAPTER_CONNECT_FAILED", "message": "Chroma at http://localhost:8000 unreachable", "requestId": "…", "details": {} } }
 ```
 
-Error codes: `VALIDATION_ERROR`, `ADAPTER_NOT_FOUND`, `ADAPTER_CONNECT_FAILED`, `RETRIEVAL_FAILED`, `EMBEDDING_FAILED`, `EMBEDDING_DIMENSION_MISMATCH`, `GENERATION_FAILED`, `UPSTREAM_TIMEOUT`, `RATE_LIMITED`, `INTERNAL_ERROR`.
+Error codes: `VALIDATION_ERROR`, `ADAPTER_NOT_FOUND`, `ADAPTER_CONNECT_FAILED`, `RETRIEVAL_FAILED`, `EMBEDDING_FAILED`, `EMBEDDING_DIMENSION_MISMATCH`, `GENERATION_FAILED`, `UPSTREAM_TIMEOUT`, `RATE_LIMITED`, `HOST_NOT_ALLOWED` (403, `Host` header not on the allowlist), `INTERNAL_ERROR`.
 
 ---
 
@@ -634,16 +634,17 @@ Precedence: CLI flags → env vars → `rag-inspector.config.json` → defaults.
 | Adapters | config file `adapters[]` | sample in-memory adapter on `fixtures/sample.json` |
 | Cache dir | `RPI_CACHE_DIR` | `.rag-inspector` |
 | Timeouts | `RPI_*_TIMEOUT_MS` | search 15 s, generation 120 s, attribution 60 s |
+| Remote access | `--allow-remote`, `allowedHosts` / `RPI_ALLOWED_HOSTS` | off; loopback names only |
 
 ### 12.2 Security
 
 This is a local tool that handles **customer data and credentials**; treat it accordingly.
 
 - Server binds to `127.0.0.1` by default; binding elsewhere requires an explicit flag and logs a warning.
-- CORS restricted to the Vite dev origin and same-origin build; `Host` header checked against an allowlist to blunt DNS-rebinding attacks from malicious web pages.
+- CORS restricted to the Vite dev origin and same-origin build; `Host` header checked against an allowlist to blunt DNS-rebinding attacks from malicious web pages. The allowlist is `localhost`, `127.0.0.1`, `[::1]` (any port), the bind host, and `allowedHosts` / `RPI_ALLOWED_HOSTS`; anything else gets `403 HOST_NOT_ALLOWED` before CORS or any route runs. The body limit applies to every `POST`.
 - Secrets (API keys, Supabase keys, connection strings) live server-side only; `/adapters` returns redacted options (`key: "sk-…abcd"`). Secrets never written to logs, payloads, exports or the embedding cache.
 - Customer stores accessed read-only; no adapter exposes write operations.
-- File adapter: path confinement (§7.5), size limit per file (default 5 MB), extension allowlist.
+- File adapter: path confinement (§7.5), size limit per file (default 5 MB), extension allowlist. `include` patterns that are absolute or contain `..` are ignored with a warning, since matching is relative to `realpath(root)`.
 - Request limits: body ≤ 1 MB, query ≤ 4000 chars, template ≤ 20 000 chars, topK ≤ 50.
 - Rendering: all chunk/response text rendered as text nodes (no `dangerouslySetInnerHTML`); Markdown, if added, sanitised. Retrieved chunks are untrusted content and may contain prompt-injection payloads — that is shown to the user, not executed.
 - Exports may contain customer data; export dialog states this. Imports are capped at 10 MB and validated against `InspectionPayloadSchema`; a file from another `schemaVersion` is rejected with the version named, and the current view is left unchanged.
