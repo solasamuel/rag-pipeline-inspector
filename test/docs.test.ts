@@ -111,3 +111,23 @@ describe("TC-REL-001/002 documentation stays in sync with the code (TK-12.01.01â
     }
   });
 });
+
+describe("the project is MIT licensed, consistently", () => {
+  it("has a LICENSE with the MIT text and a copyright line", () => {
+    const license = read("LICENSE");
+    expect(license).toMatch(/^MIT License\n\nCopyright \(c\) \d{4} \S/);
+    expect(license).toContain("Permission is hereby granted, free of charge");
+  });
+
+  it("declares MIT in every package manifest and the README", () => {
+    for (const manifest of [
+      "package.json",
+      ...["apps", "packages"].flatMap((dir) =>
+        readdirSync(join(REPO, dir)).map((name) => `${dir}/${name}/package.json`),
+      ),
+    ]) {
+      expect(JSON.parse(read(manifest)).license, manifest).toBe("MIT");
+    }
+    expect(read("README.md")).toMatch(/^## License\n\n\[MIT\]\(LICENSE\)/m);
+  });
+});
