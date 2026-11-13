@@ -33,6 +33,7 @@ for (const required of [
   "dist/web/index.html",
   "dist/fixtures/sample.json",
   "README.md",
+  "LICENSE",
 ])
   check(files.includes(required), `tarball contains ${required}`);
 check(

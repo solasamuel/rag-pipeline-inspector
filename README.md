@@ -127,4 +127,10 @@ pnpm smoke:pack    # build, pack, install and start the CLI package
 
 Design, contracts and decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the backlog
 and test plan are [docs/product-backlog.json](docs/product-backlog.json) and
-[docs/test-plan.json](docs/test-plan.json). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+[docs/test-plan.json](docs/test-plan.json). Changes are listed in [CHANGELOG.md](CHANGELOG.md), and
+problems found during the build, with their fixes and open items, in
+[docs/issues-and-resolutions.md](docs/issues-and-resolutions.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Sola Samuel

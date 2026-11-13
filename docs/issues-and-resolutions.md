@@ -1,0 +1,151 @@
+# Issues and resolutions
+
+Problems found while building milestones M4 (history, compare, export) and M5 (release hardening),
+what caused them, how they were fixed, and what now guards against them coming back. Open items
+are at the end.
+
+## Product defects
+
+### A credential echoed by an upstream service could leak
+
+- **Found by:** TC-SEC-006 (canary secrets), using a fake upstream that echoes request headers
+  in its error body.
+- **Cause:** error messages from Claude, Voyage, Supabase and Chroma are passed to the user
+  unchanged, so an upstream that echoed a key put it in the run payload, the stream, the export
+  file and the logs.
+- **Resolution:** every configured secret value (API keys and secret-looking adapter options) is
+  masked in every JSON response, every stream event and every log line. Log fields such as
+  `authorization` and `apiKey` are also censored by name.
+- **Guarded by:** `apps/server/test/logging.test.ts`. Disabling the masking makes it fail.
+
+### `pnpm dev -- --port 4000` was rejected
+
+- **Cause:** pnpm passes the `--` separator through, and the argument parser treated everything
+  after it as a positional argument.
+- **Resolution:** a leading `--` is dropped before parsing.
+- **Guarded by:** `apps/server/test/main.test.ts`.
+
+### Startup crashed with a stack trace when the port was taken
+
+- **Cause:** the server's listen error was never handled.
+- **Resolution:** an in-use port, a privileged port or an address that doesn't exist on this
+  machine is now a one-line message suggesting `--port`, with exit code 1.
+- **Guarded by:** `apps/server/test/main.test.ts`.
+
+### A mistyped flag crashed with a stack trace
+
+- **Resolution:** the parser's error is reported in one line ending "Run with --help for usage".
+  `--help` and `--version` were added.
+- **Guarded by:** `apps/server/test/main.test.ts`.
+
+### Requests refused by the Host check were not logged
+
+- **Cause:** the request logger ran after the Host allowlist, so a refused request never reached it.
+- **Resolution:** the logger (and secret masking) now runs first.
+- **Guarded by:** `apps/server/test/security.test.ts`.
+
+### The body limit applied to some endpoints only
+
+- **Resolution:** the 1 MB limit now applies to every `POST`.
+- **Guarded by:** TC-SEC-004.
+
+### File-directory `include` patterns could point outside the root
+
+- **Cause:** patterns such as `../**/*.md` matched nothing, so nothing leaked, but they failed
+  without saying anything.
+- **Resolution:** absolute patterns and patterns containing `..` are ignored with a warning.
+  Symlinks out of the root were already blocked.
+- **Guarded by:** TC-SEC-009.
+
+### The packaged UI called the wrong address
+
+- **Cause:** the web client defaulted to `http://127.0.0.1:3333`, which is wrong when the CLI
+  serves the UI on another port.
+- **Resolution:** a production build calls its own origin, and the "cannot reach the API" hint
+  matches the packaged app.
+- **Guarded by:** `apps/web/test/base-url.test.ts` and `pnpm smoke:pack`.
+
+### A run could send a template edit made less than 100 ms earlier (M4)
+
+- **Cause:** the template editor debounces edits, and clicking Run within the debounce window
+  sent the previous template.
+- **Resolution:** a pending edit is applied as soon as focus leaves the editor.
+- **Guarded by:** a regression test in the template editor tests.
+
+## Test and tooling issues
+
+### TC-ATT-005 failed about one run in four
+
+- **Cause:** the timing included JIT compilation, which pushed p95 over 20 ms when the machine
+  was busy.
+- **Resolution:** the test now does warm-up runs before timing.
+
+### The slider budget was missed on the development server
+
+- **Cause:** Playwright ran against Vite's dev server, which uses development React. The first
+  steps, with about 70 chunks accepted, took 15–20 ms against a 16 ms budget.
+- **Resolution:** the browser performance tests run against the production build (`vite
+  preview`). There the slider's p95 is 1.7 ms and the template preview's is 4.5 ms.
+
+### The slider timing test hung
+
+- **Cause:** two problems:
+  - React schedules a programmatic `input` event as a normal task, so polling with microtasks
+    starved it.
+  - The slider's 0.05 step snapped values such as 0.33, so the expected text never appeared.
+- **Resolution:** the test waits with a MutationObserver, and only uses values on the 0.05 grid.
+
+### Benchmark noise would have made a regression gate flaky
+
+- **Cause:** file-system timings varied by up to 45% between runs.
+- **Resolution:** `pnpm perf --check` re-measures a failing case twice and keeps its best p95, and
+  scales the baseline by a CPU calibration loop so a slower CI machine isn't read as a
+  regression. A deliberate slowdown of search was still caught at +122%.
+
+### Vitest bench doesn't report p95
+
+- **Resolution:** a small harness in `perf/` (decision D-15 in [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+### E2E requests watched only `/query` (M4)
+
+- **Cause:** after streaming was added, the UI calls `/query/stream` first.
+- **Resolution:** tests match either endpoint.
+
+### Gate runs failed under heavy machine load
+
+- **Cause:** with a load average above 20, Vitest workers failed to start and Playwright's web
+  server timed out.
+- **Resolution:** none was needed in the code; a rerun passed.
+
+## Documentation corrections
+
+The first drafts had errors, now fixed:
+
+- The guides mentioned a **Reconnect** button that the UI doesn't have. They now say what really
+  happens: a failed adapter is retried on its next query, and a folder can be re-scanned with
+  `POST /adapters/:id/connect`.
+- The Chroma score table gave the wrong formulas for the `l2` and `ip` spaces. It now matches
+  `normaliseScore`.
+- The demo GIF is recorded in offline test mode, where the stand-in for Claude quotes the first
+  chunk it is given. The caption says so instead of implying the answer is Claude's.
+
+`test/docs.test.ts` now checks four things:
+
+- Links in the README and docs resolve.
+- Every CLI flag and environment variable is documented.
+- Every error message quoted in troubleshooting exists in the code.
+- The license is declared consistently.
+
+## Open items
+
+- **Not run against real APIs:** exact token counts, streaming, and the four live smoke tests
+  (TC-LIVE-001 to TC-LIVE-004).
+- **Not checked against real stores:** the adapter guides have not been followed against real
+  Chroma and Supabase instances (TC-REL-002). Only the quoted messages are checked automatically.
+- **Release workflow:** it has never run; it needs a `v*` tag pushed (TC-REL-004). npm publishing
+  also needs an `NPM_TOKEN` secret and an available package name.
+- **Untagged cases:** four test-plan cases from earlier milestones have no test tagged with their
+  id (TC-FND-001, TC-PRM-008, TC-UI-002, TC-UI-011).
+- **Development build speed:** the slider is slow on the dev server with about 70 accepted chunks.
+  This is fine in production, but chunk cards could be memoised if it gets in the way.
+- **Launch content:** the article and community posts (FT-12.03) are not written.

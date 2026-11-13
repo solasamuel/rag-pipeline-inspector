@@ -30,5 +30,5 @@ chmodSync("dist/cli.js", 0o755);
 cpSync(web, "dist/web", { recursive: true });
 cpSync(`${repo}fixtures/sample.json`, "dist/fixtures/sample.json");
 cpSync(`${repo}sql`, "dist/sql", { recursive: true });
-if (existsSync(`${repo}README.md`)) cpSync(`${repo}README.md`, "README.md");
+for (const file of ["README.md", "LICENSE"]) cpSync(`${repo}${file}`, file);
 console.log(`built rag-pipeline-inspector ${pkg.version} → dist/`);

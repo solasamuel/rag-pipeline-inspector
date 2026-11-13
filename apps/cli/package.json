@@ -1,15 +1,16 @@
 {
   "name": "rag-pipeline-inspector",
   "version": "0.1.0",
-  "description": "See what your RAG pipeline retrieved, what prompt it built and what Claude answered — and why.",
+  "description": "See what your RAG pipeline retrieved, what prompt it built and what Claude answered \u2014 and why.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "bin": {
     "rag-pipeline-inspector": "dist/cli.js"
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": "^22.13.0 || >=24.0.0"

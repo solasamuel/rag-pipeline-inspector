@@ -12,3 +12,4 @@ test-results/
 .vitest/
 perf/results.json
 apps/cli/README.md
+apps/cli/LICENSE
