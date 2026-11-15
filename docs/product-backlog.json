@@ -20,7 +20,14 @@
       "M5": "Release hardening — security, performance, docs, distribution"
     },
     "estimates": "features: story points (Fibonacci); tasks: ideal hours",
-    "taskTypes": ["setup", "dev", "test", "docs", "design", "ops"],
+    "taskTypes": [
+      "setup",
+      "dev",
+      "test",
+      "docs",
+      "design",
+      "ops"
+    ],
     "status": "todo | in_progress | done (all items start as todo)",
     "definitionOfDone": [
       "Code merged to main via PR with green CI (lint, typecheck, unit, integration, e2e where applicable)",
@@ -38,7 +45,12 @@
       "goal": "A contributor can clone, install, run dev servers and the full test suite with one command each, offline.",
       "priority": "must",
       "milestone": "M1",
-      "architectureRefs": ["§3", "§6", "§12.1", "§14"],
+      "architectureRefs": [
+        "§3",
+        "§6",
+        "§12.1",
+        "§14"
+      ],
       "dependsOn": [],
       "acceptanceCriteria": [
         "`pnpm install && pnpm dev` starts server on 127.0.0.1:3333 and web on Vite dev port",
@@ -59,10 +71,34 @@
             ".rag-inspector/, .env and build outputs are gitignored"
           ],
           "tasks": [
-            { "id": "TK-01.01.01", "title": "Initialise pnpm workspace with apps/server, apps/web, packages/shared, packages/core", "type": "setup", "estimateHours": 1, "details": "pnpm-workspace.yaml, package.json per package, internal deps via workspace:*." },
-            { "id": "TK-01.01.02", "title": "Create strict tsconfig base and project references", "type": "setup", "estimateHours": 0.5, "details": "strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes; shared package compiled as ESM consumable by Vite and Node." },
-            { "id": "TK-01.01.03", "title": "Configure ESLint, Prettier, .editorconfig and .gitignore", "type": "setup", "estimateHours": 0.5, "details": "Include react-hooks and jsx-a11y plugins; gitignore .rag-inspector/, .env*, dist/, coverage/." },
-            { "id": "TK-01.01.04", "title": "Add root scripts: dev, build, test, test:e2e, lint, typecheck", "type": "setup", "estimateHours": 0.5, "details": "`dev` runs server (tsx watch) and web (vite) concurrently." }
+            {
+              "id": "TK-01.01.01",
+              "title": "Initialise pnpm workspace with apps/server, apps/web, packages/shared, packages/core",
+              "type": "setup",
+              "estimateHours": 1,
+              "details": "pnpm-workspace.yaml, package.json per package, internal deps via workspace:*."
+            },
+            {
+              "id": "TK-01.01.02",
+              "title": "Create strict tsconfig base and project references",
+              "type": "setup",
+              "estimateHours": 0.5,
+              "details": "strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes; shared package compiled as ESM consumable by Vite and Node."
+            },
+            {
+              "id": "TK-01.01.03",
+              "title": "Configure ESLint, Prettier, .editorconfig and .gitignore",
+              "type": "setup",
+              "estimateHours": 0.5,
+              "details": "Include react-hooks and jsx-a11y plugins; gitignore .rag-inspector/, .env*, dist/, coverage/."
+            },
+            {
+              "id": "TK-01.01.04",
+              "title": "Add root scripts: dev, build, test, test:e2e, lint, typecheck",
+              "type": "setup",
+              "estimateHours": 0.5,
+              "details": "`dev` runs server (tsx watch) and web (vite) concurrently."
+            }
           ]
         },
         {
@@ -78,9 +114,27 @@
             "AppError hierarchy and error codes exported and used by server error mapping"
           ],
           "tasks": [
-            { "id": "TK-01.02.01", "title": "Define shared TypeScript types (RetrievedChunk, SearchOptions, QueryRequest, InspectionPayload, Attribution, PromptSection)", "type": "dev", "estimateHours": 1, "details": "Exactly as ARCHITECTURE §6.1–§6.3, including schemaVersion and added fields." },
-            { "id": "TK-01.02.02", "title": "Implement zod schemas mirroring types with type-equality tests", "type": "dev", "estimateHours": 1.5, "details": "Schemas enforce ranges (score 0..1, topK 1..50, query 1..4000 chars, template ≤ 20000 chars)." },
-            { "id": "TK-01.02.03", "title": "Implement AppError hierarchy and error code enum", "type": "dev", "estimateHours": 1, "details": "AppError, AdapterError, EmbeddingError, GenerationError, ValidationError; codes per ARCHITECTURE §6.4; each carries httpStatus and remediation hint." }
+            {
+              "id": "TK-01.02.01",
+              "title": "Define shared TypeScript types (RetrievedChunk, SearchOptions, QueryRequest, InspectionPayload, Attribution, PromptSection)",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Exactly as ARCHITECTURE §6.1–§6.3, including schemaVersion and added fields."
+            },
+            {
+              "id": "TK-01.02.02",
+              "title": "Implement zod schemas mirroring types with type-equality tests",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Schemas enforce ranges (score 0..1, topK 1..50, query 1..4000 chars, template ≤ 20000 chars)."
+            },
+            {
+              "id": "TK-01.02.03",
+              "title": "Implement AppError hierarchy and error code enum",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "AppError, AdapterError, EmbeddingError, GenerationError, ValidationError; codes per ARCHITECTURE §6.4; each carries httpStatus and remediation hint."
+            }
           ]
         },
         {
@@ -97,10 +151,34 @@
             "Network access is blocked in unit/integration tests (unexpected outbound HTTP fails the test)"
           ],
           "tasks": [
-            { "id": "TK-01.03.01", "title": "Configure Vitest workspace with coverage thresholds", "type": "setup", "estimateHours": 1, "details": "Coverage gates: packages/shared ≥ 90% lines, packages/core ≥ 80%, apps ≥ 70%." },
-            { "id": "TK-01.03.02", "title": "Configure Playwright with server + web webServer entries", "type": "setup", "estimateHours": 1, "details": "Server started with RPI_TEST_MODE=1 (fake embeddings, fixture Claude transport)." },
-            { "id": "TK-01.03.03", "title": "Create GitHub Actions workflow (lint, typecheck, unit, integration with service containers, e2e)", "type": "ops", "estimateHours": 1.5, "details": "Chroma and pgvector Postgres as service containers for integration job; cache pnpm store." },
-            { "id": "TK-01.03.04", "title": "Build test utilities: FakeEmbeddingProvider, Claude fixture transport, MSW handlers, network guard", "type": "test", "estimateHours": 2, "details": "Fake embeddings are deterministic hash-seeded unit vectors with controllable similarity; Claude transport replays JSON fixtures keyed by request hash." }
+            {
+              "id": "TK-01.03.01",
+              "title": "Configure Vitest workspace with coverage thresholds",
+              "type": "setup",
+              "estimateHours": 1,
+              "details": "Coverage gates: packages/shared ≥ 90% lines, packages/core ≥ 80%, apps ≥ 70%."
+            },
+            {
+              "id": "TK-01.03.02",
+              "title": "Configure Playwright with server + web webServer entries",
+              "type": "setup",
+              "estimateHours": 1,
+              "details": "Server started with RPI_TEST_MODE=1 (fake embeddings, fixture Claude transport)."
+            },
+            {
+              "id": "TK-01.03.03",
+              "title": "Create GitHub Actions workflow (lint, typecheck, unit, integration with service containers, e2e)",
+              "type": "ops",
+              "estimateHours": 1.5,
+              "details": "Chroma and pgvector Postgres as service containers for integration job; cache pnpm store."
+            },
+            {
+              "id": "TK-01.03.04",
+              "title": "Build test utilities: FakeEmbeddingProvider, Claude fixture transport, MSW handlers, network guard",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Fake embeddings are deterministic hash-seeded unit vectors with controllable similarity; Claude transport replays JSON fixtures keyed by request hash."
+            }
           ]
         },
         {
@@ -116,9 +194,27 @@
             "With zero configuration the app starts with the bundled sample in-memory adapter"
           ],
           "tasks": [
-            { "id": "TK-01.04.01", "title": "Implement zod config schema and precedence merge", "type": "dev", "estimateHours": 1.5, "details": "Keys per ARCHITECTURE §12.1 including per-adapter embeddingProvider override." },
-            { "id": "TK-01.04.02", "title": "Ship .env.example and rag-inspector.config.example.json", "type": "docs", "estimateHours": 0.5, "details": "One example adapter of each kind, commented." },
-            { "id": "TK-01.04.03", "title": "Implement fail-fast startup validation with formatted errors", "type": "dev", "estimateHours": 0.5, "details": "Missing ANTHROPIC_API_KEY is a warning (retrieval-only mode), not a fatal error." }
+            {
+              "id": "TK-01.04.01",
+              "title": "Implement zod config schema and precedence merge",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Keys per ARCHITECTURE §12.1 including per-adapter embeddingProvider override."
+            },
+            {
+              "id": "TK-01.04.02",
+              "title": "Ship .env.example and rag-inspector.config.example.json",
+              "type": "docs",
+              "estimateHours": 0.5,
+              "details": "One example adapter of each kind, commented."
+            },
+            {
+              "id": "TK-01.04.03",
+              "title": "Implement fail-fast startup validation with formatted errors",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Missing ANTHROPIC_API_KEY is a warning (retrieval-only mode), not a fatal error."
+            }
           ]
         }
       ]
@@ -130,8 +226,15 @@
       "goal": "POST /query returns a complete, schema-valid InspectionPayload, and degrades gracefully when later stages fail.",
       "priority": "must",
       "milestone": "M1",
-      "architectureRefs": ["§4", "§5", "§6.4", "§12.3"],
-      "dependsOn": ["EP-01"],
+      "architectureRefs": [
+        "§4",
+        "§5",
+        "§6.4",
+        "§12.3"
+      ],
+      "dependsOn": [
+        "EP-01"
+      ],
       "acceptanceCriteria": [
         "POST /query validates input and returns InspectionPayload matching the shared zod schema",
         "Generation or attribution failures return 200 with partial payload and error/status fields",
@@ -151,10 +254,34 @@
             "Every response carries an X-Request-Id header"
           ],
           "tasks": [
-            { "id": "TK-02.01.01", "title": "Create Hono app factory and Node serve entrypoint", "type": "dev", "estimateHours": 0.5, "details": "createApp(deps) returns Hono instance for in-process testing via app.request()." },
-            { "id": "TK-02.01.02", "title": "Implement GET /health", "type": "dev", "estimateHours": 0.5, "details": "Never returns secret values, only presence booleans." },
-            { "id": "TK-02.01.03", "title": "Add request-id, structured logging, CORS and body-limit middleware", "type": "dev", "estimateHours": 1, "details": "Body limit 1 MB; CORS restricted per ARCHITECTURE §12.2." },
-            { "id": "TK-02.01.04", "title": "Implement central onError mapping AppError → HTTP error envelope", "type": "dev", "estimateHours": 1, "details": "Unknown errors → 500 INTERNAL_ERROR with generic message; stack only in debug logs." }
+            {
+              "id": "TK-02.01.01",
+              "title": "Create Hono app factory and Node serve entrypoint",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "createApp(deps) returns Hono instance for in-process testing via app.request()."
+            },
+            {
+              "id": "TK-02.01.02",
+              "title": "Implement GET /health",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Never returns secret values, only presence booleans."
+            },
+            {
+              "id": "TK-02.01.03",
+              "title": "Add request-id, structured logging, CORS and body-limit middleware",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Body limit 1 MB; CORS restricted per ARCHITECTURE §12.2."
+            },
+            {
+              "id": "TK-02.01.04",
+              "title": "Implement central onError mapping AppError → HTTP error envelope",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Unknown errors → 500 INTERNAL_ERROR with generic message; stack only in debug logs."
+            }
           ]
         },
         {
@@ -170,9 +297,27 @@
             "Invalid input → 400 VALIDATION_ERROR with field-level details; unknown adapterId → 404 ADAPTER_NOT_FOUND"
           ],
           "tasks": [
-            { "id": "TK-02.02.01", "title": "Implement request validation with zod and default filling", "type": "dev", "estimateHours": 1, "details": "Defaults: topK 5, threshold 0.7, default template, ordering 'score', attribution {enabled: true, llmPass: 'auto'}." },
-            { "id": "TK-02.02.02", "title": "Wire /query route to runInspection and return payload", "type": "dev", "estimateHours": 0.5, "details": "Route is thin: validate → resolve adapter → pipeline → JSON." },
-            { "id": "TK-02.02.03", "title": "Write route integration tests via app.request()", "type": "test", "estimateHours": 1.5, "details": "Happy path, validation errors, unknown adapter, upstream failure mapping." }
+            {
+              "id": "TK-02.02.01",
+              "title": "Implement request validation with zod and default filling",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Defaults: topK 5, threshold 0.7, default template, ordering 'score', attribution {enabled: true, llmPass: 'auto'}."
+            },
+            {
+              "id": "TK-02.02.02",
+              "title": "Wire /query route to runInspection and return payload",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Route is thin: validate → resolve adapter → pipeline → JSON."
+            },
+            {
+              "id": "TK-02.02.03",
+              "title": "Write route integration tests via app.request()",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Happy path, validation errors, unknown adapter, upstream failure mapping."
+            }
           ]
         },
         {
@@ -189,10 +334,34 @@
             "fullPrompt is byte-identical to the system + user content sent to the Claude client"
           ],
           "tasks": [
-            { "id": "TK-02.03.01", "title": "Implement runInspection stage sequence with injected dependencies", "type": "dev", "estimateHours": 2, "details": "Dependencies (adapter, embeddings, claude, attributor, clock) injected for testability." },
-            { "id": "TK-02.03.02", "title": "Add stage timers and metadata assembly (histogram, adapter info, warnings)", "type": "dev", "estimateHours": 1, "details": "Uses monotonic clock; histogram over all candidates." },
-            { "id": "TK-02.03.03", "title": "Implement fail-soft handling for generation and attribution stages", "type": "dev", "estimateHours": 1, "details": "response.error populated; attributionStatus set to partial/failed/skipped." },
-            { "id": "TK-02.03.04", "title": "Write orchestrator unit tests with fakes for each stage outcome", "type": "test", "estimateHours": 2, "details": "Covers success, each failure mode, warning aggregation and fidelity assertion." }
+            {
+              "id": "TK-02.03.01",
+              "title": "Implement runInspection stage sequence with injected dependencies",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Dependencies (adapter, embeddings, claude, attributor, clock) injected for testability."
+            },
+            {
+              "id": "TK-02.03.02",
+              "title": "Add stage timers and metadata assembly (histogram, adapter info, warnings)",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Uses monotonic clock; histogram over all candidates."
+            },
+            {
+              "id": "TK-02.03.03",
+              "title": "Implement fail-soft handling for generation and attribution stages",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "response.error populated; attributionStatus set to partial/failed/skipped."
+            },
+            {
+              "id": "TK-02.03.04",
+              "title": "Write orchestrator unit tests with fakes for each stage outcome",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Covers success, each failure mode, warning aggregation and fidelity assertion."
+            }
           ]
         },
         {
@@ -208,9 +377,27 @@
             "GET /config/defaults returns default template, topK, threshold, model"
           ],
           "tasks": [
-            { "id": "TK-02.04.01", "title": "Implement GET /adapters with secret redaction", "type": "dev", "estimateHours": 1, "details": "Redact keys matching /key|secret|token|password|connection/i to first 3 + last 4 chars." },
-            { "id": "TK-02.04.02", "title": "Implement POST /adapters/:id/connect", "type": "dev", "estimateHours": 0.5, "details": "Returns capabilities on success; includes remediation hint on failure." },
-            { "id": "TK-02.04.03", "title": "Implement GET /config/defaults", "type": "dev", "estimateHours": 0.5, "details": "Source of truth for UI initial state." }
+            {
+              "id": "TK-02.04.01",
+              "title": "Implement GET /adapters with secret redaction",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Redact keys matching /key|secret|token|password|connection/i to first 3 + last 4 chars."
+            },
+            {
+              "id": "TK-02.04.02",
+              "title": "Implement POST /adapters/:id/connect",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Returns capabilities on success; includes remediation hint on failure."
+            },
+            {
+              "id": "TK-02.04.03",
+              "title": "Implement GET /config/defaults",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Source of truth for UI initial state."
+            }
           ]
         },
         {
@@ -226,9 +413,27 @@
             "Final assembled payload equals the /query payload for the same inputs (excluding id/createdAt/timings)"
           ],
           "tasks": [
-            { "id": "TK-02.05.01", "title": "Add event sink to runInspection", "type": "dev", "estimateHours": 1, "details": "No-op sink for /query; SSE sink for /query/stream." },
-            { "id": "TK-02.05.02", "title": "Implement SSE route with Hono streamSSE", "type": "dev", "estimateHours": 1.5, "details": "Handles client abort by cancelling the Claude stream." },
-            { "id": "TK-02.05.03", "title": "Implement web client SSE consumption and progressive panel rendering", "type": "dev", "estimateHours": 2, "details": "fetch + ReadableStream parser (POST body not supported by EventSource)." }
+            {
+              "id": "TK-02.05.01",
+              "title": "Add event sink to runInspection",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "No-op sink for /query; SSE sink for /query/stream."
+            },
+            {
+              "id": "TK-02.05.02",
+              "title": "Implement SSE route with Hono streamSSE",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Handles client abort by cancelling the Claude stream."
+            },
+            {
+              "id": "TK-02.05.03",
+              "title": "Implement web client SSE consumption and progressive panel rendering",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "fetch + ReadableStream parser (POST body not supported by EventSource)."
+            }
           ]
         }
       ]
@@ -240,8 +445,14 @@
       "goal": "Any supported store can be connected by config and returns normalised, contract-compliant RetrievedChunk[] including rejected candidates.",
       "priority": "must",
       "milestone": "M1",
-      "architectureRefs": ["§6.1", "§7"],
-      "dependsOn": ["EP-01", "EP-04"],
+      "architectureRefs": [
+        "§6.1",
+        "§7"
+      ],
+      "dependsOn": [
+        "EP-01",
+        "EP-04"
+      ],
       "acceptanceCriteria": [
         "All adapters pass the shared adapter contract suite (ARCHITECTURE §6.1 invariants)",
         "Adding a new adapter requires only a new adapter file and a registry entry",
@@ -261,10 +472,34 @@
             "Contract test suite is parameterised and runnable against any adapter factory"
           ],
           "tasks": [
-            { "id": "TK-03.01.01", "title": "Define VectorStoreAdapter interface and capabilities", "type": "dev", "estimateHours": 0.5, "details": "Includes optional dispose()." },
-            { "id": "TK-03.01.02", "title": "Implement adapter registry with lazy idempotent connect", "type": "dev", "estimateHours": 1, "details": "Concurrent first queries share one connect promise; failed connect is retried on next call." },
-            { "id": "TK-03.01.03", "title": "Implement BruteForceIndex (cosine over in-memory vectors) and accept/reject partitioner", "type": "dev", "estimateHours": 1.5, "details": "Shared by in-memory and file adapters; partitioner enforces invariants 1–6." },
-            { "id": "TK-03.01.04", "title": "Write parameterised adapter contract test suite", "type": "test", "estimateHours": 2, "details": "Sorting, score range, rejected flag, topK cap, includeRejected=false, unique ids, error type." }
+            {
+              "id": "TK-03.01.01",
+              "title": "Define VectorStoreAdapter interface and capabilities",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Includes optional dispose()."
+            },
+            {
+              "id": "TK-03.01.02",
+              "title": "Implement adapter registry with lazy idempotent connect",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Concurrent first queries share one connect promise; failed connect is retried on next call."
+            },
+            {
+              "id": "TK-03.01.03",
+              "title": "Implement BruteForceIndex (cosine over in-memory vectors) and accept/reject partitioner",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Shared by in-memory and file adapters; partitioner enforces invariants 1–6."
+            },
+            {
+              "id": "TK-03.01.04",
+              "title": "Write parameterised adapter contract test suite",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Sorting, score range, rejected flag, topK cap, includeRejected=false, unique ids, error type."
+            }
           ]
         },
         {
@@ -281,10 +516,34 @@
             "Bundled fixtures/sample.json works out of the box with the fake or configured provider"
           ],
           "tasks": [
-            { "id": "TK-03.02.01", "title": "Implement JSON loading with zod validation and dimension consistency check", "type": "dev", "estimateHours": 1, "details": "Precompute vector norms; reject zero vectors." },
-            { "id": "TK-03.02.02", "title": "Implement search via BruteForceIndex and query embedding", "type": "dev", "estimateHours": 1, "details": "Metric cosine_similarity; over-fetch topK × candidateMultiplier." },
-            { "id": "TK-03.02.03", "title": "Create sample fixture dataset and generation script", "type": "dev", "estimateHours": 1, "details": "~60 chunks from a fictional product handbook, including near-duplicate and off-topic chunks to demonstrate rejections." },
-            { "id": "TK-03.02.04", "title": "Run contract suite and adapter-specific tests for InMemoryAdapter", "type": "test", "estimateHours": 1, "details": "Includes malformed file and dimension mismatch cases." }
+            {
+              "id": "TK-03.02.01",
+              "title": "Implement JSON loading with zod validation and dimension consistency check",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Precompute vector norms; reject zero vectors."
+            },
+            {
+              "id": "TK-03.02.02",
+              "title": "Implement search via BruteForceIndex and query embedding",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Metric cosine_similarity; over-fetch topK × candidateMultiplier."
+            },
+            {
+              "id": "TK-03.02.03",
+              "title": "Create sample fixture dataset and generation script",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "~60 chunks from a fictional product handbook, including near-duplicate and off-topic chunks to demonstrate rejections."
+            },
+            {
+              "id": "TK-03.02.04",
+              "title": "Run contract suite and adapter-specific tests for InMemoryAdapter",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Includes malformed file and dimension mismatch cases."
+            }
           ]
         },
         {
@@ -301,11 +560,41 @@
             "source resolved from metadata keys source → filename → url → doc_id → id"
           ],
           "tasks": [
-            { "id": "TK-03.03.01", "title": "Implement Chroma connect and collection resolution", "type": "dev", "estimateHours": 1, "details": "Uses chromadb npm client; heartbeat to validate connectivity." },
-            { "id": "TK-03.03.02", "title": "Implement metric discovery from hnsw:space", "type": "dev", "estimateHours": 1, "details": "Default l2 (squared) when absent; ip distance converted to dot product before normalising." },
-            { "id": "TK-03.03.03", "title": "Implement search: query embeddings or server-side embedding, map results to RetrievedChunk", "type": "dev", "estimateHours": 1.5, "details": "include: documents, metadatas, distances; embedVia option." },
-            { "id": "TK-03.03.04", "title": "Map Chroma client errors to AdapterError with remediation hints", "type": "dev", "estimateHours": 0.5, "details": "Unreachable host, 404 collection, dimension mismatch." },
-            { "id": "TK-03.03.05", "title": "Integration tests against Chroma container for each distance space", "type": "test", "estimateHours": 2, "details": "Seed three collections (l2, cosine, ip) with identical vectors; assert identical normalised ranking." }
+            {
+              "id": "TK-03.03.01",
+              "title": "Implement Chroma connect and collection resolution",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Uses chromadb npm client; heartbeat to validate connectivity."
+            },
+            {
+              "id": "TK-03.03.02",
+              "title": "Implement metric discovery from hnsw:space",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Default l2 (squared) when absent; ip distance converted to dot product before normalising."
+            },
+            {
+              "id": "TK-03.03.03",
+              "title": "Implement search: query embeddings or server-side embedding, map results to RetrievedChunk",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "include: documents, metadatas, distances; embedVia option."
+            },
+            {
+              "id": "TK-03.03.04",
+              "title": "Map Chroma client errors to AdapterError with remediation hints",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Unreachable host, 404 collection, dimension mismatch."
+            },
+            {
+              "id": "TK-03.03.05",
+              "title": "Integration tests against Chroma container for each distance space",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Seed three collections (l2, cosine, ip) with identical vectors; assert identical normalised ranking."
+            }
           ]
         },
         {
@@ -322,11 +611,41 @@
             "Missing RPC function produces an error pointing to sql/match_documents.sql"
           ],
           "tasks": [
-            { "id": "TK-03.04.01", "title": "Implement Supabase client creation and connectivity check", "type": "dev", "estimateHours": 1, "details": "Connectivity check calls rpc with a zero vector and match_count 1." },
-            { "id": "TK-03.04.02", "title": "Implement search with over-fetch and adapter-side thresholding", "type": "dev", "estimateHours": 1, "details": "Score mapping clamp (default) or rescale per config." },
-            { "id": "TK-03.04.03", "title": "Ship sql/match_documents.sql with index-friendly ORDER BY", "type": "dev", "estimateHours": 0.5, "details": "Per ARCHITECTURE §7.4; dimension comment prominent." },
-            { "id": "TK-03.04.04", "title": "Map PostgREST errors (PGRST202 missing function, dimension mismatch, auth) to AdapterError", "type": "dev", "estimateHours": 0.5, "details": "Each with remediation hint." },
-            { "id": "TK-03.04.05", "title": "Integration tests against Postgres + pgvector + PostgREST containers", "type": "test", "estimateHours": 2.5, "details": "Includes negative-similarity rows to verify they appear as rejected." }
+            {
+              "id": "TK-03.04.01",
+              "title": "Implement Supabase client creation and connectivity check",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Connectivity check calls rpc with a zero vector and match_count 1."
+            },
+            {
+              "id": "TK-03.04.02",
+              "title": "Implement search with over-fetch and adapter-side thresholding",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Score mapping clamp (default) or rescale per config."
+            },
+            {
+              "id": "TK-03.04.03",
+              "title": "Ship sql/match_documents.sql with index-friendly ORDER BY",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Per ARCHITECTURE §7.4; dimension comment prominent."
+            },
+            {
+              "id": "TK-03.04.04",
+              "title": "Map PostgREST errors (PGRST202 missing function, dimension mismatch, auth) to AdapterError",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Each with remediation hint."
+            },
+            {
+              "id": "TK-03.04.05",
+              "title": "Integration tests against Postgres + pgvector + PostgREST containers",
+              "type": "test",
+              "estimateHours": 2.5,
+              "details": "Includes negative-similarity rows to verify they appear as rejected."
+            }
           ]
         },
         {
@@ -343,11 +662,41 @@
             "Chunk ids are stable: relativePath#ordinal; metadata includes path, ordinal, charStart, charEnd"
           ],
           "tasks": [
-            { "id": "TK-03.05.01", "title": "Implement confined directory scan with include globs, size limit and extension allowlist", "type": "dev", "estimateHours": 1, "details": "realpath-based confinement; skip hidden dirs and .rag-inspector/." },
-            { "id": "TK-03.05.02", "title": "Implement paragraph chunker with min/max bounds and sentence-boundary splitting", "type": "dev", "estimateHours": 2, "details": "Algorithm per ARCHITECTURE §7.5 steps 1–5; records char offsets." },
-            { "id": "TK-03.05.03", "title": "Build index on connect via getOrEmbedMany and BruteForceIndex", "type": "dev", "estimateHours": 1, "details": "Reports indexing progress and cache stats." },
-            { "id": "TK-03.05.04", "title": "Implement reindex operation", "type": "dev", "estimateHours": 0.5, "details": "Rescans; only changed content triggers embedding." },
-            { "id": "TK-03.05.05", "title": "Unit tests for chunker and integration tests for adapter with temp directories", "type": "test", "estimateHours": 2, "details": "Includes CRLF files, huge paragraphs, tiny paragraphs, empty files, symlink escape." }
+            {
+              "id": "TK-03.05.01",
+              "title": "Implement confined directory scan with include globs, size limit and extension allowlist",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "realpath-based confinement; skip hidden dirs and .rag-inspector/."
+            },
+            {
+              "id": "TK-03.05.02",
+              "title": "Implement paragraph chunker with min/max bounds and sentence-boundary splitting",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Algorithm per ARCHITECTURE §7.5 steps 1–5; records char offsets."
+            },
+            {
+              "id": "TK-03.05.03",
+              "title": "Build index on connect via getOrEmbedMany and BruteForceIndex",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Reports indexing progress and cache stats."
+            },
+            {
+              "id": "TK-03.05.04",
+              "title": "Implement reindex operation",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Rescans; only changed content triggers embedding."
+            },
+            {
+              "id": "TK-03.05.05",
+              "title": "Unit tests for chunker and integration tests for adapter with temp directories",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Includes CRLF files, huge paragraphs, tiny paragraphs, empty files, symlink escape."
+            }
           ]
         }
       ]
@@ -359,8 +708,14 @@
       "goal": "Queries and documents are embedded with the same configurable model, cheaply and reliably.",
       "priority": "must",
       "milestone": "M1",
-      "architectureRefs": ["§9", "§13 D-01", "§13 D-05"],
-      "dependsOn": ["EP-01"],
+      "architectureRefs": [
+        "§9",
+        "§13 D-01",
+        "§13 D-05"
+      ],
+      "dependsOn": [
+        "EP-01"
+      ],
       "acceptanceCriteria": [
         "At least Voyage, OpenAI-compatible and Fake providers implement EmbeddingProvider",
         "Cache keys include provider id; switching providers never returns stale vectors",
@@ -381,11 +736,41 @@
             "FakeEmbeddingProvider is deterministic across runs and platforms"
           ],
           "tasks": [
-            { "id": "TK-04.01.01", "title": "Define EmbeddingProvider interface and provider factory from config", "type": "dev", "estimateHours": 0.5, "details": "Factory parses ids like 'voyage:voyage-3.5' and 'openai:text-embedding-3-small'." },
-            { "id": "TK-04.01.02", "title": "Implement VoyageEmbeddingProvider", "type": "dev", "estimateHours": 1, "details": "Passes input_type query/document." },
-            { "id": "TK-04.01.03", "title": "Implement OpenAICompatibleEmbeddingProvider", "type": "dev", "estimateHours": 1, "details": "Configurable baseURL for local servers (e.g. Ollama)." },
-            { "id": "TK-04.01.04", "title": "Implement batching, retry/backoff and timeout wrapper", "type": "dev", "estimateHours": 1, "details": "Shared by all network providers; respects Retry-After." },
-            { "id": "TK-04.01.05", "title": "Implement FakeEmbeddingProvider", "type": "test", "estimateHours": 1, "details": "Bag-of-words hashed into fixed dims then L2-normalised, so related texts score higher (useful for demos and e2e)." }
+            {
+              "id": "TK-04.01.01",
+              "title": "Define EmbeddingProvider interface and provider factory from config",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Factory parses ids like 'voyage:voyage-3.5' and 'openai:text-embedding-3-small'."
+            },
+            {
+              "id": "TK-04.01.02",
+              "title": "Implement VoyageEmbeddingProvider",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Passes input_type query/document."
+            },
+            {
+              "id": "TK-04.01.03",
+              "title": "Implement OpenAICompatibleEmbeddingProvider",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Configurable baseURL for local servers (e.g. Ollama)."
+            },
+            {
+              "id": "TK-04.01.04",
+              "title": "Implement batching, retry/backoff and timeout wrapper",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Shared by all network providers; respects Retry-After."
+            },
+            {
+              "id": "TK-04.01.05",
+              "title": "Implement FakeEmbeddingProvider",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Bag-of-words hashed into fixed dims then L2-normalised, so related texts score higher (useful for demos and e2e)."
+            }
           ]
         },
         {
@@ -402,10 +787,34 @@
             "Cache stats (hits, misses, entries, bytes) available to /adapters"
           ],
           "tasks": [
-            { "id": "TK-04.02.01", "title": "Implement cache key derivation and in-memory map with lazy load", "type": "dev", "estimateHours": 1, "details": "Validates entry dimensions against provider on read; mismatched entries ignored." },
-            { "id": "TK-04.02.02", "title": "Implement atomic flush and corruption quarantine", "type": "dev", "estimateHours": 1, "details": "Rename corrupt file to embeddings-cache.json.corrupt-<timestamp>." },
-            { "id": "TK-04.02.03", "title": "Implement getOrEmbedMany with batched misses", "type": "dev", "estimateHours": 1, "details": "Preserves input order in output; dedupes identical texts within a batch." },
-            { "id": "TK-04.02.04", "title": "Expose cache stats and unit-test cache behaviour", "type": "test", "estimateHours": 1.5, "details": "Hit/miss, provider switch, corruption, concurrent flush." }
+            {
+              "id": "TK-04.02.01",
+              "title": "Implement cache key derivation and in-memory map with lazy load",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Validates entry dimensions against provider on read; mismatched entries ignored."
+            },
+            {
+              "id": "TK-04.02.02",
+              "title": "Implement atomic flush and corruption quarantine",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Rename corrupt file to embeddings-cache.json.corrupt-<timestamp>."
+            },
+            {
+              "id": "TK-04.02.03",
+              "title": "Implement getOrEmbedMany with batched misses",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Preserves input order in output; dedupes identical texts within a batch."
+            },
+            {
+              "id": "TK-04.02.04",
+              "title": "Expose cache stats and unit-test cache behaviour",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Hit/miss, provider switch, corruption, concurrent flush."
+            }
           ]
         }
       ]
@@ -417,8 +826,15 @@
       "goal": "A user can see whether the right chunks were retrieved and whether the threshold is cutting out relevant content, without re-querying.",
       "priority": "must",
       "milestone": "M2",
-      "architectureRefs": ["§10", "§13 D-02", "§13 D-07"],
-      "dependsOn": ["EP-03", "EP-09"],
+      "architectureRefs": [
+        "§10",
+        "§13 D-02",
+        "§13 D-07"
+      ],
+      "dependsOn": [
+        "EP-03",
+        "EP-09"
+      ],
       "acceptanceCriteria": [
         "Scores from every store are shown on a 0–1 scale with raw score available",
         "Moving the threshold slider re-partitions chunks, prompt and token counts with no network request",
@@ -438,8 +854,20 @@
             "Unknown metric throws"
           ],
           "tasks": [
-            { "id": "TK-05.01.01", "title": "Implement normaliseScore in packages/shared", "type": "dev", "estimateHours": 1, "details": "Pure function plus warning collector for non-unit inner products." },
-            { "id": "TK-05.01.02", "title": "Unit and property-based tests for normaliseScore", "type": "test", "estimateHours": 1, "details": "fast-check: range, monotonicity (higher similarity / lower distance → higher score)." }
+            {
+              "id": "TK-05.01.01",
+              "title": "Implement normaliseScore in packages/shared",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Pure function plus warning collector for non-unit inner products."
+            },
+            {
+              "id": "TK-05.01.02",
+              "title": "Unit and property-based tests for normaliseScore",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "fast-check: range, monotonicity (higher similarity / lower distance → higher score)."
+            }
           ]
         },
         {
@@ -456,9 +884,27 @@
             "Bars have accessible labels (bucket range and count)"
           ],
           "tasks": [
-            { "id": "TK-05.02.01", "title": "Implement buildHistogram in packages/shared", "type": "dev", "estimateHours": 0.5, "details": "Used by server for payload and by client on recomputation." },
-            { "id": "TK-05.02.02", "title": "Build ScoreHistogram React component (SVG)", "type": "dev", "estimateHours": 2, "details": "No chart library required; threshold marker and tooltips." },
-            { "id": "TK-05.02.03", "title": "Tests for buildHistogram and ScoreHistogram rendering", "type": "test", "estimateHours": 1, "details": "Boundary values 0, 0.1, 0.95, 1.0." }
+            {
+              "id": "TK-05.02.01",
+              "title": "Implement buildHistogram in packages/shared",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Used by server for payload and by client on recomputation."
+            },
+            {
+              "id": "TK-05.02.02",
+              "title": "Build ScoreHistogram React component (SVG)",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "No chart library required; threshold marker and tooltips."
+            },
+            {
+              "id": "TK-05.02.03",
+              "title": "Tests for buildHistogram and ScoreHistogram rendering",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Boundary values 0, 0.1, 0.95, 1.0."
+            }
           ]
         },
         {
@@ -475,10 +921,34 @@
             "Hint shown when the candidate pool is exhausted (cannot reveal chunks the store never returned)"
           ],
           "tasks": [
-            { "id": "TK-05.03.01", "title": "Implement selectAcceptedChunks / partition selector in shared", "type": "dev", "estimateHours": 1, "details": "Same partition logic as server partitioner to guarantee identical results." },
-            { "id": "TK-05.03.02", "title": "Build ThresholdSlider component with keyboard support and aria-valuetext", "type": "dev", "estimateHours": 1, "details": "Shift+arrow steps 0.1." },
-            { "id": "TK-05.03.03", "title": "Wire slider to inspection state and memoised derived prompt", "type": "dev", "estimateHours": 1.5, "details": "Derived values via useMemo from payload + threshold + template." },
-            { "id": "TK-05.03.04", "title": "Component and e2e tests for slider filtering", "type": "test", "estimateHours": 1.5, "details": "Asserts no fetch on slider change and correct chunk movement." }
+            {
+              "id": "TK-05.03.01",
+              "title": "Implement selectAcceptedChunks / partition selector in shared",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Same partition logic as server partitioner to guarantee identical results."
+            },
+            {
+              "id": "TK-05.03.02",
+              "title": "Build ThresholdSlider component with keyboard support and aria-valuetext",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Shift+arrow steps 0.1."
+            },
+            {
+              "id": "TK-05.03.03",
+              "title": "Wire slider to inspection state and memoised derived prompt",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Derived values via useMemo from payload + threshold + template."
+            },
+            {
+              "id": "TK-05.03.04",
+              "title": "Component and e2e tests for slider filtering",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Asserts no fetch on slider change and correct chunk movement."
+            }
           ]
         },
         {
@@ -494,8 +964,20 @@
             "Count updates as the slider moves"
           ],
           "tasks": [
-            { "id": "TK-05.04.01", "title": "Build RejectedSection component", "type": "dev", "estimateHours": 1, "details": "Native <details>/<summary> for accessibility." },
-            { "id": "TK-05.04.02", "title": "Component tests for rejected section", "type": "test", "estimateHours": 0.5, "details": "Empty state, expand/collapse, count updates." }
+            {
+              "id": "TK-05.04.01",
+              "title": "Build RejectedSection component",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Native <details>/<summary> for accessibility."
+            },
+            {
+              "id": "TK-05.04.02",
+              "title": "Component tests for rejected section",
+              "type": "test",
+              "estimateHours": 0.5,
+              "details": "Empty state, expand/collapse, count updates."
+            }
           ]
         }
       ]
@@ -507,8 +989,15 @@
       "goal": "A user can see exactly what was sent to Claude, how context budget was used, and experiment with templates safely.",
       "priority": "must",
       "milestone": "M1",
-      "architectureRefs": ["§8", "§10.3", "§13 D-06", "§13 D-08"],
-      "dependsOn": ["EP-01"],
+      "architectureRefs": [
+        "§8",
+        "§10.3",
+        "§13 D-06",
+        "§13 D-08"
+      ],
+      "dependsOn": [
+        "EP-01"
+      ],
       "acceptanceCriteria": [
         "Displayed prompt is byte-identical to the request sent to Claude",
         "Token estimate shown per section and total",
@@ -529,10 +1018,34 @@
             "Section offsets exactly cover their substrings"
           ],
           "tasks": [
-            { "id": "TK-06.01.01", "title": "Implement template rendering with placeholder handling", "type": "dev", "estimateHours": 1, "details": "Literal replacement only; no evaluation." },
-            { "id": "TK-06.01.02", "title": "Implement chunk block formatter and section offset tracking", "type": "dev", "estimateHours": 1.5, "details": "Optional includeScoresInPrompt flag." },
-            { "id": "TK-06.01.03", "title": "Implement system/user message split and canonical fullPrompt rendering", "type": "dev", "estimateHours": 1, "details": "Per ARCHITECTURE §8.1." },
-            { "id": "TK-06.01.04", "title": "Unit and snapshot tests for prompt builder", "type": "test", "estimateHours": 1.5, "details": "Zero chunks, special characters, placeholder positions, offset integrity property test." }
+            {
+              "id": "TK-06.01.01",
+              "title": "Implement template rendering with placeholder handling",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Literal replacement only; no evaluation."
+            },
+            {
+              "id": "TK-06.01.02",
+              "title": "Implement chunk block formatter and section offset tracking",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Optional includeScoresInPrompt flag."
+            },
+            {
+              "id": "TK-06.01.03",
+              "title": "Implement system/user message split and canonical fullPrompt rendering",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Per ARCHITECTURE §8.1."
+            },
+            {
+              "id": "TK-06.01.04",
+              "title": "Unit and snapshot tests for prompt builder",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Zero chunks, special characters, placeholder positions, offset integrity property test."
+            }
           ]
         },
         {
@@ -549,9 +1062,27 @@
             "Actual inputTokens from the Claude response shown alongside the estimate after a run"
           ],
           "tasks": [
-            { "id": "TK-06.02.01", "title": "Implement estimateTokens and breakdown in shared", "type": "dev", "estimateHours": 0.5, "details": "Model context window map in config." },
-            { "id": "TK-06.02.02", "title": "Build TokenBreakdown component with context gauge", "type": "dev", "estimateHours": 1.5, "details": "Shows estimate vs actual delta." },
-            { "id": "TK-06.02.03", "title": "Tests for token estimation and breakdown component", "type": "test", "estimateHours": 0.5, "details": "Empty strings, multi-byte characters." }
+            {
+              "id": "TK-06.02.01",
+              "title": "Implement estimateTokens and breakdown in shared",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Model context window map in config."
+            },
+            {
+              "id": "TK-06.02.02",
+              "title": "Build TokenBreakdown component with context gauge",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Shows estimate vs actual delta."
+            },
+            {
+              "id": "TK-06.02.03",
+              "title": "Tests for token estimation and breakdown component",
+              "type": "test",
+              "estimateHours": 0.5,
+              "details": "Empty strings, multi-byte characters."
+            }
           ]
         },
         {
@@ -567,9 +1098,27 @@
             "Chosen ordering recorded in payload.request"
           ],
           "tasks": [
-            { "id": "TK-06.03.01", "title": "Implement ordering strategies in prompt builder", "type": "dev", "estimateHours": 1, "details": "document ordering sorts by source then metadata.ordinal, stable." },
-            { "id": "TK-06.03.02", "title": "Build OrderingViz component", "type": "dev", "estimateHours": 1.5, "details": "Compact position/rank strip with crossing lines when non-score ordering." },
-            { "id": "TK-06.03.03", "title": "Tests for ordering strategies and visualisation", "type": "test", "estimateHours": 1, "details": "Ties, missing ordinal metadata." }
+            {
+              "id": "TK-06.03.01",
+              "title": "Implement ordering strategies in prompt builder",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "document ordering sorts by source then metadata.ordinal, stable."
+            },
+            {
+              "id": "TK-06.03.02",
+              "title": "Build OrderingViz component",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Compact position/rank strip with crossing lines when non-score ordering."
+            },
+            {
+              "id": "TK-06.03.03",
+              "title": "Tests for ordering strategies and visualisation",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Ties, missing ordinal metadata."
+            }
           ]
         },
         {
@@ -586,9 +1135,27 @@
             "Re-run uses the edited template"
           ],
           "tasks": [
-            { "id": "TK-06.04.01", "title": "Build TemplateEditor component with debounce and reset actions", "type": "dev", "estimateHours": 1.5, "details": "Shows placeholder help and unknown-placeholder warnings inline." },
-            { "id": "TK-06.04.02", "title": "Wire template into inspection state and Run request", "type": "dev", "estimateHours": 0.5, "details": "Template persisted to localStorage between sessions." },
-            { "id": "TK-06.04.03", "title": "Component and e2e tests for template editor", "type": "test", "estimateHours": 1, "details": "Live preview, reset, re-run uses edited template." }
+            {
+              "id": "TK-06.04.01",
+              "title": "Build TemplateEditor component with debounce and reset actions",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Shows placeholder help and unknown-placeholder warnings inline."
+            },
+            {
+              "id": "TK-06.04.02",
+              "title": "Wire template into inspection state and Run request",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Template persisted to localStorage between sessions."
+            },
+            {
+              "id": "TK-06.04.03",
+              "title": "Component and e2e tests for template editor",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Live preview, reset, re-run uses edited template."
+            }
           ]
         },
         {
@@ -604,9 +1171,27 @@
             "Banner offers 'Re-run with these settings' and 'Revert to executed'"
           ],
           "tasks": [
-            { "id": "TK-06.05.01", "title": "Implement drift selector comparing client settings to payload.request", "type": "dev", "estimateHours": 0.5, "details": "Pure selector; threshold compared with epsilon 1e-9." },
-            { "id": "TK-06.05.02", "title": "Build DriftBanner and stale indicator", "type": "dev", "estimateHours": 1, "details": "role=status for screen readers." },
-            { "id": "TK-06.05.03", "title": "Tests for drift detection and banner actions", "type": "test", "estimateHours": 0.5, "details": "Each drift source, revert, re-run." }
+            {
+              "id": "TK-06.05.01",
+              "title": "Implement drift selector comparing client settings to payload.request",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Pure selector; threshold compared with epsilon 1e-9."
+            },
+            {
+              "id": "TK-06.05.02",
+              "title": "Build DriftBanner and stale indicator",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "role=status for screen readers."
+            },
+            {
+              "id": "TK-06.05.03",
+              "title": "Tests for drift detection and banner actions",
+              "type": "test",
+              "estimateHours": 0.5,
+              "details": "Each drift source, revert, re-run."
+            }
           ]
         },
         {
@@ -621,9 +1206,27 @@
             "UI shows exact vs estimate and the delta; button disabled without API key"
           ],
           "tasks": [
-            { "id": "TK-06.06.01", "title": "Implement /tokens/count via Claude token counting API", "type": "dev", "estimateHours": 1, "details": "Uses the configured generation model." },
-            { "id": "TK-06.06.02", "title": "Add 'Count exactly' action to TokenBreakdown", "type": "dev", "estimateHours": 0.5, "details": "Result invalidated on drift." },
-            { "id": "TK-06.06.03", "title": "Tests for token count endpoint and UI action", "type": "test", "estimateHours": 0.5, "details": "Mocked Claude transport." }
+            {
+              "id": "TK-06.06.01",
+              "title": "Implement /tokens/count via Claude token counting API",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Uses the configured generation model."
+            },
+            {
+              "id": "TK-06.06.02",
+              "title": "Add 'Count exactly' action to TokenBreakdown",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Result invalidated on drift."
+            },
+            {
+              "id": "TK-06.06.03",
+              "title": "Tests for token count endpoint and UI action",
+              "type": "test",
+              "estimateHours": 0.5,
+              "details": "Mocked Claude transport."
+            }
           ]
         }
       ]
@@ -635,8 +1238,15 @@
       "goal": "Generation is reliable, observable and never hides what was sent or why it stopped.",
       "priority": "must",
       "milestone": "M1",
-      "architectureRefs": ["§5.2", "§8.1", "§12.1"],
-      "dependsOn": ["EP-01", "EP-06"],
+      "architectureRefs": [
+        "§5.2",
+        "§8.1",
+        "§12.1"
+      ],
+      "dependsOn": [
+        "EP-01",
+        "EP-06"
+      ],
       "acceptanceCriteria": [
         "Response text, model, input/output tokens and stop reason captured in payload",
         "Timeouts, rate limits and upstream errors are surfaced fail-soft with clear codes",
@@ -657,9 +1267,27 @@
             "Transport injectable for fixture-based tests"
           ],
           "tasks": [
-            { "id": "TK-07.01.01", "title": "Implement ClaudeClient.generate with streaming and final message assembly", "type": "dev", "estimateHours": 1.5, "details": "Supports optional onDelta callback for SSE." },
-            { "id": "TK-07.01.02", "title": "Implement injectable transport and fixture recorder", "type": "test", "estimateHours": 1, "details": "Record mode writes sanitised fixtures (no API key headers)." },
-            { "id": "TK-07.01.03", "title": "Unit tests for request fidelity and usage capture", "type": "test", "estimateHours": 1, "details": "Asserts SDK request body equals builder output." }
+            {
+              "id": "TK-07.01.01",
+              "title": "Implement ClaudeClient.generate with streaming and final message assembly",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Supports optional onDelta callback for SSE."
+            },
+            {
+              "id": "TK-07.01.02",
+              "title": "Implement injectable transport and fixture recorder",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Record mode writes sanitised fixtures (no API key headers)."
+            },
+            {
+              "id": "TK-07.01.03",
+              "title": "Unit tests for request fidelity and usage capture",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Asserts SDK request body equals builder output."
+            }
           ]
         },
         {
@@ -676,9 +1304,27 @@
             "stop_reason max_tokens surfaces a 'response truncated' warning"
           ],
           "tasks": [
-            { "id": "TK-07.02.01", "title": "Implement timeout, retry and error classification", "type": "dev", "estimateHours": 1, "details": "Abort via AbortController; classify SDK errors to app codes." },
-            { "id": "TK-07.02.02", "title": "Add truncation and missing-key warnings", "type": "dev", "estimateHours": 0.5, "details": "Warnings flow into metadata.warnings." },
-            { "id": "TK-07.02.03", "title": "Tests for each resilience path", "type": "test", "estimateHours": 1, "details": "Fake timers for timeout; fixture 429 then 200." }
+            {
+              "id": "TK-07.02.01",
+              "title": "Implement timeout, retry and error classification",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Abort via AbortController; classify SDK errors to app codes."
+            },
+            {
+              "id": "TK-07.02.02",
+              "title": "Add truncation and missing-key warnings",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Warnings flow into metadata.warnings."
+            },
+            {
+              "id": "TK-07.02.03",
+              "title": "Tests for each resilience path",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Fake timers for timeout; fixture 429 then 200."
+            }
           ]
         }
       ]
@@ -690,8 +1336,14 @@
       "goal": "A user can see whether Claude used the retrieved content or relied on its own knowledge, with honest confidence.",
       "priority": "must",
       "milestone": "M3",
-      "architectureRefs": ["§11", "§13 D-09"],
-      "dependsOn": ["EP-07", "EP-06"],
+      "architectureRefs": [
+        "§11",
+        "§13 D-09"
+      ],
+      "dependsOn": [
+        "EP-07",
+        "EP-06"
+      ],
       "acceptanceCriteria": [
         "Each response sentence has an Attribution with chunkId or null, method and confidence",
         "Pass 2 runs only when needed (auto mode, < 50% attributed) or when forced",
@@ -711,8 +1363,20 @@
             "Markdown list items and fenced code blocks treated as single units; abbreviations like 'e.g.' do not split"
           ],
           "tasks": [
-            { "id": "TK-08.01.01", "title": "Implement segmentSentences in shared", "type": "dev", "estimateHours": 1.5, "details": "Whitespace-only segments dropped." },
-            { "id": "TK-08.01.02", "title": "Unit tests for segmentation edge cases", "type": "test", "estimateHours": 1, "details": "Lists, code fences, decimals, URLs, abbreviations, no terminal punctuation." }
+            {
+              "id": "TK-08.01.01",
+              "title": "Implement segmentSentences in shared",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Whitespace-only segments dropped."
+            },
+            {
+              "id": "TK-08.01.02",
+              "title": "Unit tests for segmentation edge cases",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Lists, code fences, decimals, URLs, abbreviations, no terminal punctuation."
+            }
           ]
         },
         {
@@ -729,9 +1393,27 @@
             "Runs in < 20 ms for a 2,000-char response and 10 × 500-char chunks"
           ],
           "tasks": [
-            { "id": "TK-08.02.01", "title": "Implement normalisation and rolling-hash window index", "type": "dev", "estimateHours": 1.5, "details": "Lowercase, collapse whitespace, strip smart quotes." },
-            { "id": "TK-08.02.02", "title": "Implement longest-match extension, tie-break and confidence", "type": "dev", "estimateHours": 1, "details": "Hash collisions verified by string comparison." },
-            { "id": "TK-08.02.03", "title": "Unit tests and benchmark for substring pass", "type": "test", "estimateHours": 1, "details": "Exact quote, paraphrase (no match), 19 vs 20 chars, multiple chunks." }
+            {
+              "id": "TK-08.02.01",
+              "title": "Implement normalisation and rolling-hash window index",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Lowercase, collapse whitespace, strip smart quotes."
+            },
+            {
+              "id": "TK-08.02.02",
+              "title": "Implement longest-match extension, tie-break and confidence",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Hash collisions verified by string comparison."
+            },
+            {
+              "id": "TK-08.02.03",
+              "title": "Unit tests and benchmark for substring pass",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Exact quote, paraphrase (no match), 19 vs 20 chars, multiple chunks."
+            }
           ]
         },
         {
@@ -748,10 +1430,34 @@
             "Uses the configurable attribution model; no sampling parameters (current models reject temperature), determinism comes from the strict tool schema"
           ],
           "tasks": [
-            { "id": "TK-08.03.01", "title": "Design attribution prompt and record_attributions tool schema", "type": "design", "estimateHours": 1, "details": "Confidence enum high/medium/low mapped to 0.9/0.6/0.3." },
-            { "id": "TK-08.03.02", "title": "Implement LLM pass call, parsing and validation", "type": "dev", "estimateHours": 2, "details": "zod-validate tool input; clamp and sanitise indices." },
-            { "id": "TK-08.03.03", "title": "Implement retry-once and graceful degradation", "type": "dev", "estimateHours": 0.5, "details": "Warning text explains attribution is partial." },
-            { "id": "TK-08.03.04", "title": "Tests with fixture responses including malformed and adversarial outputs", "type": "test", "estimateHours": 1.5, "details": "Missing tool call, wrong types, extra sentences, index 99." }
+            {
+              "id": "TK-08.03.01",
+              "title": "Design attribution prompt and record_attributions tool schema",
+              "type": "design",
+              "estimateHours": 1,
+              "details": "Confidence enum high/medium/low mapped to 0.9/0.6/0.3."
+            },
+            {
+              "id": "TK-08.03.02",
+              "title": "Implement LLM pass call, parsing and validation",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "zod-validate tool input; clamp and sanitise indices."
+            },
+            {
+              "id": "TK-08.03.03",
+              "title": "Implement retry-once and graceful degradation",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Warning text explains attribution is partial."
+            },
+            {
+              "id": "TK-08.03.04",
+              "title": "Tests with fixture responses including malformed and adversarial outputs",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Missing tool call, wrong types, extra sentences, index 99."
+            }
           ]
         },
         {
@@ -767,9 +1473,27 @@
             "Summary: attributed count, model-knowledge count, per-chunk usage counts"
           ],
           "tasks": [
-            { "id": "TK-08.04.01", "title": "Implement merge and status computation", "type": "dev", "estimateHours": 1, "details": "Every sentence appears exactly once in the result, in order." },
-            { "id": "TK-08.04.02", "title": "Implement attribution summary computation", "type": "dev", "estimateHours": 0.5, "details": "Pure function in shared for UI reuse." },
-            { "id": "TK-08.04.03", "title": "Unit tests for merge, status and summary", "type": "test", "estimateHours": 1, "details": "All status transitions." }
+            {
+              "id": "TK-08.04.01",
+              "title": "Implement merge and status computation",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Every sentence appears exactly once in the result, in order."
+            },
+            {
+              "id": "TK-08.04.02",
+              "title": "Implement attribution summary computation",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Pure function in shared for UI reuse."
+            },
+            {
+              "id": "TK-08.04.03",
+              "title": "Unit tests for merge, status and summary",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "All status transitions."
+            }
           ]
         }
       ]
@@ -781,8 +1505,15 @@
       "goal": "Within 30 seconds of running a query a user can see what was retrieved, what was sent and what was used.",
       "priority": "must",
       "milestone": "M1",
-      "architectureRefs": ["§4.1", "§10.3", "§11.4", "§12.6"],
-      "dependsOn": ["EP-02"],
+      "architectureRefs": [
+        "§4.1",
+        "§10.3",
+        "§11.4",
+        "§12.6"
+      ],
+      "dependsOn": [
+        "EP-02"
+      ],
       "acceptanceCriteria": [
         "Three equal-width, independently scrollable panels under a query bar",
         "All loading, empty and error states are explicit",
@@ -802,9 +1533,27 @@
             "Inspection state provided via context + useReducer"
           ],
           "tasks": [
-            { "id": "TK-09.01.01", "title": "Scaffold Vite React app with typed API client", "type": "setup", "estimateHours": 1, "details": "API client validates responses with shared zod schemas in dev." },
-            { "id": "TK-09.01.02", "title": "Implement layout with responsive panels", "type": "dev", "estimateHours": 1, "details": "CSS grid; panel headers with titles and counts." },
-            { "id": "TK-09.01.03", "title": "Implement inspection reducer, context and derived selectors", "type": "dev", "estimateHours": 1.5, "details": "Actions: RUN_START, RUN_SUCCESS, RUN_ERROR, SET_THRESHOLD, SET_TEMPLATE, SET_ORDERING, LOAD_PAYLOAD." }
+            {
+              "id": "TK-09.01.01",
+              "title": "Scaffold Vite React app with typed API client",
+              "type": "setup",
+              "estimateHours": 1,
+              "details": "API client validates responses with shared zod schemas in dev."
+            },
+            {
+              "id": "TK-09.01.02",
+              "title": "Implement layout with responsive panels",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "CSS grid; panel headers with titles and counts."
+            },
+            {
+              "id": "TK-09.01.03",
+              "title": "Implement inspection reducer, context and derived selectors",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Actions: RUN_START, RUN_SUCCESS, RUN_ERROR, SET_THRESHOLD, SET_TEMPLATE, SET_ORDERING, LOAD_PAYLOAD."
+            }
           ]
         },
         {
@@ -821,10 +1570,34 @@
             "Server errors shown with code, message and remediation hint"
           ],
           "tasks": [
-            { "id": "TK-09.02.01", "title": "Build QueryBar component", "type": "dev", "estimateHours": 1.5, "details": "Adapter status dot; disabled options for errored adapters with tooltip." },
-            { "id": "TK-09.02.02", "title": "Implement run lifecycle with AbortController", "type": "dev", "estimateHours": 1, "details": "Stale responses ignored by run id." },
-            { "id": "TK-09.02.03", "title": "Build error display component", "type": "dev", "estimateHours": 0.5, "details": "Shows requestId for log correlation." },
-            { "id": "TK-09.02.04", "title": "Component tests for query bar and lifecycle", "type": "test", "estimateHours": 1, "details": "MSW for API." }
+            {
+              "id": "TK-09.02.01",
+              "title": "Build QueryBar component",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Adapter status dot; disabled options for errored adapters with tooltip."
+            },
+            {
+              "id": "TK-09.02.02",
+              "title": "Implement run lifecycle with AbortController",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Stale responses ignored by run id."
+            },
+            {
+              "id": "TK-09.02.03",
+              "title": "Build error display component",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Shows requestId for log correlation."
+            },
+            {
+              "id": "TK-09.02.04",
+              "title": "Component tests for query bar and lifecycle",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "MSW for API."
+            }
           ]
         },
         {
@@ -841,10 +1614,34 @@
             "Histogram, slider and rejected section (EP-05) hosted in this panel"
           ],
           "tasks": [
-            { "id": "TK-09.03.01", "title": "Build ChunkCard and ScoreBar components", "type": "dev", "estimateHours": 1.5, "details": "Text rendered as text nodes only." },
-            { "id": "TK-09.03.02", "title": "Implement expand/collapse with metadata table", "type": "dev", "estimateHours": 0.5, "details": "Metadata values JSON-stringified safely." },
-            { "id": "TK-09.03.03", "title": "Implement cross-panel highlight linkage", "type": "dev", "estimateHours": 1, "details": "Shared hoveredChunkId in state; scrollIntoView on focus." },
-            { "id": "TK-09.03.04", "title": "Component tests for chunks panel", "type": "test", "estimateHours": 1, "details": "Truncation, expansion, linkage, HTML-in-text safety." }
+            {
+              "id": "TK-09.03.01",
+              "title": "Build ChunkCard and ScoreBar components",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Text rendered as text nodes only."
+            },
+            {
+              "id": "TK-09.03.02",
+              "title": "Implement expand/collapse with metadata table",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Metadata values JSON-stringified safely."
+            },
+            {
+              "id": "TK-09.03.03",
+              "title": "Implement cross-panel highlight linkage",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Shared hoveredChunkId in state; scrollIntoView on focus."
+            },
+            {
+              "id": "TK-09.03.04",
+              "title": "Component tests for chunks panel",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Truncation, expansion, linkage, HTML-in-text safety."
+            }
           ]
         },
         {
@@ -861,9 +1658,27 @@
             "Hosts TokenBreakdown, TemplateEditor, OrderingViz and DriftBanner"
           ],
           "tasks": [
-            { "id": "TK-09.04.01", "title": "Build SectionedPrompt component", "type": "dev", "estimateHours": 1.5, "details": "Monospace, preserves whitespace; per-chunk sub-highlight." },
-            { "id": "TK-09.04.02", "title": "Add boundary marker and copy action", "type": "dev", "estimateHours": 0.5, "details": "Copy verified byte-identical." },
-            { "id": "TK-09.04.03", "title": "Component tests for prompt panel", "type": "test", "estimateHours": 1, "details": "Offsets render correct substrings; copy content." }
+            {
+              "id": "TK-09.04.01",
+              "title": "Build SectionedPrompt component",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Monospace, preserves whitespace; per-chunk sub-highlight."
+            },
+            {
+              "id": "TK-09.04.02",
+              "title": "Add boundary marker and copy action",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Copy verified byte-identical."
+            },
+            {
+              "id": "TK-09.04.03",
+              "title": "Component tests for prompt panel",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Offsets render correct substrings; copy content."
+            }
           ]
         },
         {
@@ -881,10 +1696,34 @@
             "Colour is not the only signal (chunk badge/underline); palette colour-blind safe"
           ],
           "tasks": [
-            { "id": "TK-09.05.01", "title": "Render plain response with usage metadata and error state", "type": "dev", "estimateHours": 0.5, "details": "Shows response.error when generation failed." },
-            { "id": "TK-09.05.02", "title": "Build AttributedText component using attribution offsets", "type": "dev", "estimateHours": 2, "details": "Gaps between sentences rendered unstyled." },
-            { "id": "TK-09.05.03", "title": "Build attribution tooltip, legend, disclaimer and summary", "type": "dev", "estimateHours": 1.5, "details": "Keyboard focusable sentences." },
-            { "id": "TK-09.05.04", "title": "Component tests for attribution rendering", "type": "test", "estimateHours": 1, "details": "Null, low/high confidence, partial status, offsets." }
+            {
+              "id": "TK-09.05.01",
+              "title": "Render plain response with usage metadata and error state",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Shows response.error when generation failed."
+            },
+            {
+              "id": "TK-09.05.02",
+              "title": "Build AttributedText component using attribution offsets",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Gaps between sentences rendered unstyled."
+            },
+            {
+              "id": "TK-09.05.03",
+              "title": "Build attribution tooltip, legend, disclaimer and summary",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Keyboard focusable sentences."
+            },
+            {
+              "id": "TK-09.05.04",
+              "title": "Component tests for attribution rendering",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Null, low/high confidence, partial status, offsets."
+            }
           ]
         },
         {
@@ -897,11 +1736,31 @@
           "acceptanceCriteria": [
             "Empty state explains the debugging workflow (spec §5.3 steps) and offers a sample query",
             "axe-core scan reports no serious or critical violations on all states",
-            "All interactive elements reachable and operable by keyboard with visible focus"
+            "All interactive elements reachable and operable by keyboard with visible focus",
+            "Every state meets WCAG 2.2 AAA: 7:1 text contrast, 44×44 px targets, 2px focus rings at 3:1, 1.5 line height and ≤80-character lines, text resizable to 200% without horizontal scrolling, expanded abbreviations and a glossary of terms, no motion when reduced motion is requested"
           ],
           "tasks": [
-            { "id": "TK-09.06.01", "title": "Build empty/onboarding state with sample query", "type": "dev", "estimateHours": 1, "details": "Sample query targets bundled fixture." },
-            { "id": "TK-09.06.02", "title": "Accessibility pass and axe integration in Playwright", "type": "test", "estimateHours": 1.5, "details": "Contrast, focus order, aria labels." }
+            {
+              "id": "TK-09.06.01",
+              "title": "Build empty/onboarding state with sample query",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Sample query targets bundled fixture."
+            },
+            {
+              "id": "TK-09.06.02",
+              "title": "Accessibility pass and axe integration in Playwright",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Contrast, focus order, aria labels."
+            },
+            {
+              "id": "TK-09.06.03",
+              "title": "WCAG 2.2 AAA pass",
+              "type": "dev",
+              "estimateHours": 4,
+              "details": "Enhanced contrast tokens, target size, focus appearance, visual presentation, glossary and abbreviations, reduced motion; axe AAA rules in Playwright."
+            }
           ]
         }
       ]
@@ -913,8 +1772,13 @@
       "goal": "A user can compare retrieval configurations and share or replay an inspection offline.",
       "priority": "could",
       "milestone": "M4",
-      "architectureRefs": ["§13 D-12", "§6.3"],
-      "dependsOn": ["EP-09"],
+      "architectureRefs": [
+        "§13 D-12",
+        "§6.3"
+      ],
+      "dependsOn": [
+        "EP-09"
+      ],
       "acceptanceCriteria": [
         "Last 10 inspections persisted locally and reloadable",
         "Two runs comparable side by side with diffs highlighted",
@@ -934,9 +1798,27 @@
             "Clear history action with confirmation"
           ],
           "tasks": [
-            { "id": "TK-10.01.01", "title": "Implement history store with size guard and schema validation on load", "type": "dev", "estimateHours": 1, "details": "Invalid/old-version entries discarded with notice." },
-            { "id": "TK-10.01.02", "title": "Build History drawer UI", "type": "dev", "estimateHours": 1.5, "details": "Shows query, adapter, time, accepted count." },
-            { "id": "TK-10.01.03", "title": "Tests for history store and UI", "type": "test", "estimateHours": 1, "details": "Eviction, quota exceeded, restore." }
+            {
+              "id": "TK-10.01.01",
+              "title": "Implement history store with size guard and schema validation on load",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Invalid/old-version entries discarded with notice."
+            },
+            {
+              "id": "TK-10.01.02",
+              "title": "Build History drawer UI",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Shows query, adapter, time, accepted count."
+            },
+            {
+              "id": "TK-10.01.03",
+              "title": "Tests for history store and UI",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Eviction, quota exceeded, restore."
+            }
           ]
         },
         {
@@ -952,10 +1834,34 @@
             "Score histograms overlaid or aligned; responses side by side"
           ],
           "tasks": [
-            { "id": "TK-10.02.01", "title": "Implement comparison state and parallel runs", "type": "dev", "estimateHours": 1.5, "details": "Reuses run lifecycle per side." },
-            { "id": "TK-10.02.02", "title": "Implement chunk set diff by id and text hash", "type": "dev", "estimateHours": 1, "details": "Text hash used across different stores." },
-            { "id": "TK-10.02.03", "title": "Build Compare view", "type": "dev", "estimateHours": 2.5, "details": "Two columns: chunks, histogram, response summary." },
-            { "id": "TK-10.02.04", "title": "Tests for diff logic and compare view", "type": "test", "estimateHours": 1, "details": "Identical, disjoint, partial overlap." }
+            {
+              "id": "TK-10.02.01",
+              "title": "Implement comparison state and parallel runs",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Reuses run lifecycle per side."
+            },
+            {
+              "id": "TK-10.02.02",
+              "title": "Implement chunk set diff by id and text hash",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Text hash used across different stores."
+            },
+            {
+              "id": "TK-10.02.03",
+              "title": "Build Compare view",
+              "type": "dev",
+              "estimateHours": 2.5,
+              "details": "Two columns: chunks, histogram, response summary."
+            },
+            {
+              "id": "TK-10.02.04",
+              "title": "Tests for diff logic and compare view",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Identical, disjoint, partial overlap."
+            }
           ]
         },
         {
@@ -971,9 +1877,27 @@
             "Import validates and loads into the inspector; invalid files rejected with reason"
           ],
           "tasks": [
-            { "id": "TK-10.03.01", "title": "Implement export with data warning", "type": "dev", "estimateHours": 0.5, "details": "Blob download; secrets never present in payload." },
-            { "id": "TK-10.03.02", "title": "Implement import with schema validation", "type": "dev", "estimateHours": 1, "details": "Drag-and-drop and file picker." },
-            { "id": "TK-10.03.03", "title": "Round-trip tests for export/import", "type": "test", "estimateHours": 0.5, "details": "Export → import → identical rendered state." }
+            {
+              "id": "TK-10.03.01",
+              "title": "Implement export with data warning",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Blob download; secrets never present in payload."
+            },
+            {
+              "id": "TK-10.03.02",
+              "title": "Implement import with schema validation",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Drag-and-drop and file picker."
+            },
+            {
+              "id": "TK-10.03.03",
+              "title": "Round-trip tests for export/import",
+              "type": "test",
+              "estimateHours": 0.5,
+              "details": "Export → import → identical rendered state."
+            }
           ]
         }
       ]
@@ -985,8 +1909,15 @@
       "goal": "The inspector is safe to run against customer data and fast enough to debug live.",
       "priority": "must",
       "milestone": "M5",
-      "architectureRefs": ["§12.2", "§12.4", "§12.5"],
-      "dependsOn": ["EP-02", "EP-03"],
+      "architectureRefs": [
+        "§12.2",
+        "§12.4",
+        "§12.5"
+      ],
+      "dependsOn": [
+        "EP-02",
+        "EP-03"
+      ],
       "acceptanceCriteria": [
         "Security checklist in ARCHITECTURE §12.2 verified by automated tests where possible",
         "No secret value appears in any log, response, export or cache file",
@@ -1007,10 +1938,34 @@
             "pnpm audit has no high/critical advisories in CI"
           ],
           "tasks": [
-            { "id": "TK-11.01.01", "title": "Implement host allowlist middleware and bind guard", "type": "dev", "estimateHours": 1, "details": "Allow localhost, 127.0.0.1, [::1] with configured port." },
-            { "id": "TK-11.01.02", "title": "Enforce input limits across endpoints", "type": "dev", "estimateHours": 0.5, "details": "Via shared zod schemas and body limit." },
-            { "id": "TK-11.01.03", "title": "Add dependency audit to CI", "type": "ops", "estimateHours": 0.5, "details": "Fails on high/critical." },
-            { "id": "TK-11.01.04", "title": "Security tests: CORS, host header, path traversal, XSS rendering", "type": "test", "estimateHours": 2, "details": "Includes malicious chunk text with <script> and prompt-injection strings." }
+            {
+              "id": "TK-11.01.01",
+              "title": "Implement host allowlist middleware and bind guard",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Allow localhost, 127.0.0.1, [::1] with configured port."
+            },
+            {
+              "id": "TK-11.01.02",
+              "title": "Enforce input limits across endpoints",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "Via shared zod schemas and body limit."
+            },
+            {
+              "id": "TK-11.01.03",
+              "title": "Add dependency audit to CI",
+              "type": "ops",
+              "estimateHours": 0.5,
+              "details": "Fails on high/critical."
+            },
+            {
+              "id": "TK-11.01.04",
+              "title": "Security tests: CORS, host header, path traversal, XSS rendering",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Includes malicious chunk text with <script> and prompt-injection strings."
+            }
           ]
         },
         {
@@ -1026,9 +1981,27 @@
             "Redaction applied to keys matching secret patterns in logs and /adapters output"
           ],
           "tasks": [
-            { "id": "TK-11.02.01", "title": "Configure pino logger with redaction paths", "type": "dev", "estimateHours": 1, "details": "Shared redact() utility reused by /adapters." },
-            { "id": "TK-11.02.02", "title": "Instrument pipeline stages with log events", "type": "dev", "estimateHours": 0.5, "details": "stage_start / stage_end with duration." },
-            { "id": "TK-11.02.03", "title": "Secret-leak tests scanning logs, responses, exports and cache", "type": "test", "estimateHours": 1, "details": "Canary secrets injected via config." }
+            {
+              "id": "TK-11.02.01",
+              "title": "Configure pino logger with redaction paths",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Shared redact() utility reused by /adapters."
+            },
+            {
+              "id": "TK-11.02.02",
+              "title": "Instrument pipeline stages with log events",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "stage_start / stage_end with duration."
+            },
+            {
+              "id": "TK-11.02.03",
+              "title": "Secret-leak tests scanning logs, responses, exports and cache",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Canary secrets injected via config."
+            }
           ]
         },
         {
@@ -1044,9 +2017,27 @@
             "Slider interaction measured in Playwright under 16 ms per update for 100 candidates"
           ],
           "tasks": [
-            { "id": "TK-11.03.01", "title": "Write benchmark suites for hot paths", "type": "test", "estimateHours": 1.5, "details": "Synthetic 10k × 1024 dataset for search." },
-            { "id": "TK-11.03.02", "title": "Add UI interaction performance test", "type": "test", "estimateHours": 1, "details": "Performance.mark around slider input to render commit." },
-            { "id": "TK-11.03.03", "title": "Wire benchmark regression check into CI", "type": "ops", "estimateHours": 0.5, "details": "Baseline JSON committed." }
+            {
+              "id": "TK-11.03.01",
+              "title": "Write benchmark suites for hot paths",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Synthetic 10k × 1024 dataset for search."
+            },
+            {
+              "id": "TK-11.03.02",
+              "title": "Add UI interaction performance test",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Performance.mark around slider input to render commit."
+            },
+            {
+              "id": "TK-11.03.03",
+              "title": "Wire benchmark regression check into CI",
+              "type": "ops",
+              "estimateHours": 0.5,
+              "details": "Baseline JSON committed."
+            }
           ]
         }
       ]
@@ -1058,8 +2049,14 @@
       "goal": "A new user goes from discovery to first inspection in under 5 minutes, and the project reaches its target audience.",
       "priority": "should",
       "milestone": "M5",
-      "architectureRefs": ["§1.1", "§7.4"],
-      "dependsOn": ["EP-03", "EP-09"],
+      "architectureRefs": [
+        "§1.1",
+        "§7.4"
+      ],
+      "dependsOn": [
+        "EP-03",
+        "EP-09"
+      ],
       "acceptanceCriteria": [
         "README quickstart verified on a clean machine in < 5 minutes",
         "Tagged GitHub release with changelog",
@@ -1080,10 +2077,34 @@
             "Troubleshooting section covering embedding model mismatch and missing RPC function"
           ],
           "tasks": [
-            { "id": "TK-12.01.01", "title": "Write README quickstart and feature overview", "type": "docs", "estimateHours": 1.5, "details": "Includes demo GIF." },
-            { "id": "TK-12.01.02", "title": "Write per-adapter setup guides including match_documents.sql", "type": "docs", "estimateHours": 1.5, "details": "Links to sql/match_documents.sql." },
-            { "id": "TK-12.01.03", "title": "Write debugging playbook and troubleshooting guide", "type": "docs", "estimateHours": 1, "details": "Maps symptoms to panels." },
-            { "id": "TK-12.01.04", "title": "Clean-machine quickstart verification", "type": "test", "estimateHours": 0.5, "details": "Fresh container, follow README verbatim, time it." }
+            {
+              "id": "TK-12.01.01",
+              "title": "Write README quickstart and feature overview",
+              "type": "docs",
+              "estimateHours": 1.5,
+              "details": "Includes demo GIF."
+            },
+            {
+              "id": "TK-12.01.02",
+              "title": "Write per-adapter setup guides including match_documents.sql",
+              "type": "docs",
+              "estimateHours": 1.5,
+              "details": "Links to sql/match_documents.sql."
+            },
+            {
+              "id": "TK-12.01.03",
+              "title": "Write debugging playbook and troubleshooting guide",
+              "type": "docs",
+              "estimateHours": 1,
+              "details": "Maps symptoms to panels."
+            },
+            {
+              "id": "TK-12.01.04",
+              "title": "Clean-machine quickstart verification",
+              "type": "test",
+              "estimateHours": 0.5,
+              "details": "Fresh container, follow README verbatim, time it."
+            }
           ]
         },
         {
@@ -1099,10 +2120,34 @@
             "Semantic-versioned GitHub release with changelog generated from conventional commits"
           ],
           "tasks": [
-            { "id": "TK-12.02.01", "title": "Serve built web assets from Hono in production mode", "type": "dev", "estimateHours": 1, "details": "serveStatic with SPA fallback." },
-            { "id": "TK-12.02.02", "title": "Create CLI entrypoint and npm package configuration", "type": "dev", "estimateHours": 1, "details": "bin field; --port, --config, --allow-remote flags." },
-            { "id": "TK-12.02.03", "title": "Set up release workflow and changelog", "type": "ops", "estimateHours": 1, "details": "Tag-triggered GitHub Action." },
-            { "id": "TK-12.02.04", "title": "Smoke test packaged CLI in CI", "type": "test", "estimateHours": 0.5, "details": "npm pack → install → start → GET /health." }
+            {
+              "id": "TK-12.02.01",
+              "title": "Serve built web assets from Hono in production mode",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "serveStatic with SPA fallback."
+            },
+            {
+              "id": "TK-12.02.02",
+              "title": "Create CLI entrypoint and npm package configuration",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "bin field; --port, --config, --allow-remote flags."
+            },
+            {
+              "id": "TK-12.02.03",
+              "title": "Set up release workflow and changelog",
+              "type": "ops",
+              "estimateHours": 1,
+              "details": "Tag-triggered GitHub Action."
+            },
+            {
+              "id": "TK-12.02.04",
+              "title": "Smoke test packaged CLI in CI",
+              "type": "test",
+              "estimateHours": 0.5,
+              "details": "npm pack → install → start → GET /health."
+            }
           ]
         },
         {
@@ -1118,9 +2163,27 @@
             "Submissions to Claude-ecosystem community tool lists"
           ],
           "tasks": [
-            { "id": "TK-12.03.01", "title": "Record demo video/GIF of the diagnostic workflow", "type": "docs", "estimateHours": 1, "details": "Uses bundled sample with a seeded retrieval failure." },
-            { "id": "TK-12.03.02", "title": "Write and publish dev.to article", "type": "docs", "estimateHours": 2, "details": "Walks through a real-looking failure diagnosed with the tool." },
-            { "id": "TK-12.03.03", "title": "Publish community posts and directory submissions", "type": "docs", "estimateHours": 1, "details": "Track links in README." }
+            {
+              "id": "TK-12.03.01",
+              "title": "Record demo video/GIF of the diagnostic workflow",
+              "type": "docs",
+              "estimateHours": 1,
+              "details": "Uses bundled sample with a seeded retrieval failure."
+            },
+            {
+              "id": "TK-12.03.02",
+              "title": "Write and publish dev.to article",
+              "type": "docs",
+              "estimateHours": 2,
+              "details": "Walks through a real-looking failure diagnosed with the tool."
+            },
+            {
+              "id": "TK-12.03.03",
+              "title": "Publish community posts and directory submissions",
+              "type": "docs",
+              "estimateHours": 1,
+              "details": "Track links in README."
+            }
           ]
         }
       ]

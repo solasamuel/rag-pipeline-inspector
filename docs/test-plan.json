@@ -190,18 +190,18 @@
     ]
   },
   "summary": {
-    "totalTestCases": 171,
+    "totalTestCases": 177,
     "byPriority": {
       "P0": 69,
       "P1": 71,
-      "P2": 31
+      "P2": 37
     },
     "byLevel": {
       "integration": 41,
       "unit": 66,
       "component": 30,
       "contract": 4,
-      "e2e": 16,
+      "e2e": 22,
       "performance": 6,
       "security": 1,
       "manual": 7
@@ -210,13 +210,13 @@
       "functional": 116,
       "security": 17,
       "negative": 28,
-      "accessibility": 4,
+      "accessibility": 10,
       "performance": 6
     },
     "backlogCoverage": {
       "epics": "12/12",
       "features": "47/47",
-      "tasks": "162/162",
+      "tasks": "163/163",
       "tasksWithoutDirectTestCase": [],
       "note": "Tasks without a direct test case are setup/docs/ops tasks verified by CI runs or by the feature-level cases of their parent feature."
     }
@@ -4736,6 +4736,146 @@
       "expected": [
         "First start embeds all chunks; second start makes zero embedding requests"
       ]
+    },
+    {
+      "id": "TC-UI-023",
+      "title": "WCAG 2.2 AAA: axe AAA rules and enhanced contrast",
+      "suiteId": "TS-UI",
+      "level": "e2e",
+      "type": "accessibility",
+      "priority": "P2",
+      "automation": "playwright-axe",
+      "links": {
+        "epicId": "EP-09",
+        "featureId": "FT-09.06",
+        "taskIds": [
+          "TK-09.06.03"
+        ]
+      },
+      "steps": [
+        "Check colour tokens against every background they are used on",
+        "Scan empty, running, success, drifted, history, export dialog, error and compare states with axe wcag2aaa tags and color-contrast-enhanced"
+      ],
+      "expected": [
+        "Text tokens ≥7:1 on all backgrounds; white on filled surfaces ≥7:1",
+        "Zero violations of any impact"
+      ]
+    },
+    {
+      "id": "TC-UI-024",
+      "title": "Target size of at least 44×44 px (2.5.5)",
+      "suiteId": "TS-UI",
+      "level": "e2e",
+      "type": "accessibility",
+      "priority": "P2",
+      "automation": "playwright",
+      "links": {
+        "epicId": "EP-09",
+        "featureId": "FT-09.06",
+        "taskIds": [
+          "TK-09.06.03"
+        ]
+      },
+      "steps": [
+        "Measure every visible, non-inline interactive element in every state"
+      ],
+      "expected": [
+        "No target smaller than 44×44 CSS px"
+      ]
+    },
+    {
+      "id": "TC-UI-025",
+      "title": "Focus appearance (2.4.13)",
+      "suiteId": "TS-UI",
+      "level": "e2e",
+      "type": "accessibility",
+      "priority": "P2",
+      "automation": "playwright",
+      "links": {
+        "epicId": "EP-09",
+        "featureId": "FT-09.06",
+        "taskIds": [
+          "TK-09.06.03"
+        ]
+      },
+      "steps": [
+        "Tab through the page after a run"
+      ],
+      "expected": [
+        "Every focused element has a solid outline ≥2px with ≥3:1 contrast against its surface"
+      ]
+    },
+    {
+      "id": "TC-UI-026",
+      "title": "Visual presentation and 200% text (1.4.8)",
+      "suiteId": "TS-UI",
+      "level": "e2e",
+      "type": "accessibility",
+      "priority": "P2",
+      "automation": "playwright",
+      "links": {
+        "epicId": "EP-09",
+        "featureId": "FT-09.06",
+        "taskIds": [
+          "TK-09.06.03"
+        ]
+      },
+      "steps": [
+        "Inspect every text block after a run",
+        "Set root font size to 200% at 1280px width"
+      ],
+      "expected": [
+        "Line height ≥1.5, lines ≤80ch, no justified text",
+        "No horizontal scrolling"
+      ]
+    },
+    {
+      "id": "TC-UI-027",
+      "title": "Abbreviations, glossary and field help (3.1.3, 3.1.4, 3.3.5)",
+      "suiteId": "TS-UI",
+      "level": "e2e",
+      "type": "accessibility",
+      "priority": "P2",
+      "automation": "playwright",
+      "links": {
+        "epicId": "EP-09",
+        "featureId": "FT-09.06",
+        "taskIds": [
+          "TK-09.06.03"
+        ]
+      },
+      "steps": [
+        "Read the heading",
+        "Open the glossary",
+        "Inspect Top K and Threshold descriptions"
+      ],
+      "expected": [
+        "RAG is expanded with <abbr>",
+        "Glossary defines chunk, Top K, threshold, score, token, attribution, model knowledge, grounding, drift",
+        "Top K and Threshold have accessible descriptions"
+      ]
+    },
+    {
+      "id": "TC-UI-028",
+      "title": "No motion from interactions with reduced motion (2.3.3)",
+      "suiteId": "TS-UI",
+      "level": "e2e",
+      "type": "accessibility",
+      "priority": "P2",
+      "automation": "playwright",
+      "links": {
+        "epicId": "EP-09",
+        "featureId": "FT-09.06",
+        "taskIds": [
+          "TK-09.06.03"
+        ]
+      },
+      "steps": [
+        "Emulate prefers-reduced-motion: reduce and interact"
+      ],
+      "expected": [
+        "No transitions, animations or smooth scrolling"
+      ]
     }
   ],
   "traceability": {
@@ -5565,7 +5705,7 @@
     },
     "EP-09": {
       "title": "Inspection UI",
-      "testCaseCount": 26,
+      "testCaseCount": 32,
       "features": {
         "FT-09.01": {
           "title": "App shell and three-panel layout",
@@ -5697,7 +5837,13 @@
           "testCases": [
             "TC-UI-020",
             "TC-UI-021",
-            "TC-UI-022"
+            "TC-UI-022",
+            "TC-UI-023",
+            "TC-UI-024",
+            "TC-UI-025",
+            "TC-UI-026",
+            "TC-UI-027",
+            "TC-UI-028"
           ],
           "tasks": {
             "TK-09.06.01": [
@@ -5707,6 +5853,14 @@
             "TK-09.06.02": [
               "TC-UI-021",
               "TC-UI-022"
+            ],
+            "TK-09.06.03": [
+              "TC-UI-023",
+              "TC-UI-024",
+              "TC-UI-025",
+              "TC-UI-026",
+              "TC-UI-027",
+              "TC-UI-028"
             ]
           }
         }
