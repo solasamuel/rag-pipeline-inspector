@@ -35,8 +35,8 @@ export function Onboarding({
             Try a sample query
           </button>{" "}
           <span className="muted">
-            Runs <q>{SAMPLE_QUERY}</q> against the bundled sample store, where a current and a
-            superseded Hubble constant tie.
+            Runs <q>{SAMPLE_QUERY}</q> against the bundled sample store, where the observatory's
+            adopted Hubble constant and an archived one tie.
           </span>
         </p>
       )}

@@ -47,7 +47,7 @@ describe("fixtures/README.md scenarios hold on the sample store", () => {
     return adapter.search(query, { topK: 50, threshold: 0.7, includeRejected: true });
   };
 
-  it("conflicting context: the current and superseded Hubble constants tie and are both accepted", async () => {
+  it("conflicting context: the adopted and archived Hubble constants tie and are both accepted", async () => {
     const [a, b, next] = await search("What value of the Hubble constant should I use?");
     expect([a!.id, b!.id].sort()).toEqual([
       "archive/cosmology-2001.md#0",
