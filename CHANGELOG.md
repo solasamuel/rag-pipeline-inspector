@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - The bundled sample store is now the knowledge base of Halden Ridge Observatory, a fictional
-  observatory, with the same diagnosable failures: a current and a superseded Hubble constant that
+  observatory, with the same diagnosable failures: an adopted and an archived Hubble constant that
   tie, a flat-field answer cut off by the threshold, a healthy spectrograph query and, in test mode,
   a redshift answer from model knowledge.
 - The UI meets WCAG 2.2 AAA where it applies: 7:1 text contrast, 44×44 px targets, 3 px focus

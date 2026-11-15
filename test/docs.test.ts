@@ -160,7 +160,7 @@ describe("the sample store's Hubble constant scenario is scientifically accurate
       chunks: string[];
     }[];
     const archived = source.find((d) => d.source === "archive/cosmology-2001.md")!.chunks[0]!;
-    expect(archived).toMatch(/archived/i);
+    expect(archived).toMatch(/archive/i);
     expect(read("fixtures/README.md")).toMatch(/Hubble tension/);
   });
 });

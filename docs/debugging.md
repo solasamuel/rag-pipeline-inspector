@@ -33,8 +33,8 @@ version won.
 
 Fix the data (remove or mark the outdated document), or add metadata filtering in your app.
 
-Sample: *What value of the Hubble constant should I use?* — the current Planck 2018 value and the
-superseded 2001 HST Key Project value both score 0.758.
+Sample: *What value of the Hubble constant should I use?* — the observatory's adopted Planck 2018 value and
+an archived note with the 2001 HST Key Project value both score 0.758.
 
 ## The model ignores good context
 
