@@ -131,3 +131,36 @@ describe("the project is MIT licensed, consistently", () => {
     expect(read("README.md")).toMatch(/^## License\n\n\[MIT\]\(LICENSE\)/m);
   });
 });
+
+describe("the sample store's Hubble constant scenario is scientifically accurate", () => {
+  // Planck 2018 (67.4) and the 2001 HST Key Project (72) are both real measurements, and local
+  // measurements today still give about 73 (the "Hubble tension"). Neither is "the current value":
+  // the sample only shows an observatory that adopted one and archived a note with the other.
+  const SURFACES = [
+    "fixtures/sample-source.json",
+    "fixtures/README.md",
+    "docs/debugging.md",
+    "CHANGELOG.md",
+    "apps/web/src/components/Onboarding.tsx",
+    "packages/core/test/adapters/sample.test.ts",
+  ];
+
+  it("never calls one Hubble constant current or the other superseded", () => {
+    for (const path of SURFACES) {
+      const text = read(path).replace(/\s+/g, " ");
+      expect(text, path).not.toMatch(
+        /superseded (hubble|2001)|superseded in 2019|current planck|current and (a )?superseded/i,
+      );
+    }
+  });
+
+  it("presents the 2001 value as an archived note, and the tension as unresolved", () => {
+    const source = JSON.parse(read("fixtures/sample-source.json")) as {
+      source: string;
+      chunks: string[];
+    }[];
+    const archived = source.find((d) => d.source === "archive/cosmology-2001.md")!.chunks[0]!;
+    expect(archived).toMatch(/archived/i);
+    expect(read("fixtures/README.md")).toMatch(/Hubble tension/);
+  });
+});
