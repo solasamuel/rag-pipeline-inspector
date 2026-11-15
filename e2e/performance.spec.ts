@@ -8,7 +8,7 @@ test.use({ baseURL: PREVIEW_URL });
 /** A real payload from the server, padded to `candidates` retrieved chunks with spread scores. */
 async function syntheticPayload(page: Page, candidates: number) {
   const res = await page.request.post("http://127.0.0.1:3334/query", {
-    data: { query: "How do I reset my password?", adapterId: "sample" },
+    data: { query: "How do I calibrate the spectrograph?", adapterId: "sample" },
   });
   const payload = await res.json();
   const template = payload.retrievedChunks[0];

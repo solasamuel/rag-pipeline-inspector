@@ -47,7 +47,7 @@ test("TC-UI-021 axe finds no serious or critical violations in any state", async
     await held;
     await route.continue();
   });
-  await page.getByRole("textbox", { name: "Query" }).fill("How do I reset my password?");
+  await page.getByRole("textbox", { name: "Query" }).fill("How do I calibrate the spectrograph?");
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(panel(page, /^response$/i)).toHaveAttribute("aria-busy", "true");
   expect(await seriousViolations(page), "running").toEqual([]);
@@ -87,7 +87,9 @@ test("TC-UI-021 axe finds no serious or critical violations in any state", async
   await page.unroute(QUERY_URL);
   await page.getByRole("button", { name: "Compare" }).click();
   const compare = page.getByRole("region", { name: "Compare" });
-  await compare.getByRole("textbox", { name: "Compare query" }).fill("How do I reset my password?");
+  await compare
+    .getByRole("textbox", { name: "Compare query" })
+    .fill("How do I calibrate the spectrograph?");
   await compare
     .getByRole("group", { name: "Right" })
     .getByRole("spinbutton", { name: "Threshold" })
@@ -120,7 +122,7 @@ test("TC-UI-022 keyboard-only diagnostic loop", async ({ page }) => {
   await expect(page.getByRole("combobox", { name: "Adapter" })).toHaveValue("sample");
 
   await tabTo(page, 'textarea[aria-label="Query"]');
-  await page.keyboard.type("How do I reset my password?");
+  await page.keyboard.type("How do I calibrate the spectrograph?");
   await page.keyboard.press("Enter");
   await expect(panel(page, /^response$/i).getByTestId("response-text")).toBeVisible();
 
@@ -140,5 +142,5 @@ test("TC-UI-022 keyboard-only diagnostic loop", async ({ page }) => {
   );
 
   await tabTo(page, "[data-sentence-index]");
-  await expect(page.getByRole("tooltip")).toContainText("help/accounts.md");
+  await expect(page.getByRole("tooltip")).toContainText("instruments/spectrograph.md");
 });

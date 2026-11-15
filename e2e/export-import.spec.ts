@@ -6,10 +6,10 @@ test("TC-HIS-006 export → import round-trip renders identical state", async ({
   await expect(page.getByRole("combobox", { name: "Adapter" })).toHaveValue("sample");
   await page
     .getByRole("textbox", { name: "Query" })
-    .fill("How many days do I have to return an item for a refund?");
+    .fill("What value of the Hubble constant should I use?");
   await page.getByRole("button", { name: "Run", exact: true }).click();
   const panels = page.getByRole("main");
-  await expect(panels.getByTestId("response-text")).toContainText("policies/refunds.md");
+  await expect(panels.getByTestId("response-text")).toContainText("reference/cosmology.md");
   await expect(panels.getByText(/sentences attributed/)).toBeVisible();
   const before = await panels.screenshot({ animations: "disabled" });
   const summaryBefore = await page.locator(".run-summary").innerText();
@@ -25,7 +25,7 @@ test("TC-HIS-006 export → import round-trip renders identical state", async ({
   const exported = JSON.parse(await readFile(path, "utf8"));
   expect(exported).toMatchObject({
     schemaVersion: "1",
-    query: "How many days do I have to return an item for a refund?",
+    query: "What value of the Hubble constant should I use?",
   });
   expect(exported.response.attribution.length).toBeGreaterThan(0);
 

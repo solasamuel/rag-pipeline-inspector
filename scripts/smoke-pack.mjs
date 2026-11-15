@@ -101,7 +101,7 @@ try {
   const query = await fetch(`${base}/query`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ query: "How do I reset my password?", adapterId: "sample" }),
+    body: JSON.stringify({ query: "How do I calibrate the spectrograph?", adapterId: "sample" }),
   });
   const payload = await query.json();
   check(

@@ -9,13 +9,13 @@ import { createRuntime } from "../src/runtime";
 import { createTestModeClaudeFetch } from "../src/test-mode";
 import { captureLogs, postJson, testApp } from "./helpers";
 
-const PASSWORD_QUERY = "How do I reset my password?";
+const SPECTROGRAPH_QUERY = "How do I calibrate the spectrograph?";
 /** Distinctive text from the sample chunk, the built prompt and the test-mode answer. */
 const CONTENT = [
-  PASSWORD_QUERY,
-  "Forgot password on the sign-in page",
-  "[Source: help/accounts.md]",
-  "According to help/accounts.md",
+  SPECTROGRAPH_QUERY,
+  "bracket every target with thorium-argon arcs",
+  "[Source: instruments/spectrograph.md]",
+  "According to instruments/spectrograph.md",
 ];
 
 describe("TC-SEC-007 content is not logged at info level", () => {
@@ -23,7 +23,7 @@ describe("TC-SEC-007 content is not logged at info level", () => {
     const { config, runtime } = testApp(env);
     const logs = captureLogs({ level: config.logLevel, content: config.logContent });
     const app = createApp({ config, ...runtime, logger: logs.logger });
-    const body = { query: PASSWORD_QUERY, adapterId: "sample" };
+    const body = { query: SPECTROGRAPH_QUERY, adapterId: "sample" };
     expect((await app.request("/query", postJson(body))).status).toBe(200);
     await (await app.request("/query/stream", postJson(body))).text();
     return logs;

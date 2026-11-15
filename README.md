@@ -8,9 +8,9 @@ the right chunk, the prompt was assembled badly, or the model ignored the contex
 inspector runs one query through your vector store and Claude and shows all three stages side by
 side, so you can tell which one failed.
 
-![Diagnosing a threshold cut-off: the express-shipping chunk scores 0.62 and is rejected at threshold 0.70; lowering the slider to 0.60 adds it to the prompt preview, and the re-run sends it to the model](docs/images/demo.gif)
+![Diagnosing a threshold cut-off: the flat-field exposure chunk scores 0.62 and is rejected at threshold 0.70; lowering the slider to 0.60 adds it to the prompt preview, and the re-run sends it to the model](docs/images/demo.gif)
 
-_The express-shipping answer scores 0.62, under the 0.70 threshold. Lowering the slider shows it in
+_The flat-field exposure answer scores 0.62, under the 0.70 threshold. Lowering the slider shows it in
 the prompt preview; the re-run sends it. Recorded offline (`RPI_TEST_MODE=1`), where a stand-in for
 Claude quotes the first chunk it is given._
 
@@ -51,7 +51,7 @@ pipeline:
 - **Fully offline:** `RPI_TEST_MODE=1 pnpm dev` answers with a deterministic stand-in for Claude,
   so you can try every panel without a key.
 
-The sample store is a fictional retailer's help centre with deliberate failures to diagnose; the
+The sample store is a fictional observatory's knowledge base with deliberate failures to diagnose; the
 queries are listed in [fixtures/README.md](fixtures/README.md).
 
 ## Inspect your own pipeline

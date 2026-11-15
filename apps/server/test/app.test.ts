@@ -62,16 +62,16 @@ describe("TC-API-004 POST /query happy path", () => {
     const { app } = testApp();
     const res = await app.request(
       "/query",
-      postJson({ query: "How do I reset my password?", adapterId: "sample" }),
+      postJson({ query: "How do I calibrate the spectrograph?", adapterId: "sample" }),
     );
     expect(res.status).toBe(200);
     const payload = InspectionPayloadSchema.parse(await readJson(res));
     expect(payload.schemaVersion).toBe("1");
     expect(payload.retrievedChunks.length).toBeGreaterThan(0);
-    expect(payload.retrievedChunks[0]!.source).toBe("help/accounts.md");
+    expect(payload.retrievedChunks[0]!.source).toBe("instruments/spectrograph.md");
     const scores = payload.retrievedChunks.map((c) => c.score);
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
-    expect(payload.response.text).toMatch(/help\/accounts\.md/);
+    expect(payload.response.text).toMatch(/instruments\/spectrograph\.md/);
     expect(payload.response.error).toBeUndefined();
   });
 });
@@ -283,12 +283,12 @@ describe("TC-GEN-006 missing API key yields a retrieval-only payload", () => {
     );
     const res = await app.request(
       "/query",
-      postJson({ query: "How do I reset my password?", adapterId: "sample" }),
+      postJson({ query: "How do I calibrate the spectrograph?", adapterId: "sample" }),
     );
     expect(res.status).toBe(200);
     const payload = await readJson(res);
     expect(payload.retrievedChunks.length).toBeGreaterThan(0);
-    expect(payload.prompt.fullPrompt).toContain("[Source: help/accounts.md]");
+    expect(payload.prompt.fullPrompt).toContain("[Source: instruments/spectrograph.md]");
     expect(payload.response.error).toMatchObject({
       code: "GENERATION_FAILED",
       hint: expect.stringMatching(/ANTHROPIC_API_KEY/),
@@ -329,7 +329,7 @@ describe("TC-ATT-013 test mode attributes answers offline", () => {
     const { app } = testApp();
     const res = await app.request(
       "/query",
-      postJson({ query: "How do I reset my password?", adapterId: "sample" }),
+      postJson({ query: "How do I calibrate the spectrograph?", adapterId: "sample" }),
     );
     const payload = InspectionPayloadSchema.parse(await readJson(res));
     expect(payload.response.attributionStatus).toBe("complete");

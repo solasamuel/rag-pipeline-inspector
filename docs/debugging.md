@@ -20,7 +20,7 @@ The sample store has a query for most of these; see [fixtures/README.md](../fixt
   store was built with (`embeddingProvider`), then look at chunking: the answer may be split across
   two chunks, or buried in a long chunk about something else.
 
-Sample: *How long does express shipping take?* — the answer scores 0.625 and the default threshold
+Sample: *What exposure time should I use for flat fields?* — the answer scores 0.620 and the default threshold
 is 0.70.
 
 ## The answer is confidently wrong, or mixes two versions
@@ -33,8 +33,8 @@ version won.
 
 Fix the data (remove or mark the outdated document), or add metadata filtering in your app.
 
-Sample: *How many days do I have to return an item for a refund?* — the 30-day and the archived
-14-day policy both score 0.789.
+Sample: *What value of the Hubble constant should I use?* — the current Planck 2018 value and the
+superseded 2001 HST Key Project value both score 0.758.
 
 ## The model ignores good context
 
@@ -47,7 +47,7 @@ Look at the system prompt template in the **Injected prompt** panel: does it tel
 answer from the context? Template warnings flag an instruction that contradicts using it
 ("Contradicts using the retrieved context: …"). Tighten the instructions and re-run.
 
-Sample, in test mode (`RPI_TEST_MODE=1`): *Can I pay with PayPal?*
+Sample, in test mode (`RPI_TEST_MODE=1`): *What causes the redshift of distant galaxies?*
 
 ## The prompt doesn't look like what you expected
 

@@ -3,9 +3,9 @@ import { claudeStreamResponse, claudeToolResponse } from "@rpi/testing";
 const SOURCE_BLOCK = /\[Source: ([^\]]+)\][^\n]*\n([^\n]+)/;
 
 /** Test mode answers this query from "model knowledge", ignoring the relevant chunk it retrieves. */
-export const UNGROUNDED_QUERY = "Can I pay with PayPal?";
+export const UNGROUNDED_QUERY = "What causes the redshift of distant galaxies?";
 const UNGROUNDED_ANSWER =
-  "Most online shops take the major credit cards. Digital wallets are increasingly common at checkout. Check the payment page before you order.";
+  "Distant galaxies look redder for many possible reasons. One old idea is that light slowly loses energy on long journeys. Astronomers still debate the question.";
 
 const words = (text: string) => new Set(text.toLowerCase().match(/[a-z]{4,}/g) ?? []);
 

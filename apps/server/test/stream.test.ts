@@ -13,7 +13,7 @@ import { createApp } from "../src/app";
 import { captureLogs, postJson, readJson, testApp } from "./helpers";
 
 const QUERY = {
-  query: "How many days do I have to return an item for a refund?",
+  query: "What value of the Hubble constant should I use?",
   adapterId: "sample",
 };
 
