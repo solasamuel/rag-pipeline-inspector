@@ -25,17 +25,17 @@ An array of chunks. Every vector must have the same number of dimensions, and `i
 ```json
 [
   {
-    "id": "policies/refunds.md#0",
-    "text": "Refunds are issued to the original payment method within 5 working days.",
-    "source": "policies/refunds.md",
+    "id": "reference/cosmology.md#0",
+    "text": "Use a Hubble constant value of 67.4 km/s per megaparsec, from the Planck 2018 microwave background data.",
+    "source": "reference/cosmology.md",
     "embedding": [0.0123, -0.0456, 0.0789],
-    "metadata": { "section": "Refunds" }
+    "metadata": { "section": "Cosmological parameters" }
   }
 ]
 ```
 
 `metadata` is optional and shown with each chunk. `source` is what the prompt cites
-(`[Source: policies/refunds.md]`) and what attribution links back to.
+(`[Source: reference/cosmology.md]`) and what attribution links back to.
 
 ## Embeddings
 

@@ -1,4 +1,4 @@
-export const SAMPLE_QUERY = "How many days do I have to return an item for a refund?";
+export const SAMPLE_QUERY = "What value of the Hubble constant should I use?";
 
 /** First-run guidance: the diagnostic loop, and a sample query against the bundled store. */
 export function Onboarding({
@@ -35,8 +35,8 @@ export function Onboarding({
             Try a sample query
           </button>{" "}
           <span className="muted">
-            Runs <q>{SAMPLE_QUERY}</q> against the bundled sample store, where two conflicting
-            refund policies tie.
+            Runs <q>{SAMPLE_QUERY}</q> against the bundled sample store, where a current and a
+            superseded Hubble constant tie.
           </span>
         </p>
       )}

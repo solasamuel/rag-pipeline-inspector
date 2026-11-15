@@ -1,115 +1,125 @@
 [
   {
-    "source": "policies/refunds.md",
+    "source": "reference/cosmology.md",
     "chunks": [
-      "You can return any unused item within 30 days of delivery for a full refund to your original payment method.",
-      "Refunds are issued to the original payment method within 5 business days of us receiving the return at our warehouse.",
-      "Sale items marked final sale cannot be returned or refunded. Gift cards are also non-refundable.",
-      "To start a return, sign in to your account, open the order and choose Return items. We email a prepaid label."
+      "Use a Hubble constant value of 67.4 km/s per megaparsec, from the Planck 2018 microwave background data.",
+      "The universe is about 13.8 billion years old. The cosmic microwave background has a mean temperature of 2.725 kelvin.",
+      "Ordinary matter makes up about 5% of the energy density of the universe, dark matter about 27% and dark energy about 68%.",
+      "Distances to nearby galaxies are measured with Cepheid variables, whose pulsation period reveals their true luminosity."
     ]
   },
   {
-    "source": "archive/refunds-2023.md",
+    "source": "archive/cosmology-2001.md",
     "chunks": [
-      "You can return an item within 14 days of delivery for a refund. This policy was effective until December 2023.",
-      "Under the 2023 policy, refunds were issued as store credit unless the item arrived damaged."
+      "Use a Hubble constant value of 72 km/s per megaparsec, from the 2001 HST Key Project. Superseded in 2019.",
+      "Under the 2001 reference values, the age of the universe was quoted as 12 to 14 billion years."
     ]
   },
   {
-    "source": "policies/shipping.md",
+    "source": "reference/galaxies.md",
     "chunks": [
-      "Standard shipping takes 3 to 5 working days within the UK and is free on orders over £50.",
-      "Express shipping delivers the next working day if you order before 2pm. It costs £6.95 per order.",
-      "We ship to the EU, the US and Canada. International delivery takes 7 to 12 working days and duties are collected at checkout.",
-      "Once your order ships we send a tracking link by email. Tracking can take 24 hours to show the first scan."
+      "The redshift of distant galaxies is caused by the expansion of space: light is stretched as it travels, so more distant galaxies show larger redshifts.",
+      "The Milky Way is a barred spiral about 100,000 light-years across, containing between 100 and 400 billion stars.",
+      "The Andromeda galaxy is approaching the Milky Way at about 110 km/s, and the two may merge within the next 10 billion years.",
+      "Elliptical galaxies contain mostly old, red stars and little cold gas, so they form few new stars."
     ]
   },
   {
-    "source": "policies/warranty.md",
+    "source": "reference/stars.md",
     "chunks": [
-      "All Larkspur tents, packs and jackets carry a two-year warranty against manufacturing defects.",
-      "The warranty does not cover normal wear and tear, accidental damage, or damage caused by improper care or modification.",
-      "To make a warranty claim, email photos of the defect and your order number to warranty@larkspur.example. We reply within 3 working days.",
-      "If a warranty claim is approved we repair the item first. If repair is not possible we replace it or issue store credit."
+      "The Sun is a G2V yellow dwarf with an effective surface temperature of 5,772 K.",
+      "Stars more massive than about eight solar masses end their lives as core-collapse supernovae.",
+      "A star's spectral class, from O through M, follows its surface temperature, from hottest to coolest.",
+      "White dwarfs are supported by electron degeneracy pressure and cannot exceed about 1.4 solar masses."
     ]
   },
   {
-    "source": "help/accounts.md",
+    "source": "reference/exoplanets.md",
     "chunks": [
-      "To reset your password, choose Forgot password on the sign-in page and follow the link we email you. The link expires after one hour.",
-      "You can change your delivery address in Account settings until the order is marked as dispatched.",
-      "To delete your account, contact support. We remove personal data within 30 days, except records we must keep for tax purposes.",
-      "Larkspur Rewards members earn one point per pound spent. 500 points can be redeemed for a £5 voucher."
+      "The transit method detects a planet from the small, periodic dip in brightness as it crosses its host star.",
+      "Radial-velocity surveys measure the Doppler wobble a planet induces in its star, which gives the planet's minimum mass.",
+      "A planet in the habitable zone receives enough starlight for liquid water to exist on its surface, given a suitable atmosphere."
     ]
   },
   {
-    "source": "guides/sizing.md",
+    "source": "instruments/spectrograph.md",
     "chunks": [
-      "Our jackets follow standard UK sizing. If you are between sizes, choose the larger size to allow room for layers.",
-      "Hiking boots run half a size small. We recommend ordering half a size up and trying them with your usual hiking socks.",
-      "Sleeping bag sizes: Regular fits people up to 183 cm tall and Long fits people up to 198 cm tall."
+      "To calibrate the spectrograph, bracket every target with thorium-argon arcs. The spectrograph pipeline then fits the wavelength solution.",
+      "The échelle unit reaches a resolving power of about 20,000 at 600 nm with the 1-arcsecond slit.",
+      "Science targets fainter than magnitude 14 need the low-resolution grating for a useful signal-to-noise ratio."
     ]
   },
   {
-    "source": "guides/care.md",
+    "source": "instruments/camera.md",
     "chunks": [
-      "Wash waterproof jackets at 30°C with a technical cleaner, then tumble dry on low to reactivate the water-repellent finish.",
-      "Never machine wash a down sleeping bag with regular detergent. Use a down wash and dry it with tennis balls to restore loft.",
-      "Pitch your tent and let it dry fully before storing it, otherwise mould can damage the fabric and coatings.",
-      "Treat leather boots with wax every few months and let them dry naturally away from radiators."
+      "Take flat fields on the illuminated dome screen or in twilight. Aim for 2 to 5 seconds, reaching about half of full well.",
+      "The CCD is cooled to −100 °C with liquid nitrogen; let it settle for 30 minutes before starting science images.",
+      "Bias and dark calibration images must match the readout mode and temperature of the science images they correct.",
+      "The detector saturates at about 65,000 counts per pixel. Keep bright targets below 40,000 counts to stay in the linear range."
     ]
   },
   {
-    "source": "stores/locations.md",
+    "source": "instruments/telescope.md",
     "chunks": [
-      "Our flagship store is at 12 Canal Street, Manchester. It is open 9am to 6pm Monday to Saturday and 11am to 5pm on Sunday.",
-      "The Edinburgh store on Rose Street offers free boot fitting appointments, bookable online.",
-      "You can collect online orders in store. Click and collect orders are ready within 2 hours during opening times."
+      "The main telescope is a 1.8 m Ritchey–Chrétien reflector on an altitude-azimuth mount, working at f/8.",
+      "Pointing is accurate to about 5 arcseconds after the evening pointing model is loaded.",
+      "The telescope cannot point below 15 degrees altitude, and the dome closes automatically when wind gusts exceed 50 km/h."
     ]
   },
   {
-    "source": "help/payments.md",
+    "source": "facilities/site.md",
     "chunks": [
-      "We accept Visa, Mastercard, American Express, PayPal and Apple Pay. We do not accept cheques.",
-      "Pay in three interest-free instalments with Klarna on orders over £30, subject to approval.",
-      "Prices include UK VAT. Orders shipped outside the UK are charged without VAT, plus any local duties."
+      "Halden Ridge Observatory sits at 2,340 m above sea level, where the median seeing is 0.8 arcseconds.",
+      "Around 240 nights per year are clear enough for photometry, most of them between October and April.",
+      "Light pollution is limited by a dark-sky reserve within 30 km of the summit."
     ]
   },
   {
-    "source": "help/orders.md",
+    "source": "observing/proposals.md",
     "chunks": [
-      "You can cancel an order within one hour of placing it from the order page. After that, wait for delivery and start a return.",
-      "If an item arrives damaged or the wrong item is sent, contact us within 7 days and we will send a replacement at no cost.",
-      "Orders placed on weekends are processed on the next working day."
+      "Applications for telescope nights are due on 1 March and 1 September. The allocation panel announces results six weeks later.",
+      "Every application must state the targets, the instrument, the required seeing and the signal-to-noise goal.",
+      "Raw data stay proprietary to the observing team for 12 months, then become public in the archive."
     ]
   },
   {
-    "source": "company/careers.md",
+    "source": "observing/night-log.md",
     "chunks": [
-      "Larkspur is hiring seasonal retail staff for our Manchester and Edinburgh stores. Applications open in September.",
-      "We offer a 40% staff discount, two volunteering days per year and a cycle-to-work scheme."
+      "Record the start and end of every observation, the weather and any fault in the night log.",
+      "Close the dome when relative humidity rises above 85% or when the dew point is within 2 °C of the air temperature."
     ]
   },
   {
-    "source": "company/press-release-2024.md",
+    "source": "safety/cryogenics.md",
     "chunks": [
-      "Larkspur Outfitters opened its first Scottish store in Edinburgh in March 2024, creating 25 local jobs.",
-      "Our Trailhead tent range won Best Lightweight Tent at the 2024 Outdoor Gear Awards."
+      "Wear a face shield and insulated gloves when filling the CCD dewar with liquid nitrogen.",
+      "Never fill a dewar in a closed room: the oxygen monitor alarms below 19.5% oxygen."
     ]
   },
   {
-    "source": "company/sustainability.md",
+    "source": "safety/solar.md",
     "chunks": [
-      "Since 2022 all Larkspur jackets use PFC-free water-repellent coatings and recycled face fabrics.",
-      "Our repair service fixes zips, seams and buckles for a flat fee, keeping kit out of landfill.",
-      "We publish a yearly impact report covering carbon emissions, packaging and supplier audits."
+      "Never point any telescope at the Sun without a certified full-aperture solar filter fitted over the front."
     ]
   },
   {
-    "source": "guides/trip-planning.md",
+    "source": "data/photometry.md",
     "chunks": [
-      "For a weekend hike in the Lake District, pack waterproofs, a map and compass, spare layers and enough food and water.",
-      "Check the mountain weather forecast before setting out and tell someone your route and expected return time."
+      "Magnitudes are calibrated against Landolt standard fields observed on the same night at a similar airmass.",
+      "The pipeline writes reduced images as FITS files with the world coordinate system solved against Gaia."
+    ]
+  },
+  {
+    "source": "outreach/public-nights.md",
+    "chunks": [
+      "Public observing nights are held on the first Friday of each month. Entry is free and no booking is needed.",
+      "Visitors should bring warm clothes: the summit is often near freezing after dark, even in summer."
+    ]
+  },
+  {
+    "source": "news/press-release-2024.md",
+    "chunks": [
+      "In 2024 the observatory joined a survey that monitors nearby galaxies for new supernovae every clear night."
     ]
   }
 ]
