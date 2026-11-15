@@ -2,15 +2,22 @@
   --bg: #f7f7f5;
   --panel: #ffffff;
   --text: #1f2328;
-  --muted: #5f6672;
+  /* Every text colour is at least 7:1 on every background below (WCAG 1.4.6, TC-UI-023). */
+  --muted: #454b55;
   --border: #d8dbe0;
-  --accent: #3b5bdb;
+  --accent: #2a43ad;
+  --on-fill: #ffffff;
   --system: #e7f0ff;
   --chunks: #fff4d6;
   --chunk-border: #d9a400;
   --query: #e3f7e8;
   --error-bg: #fff0f0;
-  --error: #b42318;
+  --error: #8f1b12;
+  --warn: #663f00;
+  --notice-bg: #fff8e1;
+  --drift-bg: #fff7e0;
+  --rejected-bg: #fafafa;
+  line-height: 1.5;
   font-family:
     system-ui,
     -apple-system,
@@ -33,8 +40,46 @@ textarea {
   font: inherit;
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Targets are at least 44×44 CSS px (WCAG 2.5.5, TC-UI-024). */
+button,
+select,
+input:not([type="range"]):not([type="file"]),
+summary {
+  min-height: 2.75rem;
+}
+button {
+  min-width: 2.75rem;
+  padding: 0.5rem 0.9rem;
+}
+input[type="range"] {
+  min-height: 2.75rem;
+}
+summary {
+  padding-block: 0.6rem;
+}
+
+/* Lines of text stay under 80 characters (WCAG 1.4.8, TC-UI-026). */
+p,
+li,
+dd,
+.chunk-text,
+.chunk-preview,
+.response-text,
+.prompt {
+  max-width: 80ch;
+}
+
+/* No motion from interactions when the user asks for less (WCAG 2.3.3, TC-UI-028). */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 .app {
@@ -43,21 +88,28 @@ textarea {
   height: 100vh;
 }
 .app-header {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title actions"
+    "bar bar";
+  align-items: center;
+  gap: 0.5rem 1rem;
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
   background: var(--panel);
 }
 .app-header h1 {
-  margin: 0 0 0.5rem;
+  grid-area: title;
+  margin: 0;
   font-size: 1.1rem;
 }
 
 .header-actions {
-  position: absolute;
-  top: 0.6rem;
-  right: 1rem;
+  grid-area: actions;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.5rem;
 }
 .header-actions button[aria-pressed="true"] {
@@ -68,7 +120,7 @@ textarea {
   margin: 0;
   padding: 0.4rem 1rem;
   font-size: 0.85rem;
-  background: #fff8e1;
+  background: var(--notice-bg);
   border-bottom: 1px solid var(--border);
 }
 .history-drawer {
@@ -128,6 +180,7 @@ button.danger {
 }
 
 .query-bar {
+  grid-area: bar;
   display: flex;
   gap: 0.75rem;
   align-items: flex-end;
@@ -152,7 +205,7 @@ button.danger {
 }
 .query-bar button[type="submit"] {
   background: var(--accent);
-  color: white;
+  color: var(--on-fill);
   border: 0;
   border-radius: 6px;
   padding: 0.5rem 1.25rem;
@@ -191,9 +244,15 @@ button.danger {
   margin: 0.3rem 0 0;
   padding: 0;
   list-style: none;
-  color: #8a5a00;
+  color: var(--warn);
 }
 
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
 .panels {
   flex: 1;
   display: grid;
@@ -349,7 +408,7 @@ button.danger {
 }
 .hint-note {
   font-size: 0.8rem;
-  color: #8a5a00;
+  color: var(--warn);
   margin: 0 0 0.6rem;
 }
 .rejected-section {
@@ -371,7 +430,7 @@ button.danger {
   border-radius: 6px;
   padding: 0.5rem;
   margin-bottom: 0.5rem;
-  background: #fafafa;
+  background: var(--rejected-bg);
   color: var(--muted);
 }
 .rejected-chunk .score-fill {
@@ -441,7 +500,7 @@ button.danger {
   font-family: ui-monospace, monospace;
 }
 .drift-banner {
-  background: #fff7e0;
+  background: var(--drift-bg);
   border: 1px solid #e8c766;
   border-radius: 6px;
   padding: 0.5rem 0.7rem;
@@ -456,7 +515,7 @@ button.danger {
   gap: 0.5rem;
 }
 /* Greyscale rather than opacity: a stale response must look out of date, but stay readable at
-   WCAG AA contrast (TC-UI-021). */
+   WCAG AAA contrast (TC-UI-023). */
 .panel.stale {
   border-style: dashed;
 }
@@ -467,7 +526,7 @@ button.danger {
   margin: 0 0 0.5rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #8a5a00;
+  color: var(--warn);
 }
 .legend {
   display: flex;
@@ -485,7 +544,7 @@ button.danger {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 0.8rem;
-  line-height: 1.45;
+  line-height: 1.5;
   margin: 0;
 }
 .section-system {
@@ -504,7 +563,7 @@ button.danger {
 .boundary {
   display: inline-block;
   font-weight: 700;
-  color: white;
+  color: var(--on-fill);
   background: var(--muted);
   border-radius: 3px;
   padding: 0 0.3rem;
@@ -556,7 +615,7 @@ button.danger {
 }
 .template-input {
   font:
-    0.8rem/1.45 ui-monospace,
+    0.8rem/1.5 ui-monospace,
     Menlo,
     monospace;
   border: 1px solid var(--border);
@@ -605,7 +664,7 @@ button.danger {
 }
 .ordering-note {
   font-size: 0.78rem;
-  color: var(--chunk-border);
+  color: var(--warn);
   font-weight: 600;
 }
 mark.conflict {
@@ -623,7 +682,7 @@ mark.conflict {
   outline-offset: 1px;
 }
 .attributed-text .sentence:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--accent);
 }
 .attributed-text .attributed {
   background: color-mix(in srgb, var(--attribution-colour) var(--attribution-tint), var(--panel));
@@ -908,4 +967,31 @@ li[data-only="true"] .compare-badge {
   display: flex;
   gap: 0.5rem;
   justify-content: flex-end;
+}
+
+/* Glossary (WCAG 3.1.3, 3.1.4, 3.3.5) */
+.glossary {
+  padding: 0.75rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.glossary h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.glossary dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 0.5rem 1.5rem;
+}
+.glossary dt {
+  font-weight: 600;
+}
+.glossary dd {
+  margin: 0;
+}
+abbr[title] {
+  text-decoration: underline dotted;
+  cursor: help;
 }

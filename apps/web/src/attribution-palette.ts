@@ -14,9 +14,9 @@ export const ATTRIBUTION_PALETTE = [
 
 /**
  * Strongest tint of a palette colour behind response text. At full strength the darker colours
- * (blue, vermillion) fall below 4.5:1 against body text; at 60% every colour stays above 6:1.
+ * (blue, vermillion) fall below 7:1 against body text; at 50% every colour stays above 7:1 (WCAG AAA).
  */
-export const MAX_TINT = 0.6;
+export const MAX_TINT = 0.5;
 
 /** Colour for the chunk at this injection index; repeats beyond the palette. */
 export const colourFor = (chunkIndex: number): string =>
