@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { QUERY_DEFAULTS, diffChunkSets, summariseAttribution } from "@rpi/shared";
 import type { AdapterSummary, InspectionPayload, QueryRequest } from "@rpi/shared";
 import type { ApiClient, ServerDefaults } from "../api/client";
 import { toRunError } from "../state/inspection";
 import type { RunError } from "../state/inspection";
+import { TermHelp } from "./Glossary";
 import { ScoreHistogram } from "./ScoreHistogram";
 
 type Side = "Left" | "Right";
@@ -37,6 +38,7 @@ function ConfigFields({
   onChange: (config: SideConfig) => void;
 }) {
   const set = (patch: Partial<SideConfig>) => onChange({ ...config, ...patch });
+  const helpId = useId();
   return (
     <fieldset className="compare-config">
       <legend>{side}</legend>
@@ -56,8 +58,10 @@ function ConfigFields({
       </label>
       <label>
         Top K
+        <TermHelp id={`${helpId}-topk`} term="Top K" />
         <input
           aria-label="Top K"
+          aria-describedby={`${helpId}-topk`}
           type="number"
           min={1}
           max={50}
@@ -67,8 +71,10 @@ function ConfigFields({
       </label>
       <label>
         Threshold
+        <TermHelp id={`${helpId}-threshold`} term="Threshold" />
         <input
           aria-label="Threshold"
+          aria-describedby={`${helpId}-threshold`}
           type="number"
           min={0}
           max={1}

@@ -178,8 +178,8 @@ describe("TC-UI-017 colour is not the only attribution signal", () => {
   });
 });
 
-describe("TC-UI-017 attributed text keeps WCAG AA contrast", () => {
-  it("body text stays above 4.5:1 on the strongest tint of every palette colour", () => {
+describe("TC-UI-017 attributed text keeps WCAG AAA contrast", () => {
+  it("body text stays above 7:1 on the strongest tint of every palette colour", () => {
     const channel = (c: number) => {
       const v = c / 255;
       return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -191,7 +191,7 @@ describe("TC-UI-017 attributed text keeps WCAG AA contrast", () => {
     for (const colour of ATTRIBUTION_PALETTE) {
       // color-mix(in srgb, colour MAX_TINT, white)
       const mixed = rgb(colour).map((c) => c * MAX_TINT + 255 * (1 - MAX_TINT));
-      expect((luminance(mixed) + 0.05) / (text + 0.05), colour).toBeGreaterThanOrEqual(4.5);
+      expect((luminance(mixed) + 0.05) / (text + 0.05), colour).toBeGreaterThanOrEqual(7);
     }
   });
 });

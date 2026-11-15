@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { QUERY_DEFAULTS } from "@rpi/shared";
 import type { AdapterSummary, QueryRequest } from "@rpi/shared";
 import type { ServerDefaults } from "../api/client";
+import { TermHelp } from "./Glossary";
 
 export interface QueryBarProps {
   adapters: AdapterSummary[];
@@ -28,6 +29,7 @@ export function QueryBar({
   onRun,
   onCancel,
 }: QueryBarProps) {
+  const helpId = useId();
   // Unset until the user changes them, so server defaults and adapter list apply when they load.
   const [selectedAdapter, setSelectedAdapter] = useState<string>();
   const [topKInput, setTopK] = useState<string>();
@@ -80,8 +82,10 @@ export function QueryBar({
       </label>
       <label>
         Top K
+        <TermHelp id={`${helpId}-topk`} term="Top K" />
         <input
           aria-label="Top K"
+          aria-describedby={`${helpId}-topk`}
           type="number"
           min={1}
           max={50}
@@ -91,8 +95,10 @@ export function QueryBar({
       </label>
       <label>
         Threshold
+        <TermHelp id={`${helpId}-threshold`} term="Threshold" />
         <input
           aria-label="Threshold"
+          aria-describedby={`${helpId}-threshold`}
           type="number"
           min={0}
           max={1}
