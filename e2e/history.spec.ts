@@ -20,24 +20,24 @@ test("TC-HIS-003 restore from history brings back payload, threshold and templat
   // First run: threshold 0.6 and an edited template.
   await threshold.fill("0.6");
   await template.fill("First run template.\n\n{{chunks}}");
-  await run(page, "How do I reset my password?");
+  await run(page, "How do I calibrate the spectrograph?");
 
   // Second run: different threshold and template.
   await threshold.fill("0.75");
   await template.fill("Second run template.\n\n{{chunks}}");
-  await run(page, "How long does express shipping take?");
+  await run(page, "What exposure time should I use for flat fields?");
 
   await page.getByRole("button", { name: "History (2)" }).click();
   const drawer = page.getByRole("region", { name: "History" });
   const entries = drawer.getByRole("listitem");
   await expect(entries).toHaveCount(2);
-  await expect(entries.nth(1)).toContainText("How do I reset my password?");
+  await expect(entries.nth(1)).toContainText("How do I calibrate the spectrograph?");
   await entries
     .nth(1)
     .getByRole("button", { name: /restore/i })
     .click();
 
-  await expect(summaryQuery(page)).toHaveText("How do I reset my password?");
+  await expect(summaryQuery(page)).toHaveText("How do I calibrate the spectrograph?");
   await expect(threshold).toHaveValue("0.6");
   await expect(template).toHaveValue("First run template.\n\n{{chunks}}");
   await expect(

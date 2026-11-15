@@ -34,7 +34,7 @@ for _ in $(seq 1 120); do
 done
 curl -sf http://localhost:5173/ | grep -q '<div id="root">' || { echo "UI did not start"; cat /tmp/app.log; exit 1; }
 curl -sf -X POST http://127.0.0.1:3333/query -H 'content-type: application/json' \
-  -d '{"query":"How do I reset my password?","adapterId":"sample"}' | grep -q '"retrievedChunks":\[{' \
+  -d '{"query":"How do I calibrate the spectrograph?","adapterId":"sample"}' | grep -q '"retrievedChunks":\[{' \
   || { echo "sample query failed"; cat /tmp/app.log; exit 1; }
 elapsed=$(( $(date +%s) - start ))
 echo "first inspection after ${elapsed}s (budget 300s)"

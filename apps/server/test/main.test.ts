@@ -99,7 +99,10 @@ describe("CLI entrypoint (TK-12.02.02)", () => {
       const query = await fetch(`${base}/query`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ query: "How do I reset my password?", adapterId: "sample" }),
+        body: JSON.stringify({
+          query: "How do I calibrate the spectrograph?",
+          adapterId: "sample",
+        }),
       });
       expect(query.status).toBe(200);
     } finally {

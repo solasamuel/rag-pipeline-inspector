@@ -113,7 +113,7 @@ export const PERF_CASES: PerfCase[] = [
       });
       const app = createApp({ config, ...createRuntime(config, () => {}) });
       const body = JSON.stringify({
-        query: "How many days do I have to return an item for a refund?",
+        query: "What value of the Hubble constant should I use?",
         adapterId: "sample",
       });
       return async () => {
