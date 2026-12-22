@@ -1,21 +1,45 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { QUERY_DEFAULTS, diffChunkSets, summariseAttribution } from "@rpi/shared";
-import type { AdapterSummary, InspectionPayload, QueryRequest } from "@rpi/shared";
+import type { AdapterSummary, InspectionPayload, QueryRequest, ScoreMetric } from "@rpi/shared";
 import type { ApiClient, ServerDefaults } from "../api/client";
 import { toRunError } from "../state/inspection";
 import type { RunError } from "../state/inspection";
 import { TermHelp } from "./Glossary";
-import { ScoreHistogram } from "./ScoreHistogram";
+import { DecisionHistogram, ScoreHistogram } from "./ScoreHistogram";
 
 type Side = "Left" | "Right";
 
+/**
+ * One compare side: adapter, selection (threshold and Top K, or budget) and template. The
+ * generation provider joins it in EP-15 (ARCHITECTURE §18.9, §19.5).
+ */
 interface SideConfig {
   adapterId: string;
   topK: string;
   threshold: string;
+  /** Budget-selecting adapters only; empty means the remote default. */
+  budget: string;
   template: string;
 }
+
+/** The other side's view of a shared chunk. */
+interface Pairing {
+  matchedBy: "id" | "text" | "overlap";
+  otherSide: "left" | "right";
+  otherRank: number;
+}
+
+const SCALE_NAMES: Record<ScoreMetric, string> = {
+  rank_fusion: "relative fused score",
+  cosine_similarity: "cosine similarity",
+  cosine_distance: "cosine similarity (from cosine distance)",
+  l2: "similarity from L2 distance",
+  inner_product: "similarity from inner product",
+};
+
+const selectsByBudget = (adapters: readonly AdapterSummary[], adapterId: string) =>
+  adapters.find((a) => a.id === adapterId)?.capabilities?.selection === "budget";
 
 type SideResult =
   | { status: "idle" }
@@ -56,33 +80,55 @@ function ConfigFields({
           ))}
         </select>
       </label>
-      <label>
-        Top K
-        <TermHelp id={`${helpId}-topk`} term="Top K" />
-        <input
-          aria-label="Top K"
-          aria-describedby={`${helpId}-topk`}
-          type="number"
-          min={1}
-          max={50}
-          value={config.topK}
-          onChange={(e) => set({ topK: e.target.value })}
-        />
-      </label>
-      <label>
-        Threshold
-        <TermHelp id={`${helpId}-threshold`} term="Threshold" />
-        <input
-          aria-label="Threshold"
-          aria-describedby={`${helpId}-threshold`}
-          type="number"
-          min={0}
-          max={1}
-          step={0.05}
-          value={config.threshold}
-          onChange={(e) => set({ threshold: e.target.value })}
-        />
-      </label>
+      {selectsByBudget(adapters, config.adapterId) ? (
+        <label>
+          Budget (tokens)
+          <input
+            aria-label="Budget (tokens)"
+            aria-describedby={`${helpId}-budget`}
+            type="number"
+            step={50}
+            placeholder={String(
+              adapters.find((a) => a.id === config.adapterId)?.capabilities?.budget?.default ?? "",
+            )}
+            value={config.budget}
+            onChange={(e) => set({ budget: e.target.value })}
+          />
+          <span id={`${helpId}-budget`} className="field-help">
+            This pipeline selects by token budget; empty uses its default.
+          </span>
+        </label>
+      ) : (
+        <>
+          <label>
+            Top K
+            <TermHelp id={`${helpId}-topk`} term="Top K" />
+            <input
+              aria-label="Top K"
+              aria-describedby={`${helpId}-topk`}
+              type="number"
+              min={1}
+              max={50}
+              value={config.topK}
+              onChange={(e) => set({ topK: e.target.value })}
+            />
+          </label>
+          <label>
+            Threshold
+            <TermHelp id={`${helpId}-threshold`} term="Threshold" />
+            <input
+              aria-label="Threshold"
+              aria-describedby={`${helpId}-threshold`}
+              type="number"
+              min={0}
+              max={1}
+              step={0.05}
+              value={config.threshold}
+              onChange={(e) => set({ threshold: e.target.value })}
+            />
+          </label>
+        </>
+      )}
       <label className="compare-template">
         System prompt template
         <textarea
@@ -100,11 +146,17 @@ function SideResultView({
   side,
   result,
   onlyIds,
+  pairings,
+  ranksOnly,
 }: {
   side: Side;
   result: SideResult;
   /** Accepted chunks not on the other side, once both sides have results. */
   onlyIds: Set<string> | undefined;
+  /** Shared chunks of this side, by id. */
+  pairings: Map<string, Pairing> | undefined;
+  /** Either side is a rank fusion: show ranks and no scores. */
+  ranksOnly: boolean;
 }) {
   return (
     <section
@@ -121,47 +173,90 @@ function SideResultView({
           {result.error.hint && <p className="hint">{result.error.hint}</p>}
         </div>
       )}
-      {result.status === "success" && <SuccessView payload={result.payload} onlyIds={onlyIds} />}
+      {result.status === "success" && (
+        <SuccessView
+          payload={result.payload}
+          onlyIds={onlyIds}
+          pairings={pairings}
+          ranksOnly={ranksOnly}
+        />
+      )}
     </section>
   );
+}
+
+function pairingText(pairing: Pairing) {
+  const kind = pairing.matchedBy === "overlap" ? "overlaps" : "in both";
+  return `${kind} · ${pairing.otherSide} #${pairing.otherRank}`;
 }
 
 function SuccessView({
   payload,
   onlyIds,
+  pairings,
+  ranksOnly,
 }: {
   payload: InspectionPayload;
   onlyIds: Set<string> | undefined;
+  pairings: Map<string, Pairing> | undefined;
+  ranksOnly: boolean;
 }) {
   const chunks = accepted(payload);
   const { response } = payload;
+  const { pipeline } = payload.metadata;
   const summary = response.attribution.length > 0 && summariseAttribution(response.attribution);
   return (
     <>
-      <p className="compare-summary">
-        {payload.request.adapterId} · top {payload.request.topK} · threshold{" "}
-        {payload.request.threshold.toFixed(2)} · {chunks.length} accepted
-      </p>
-      <ScoreHistogram
-        histogram={payload.metadata.scoreHistogram}
-        threshold={payload.request.threshold}
-      />
+      {pipeline ? (
+        <p className="compare-summary">
+          {payload.request.adapterId} · budget {payload.request.budgetTokens} · {chunks.length}{" "}
+          packed · {pipeline.budget.used} / {payload.request.budgetTokens} tokens
+        </p>
+      ) : (
+        <p className="compare-summary">
+          {payload.request.adapterId} · top {payload.request.topK} · threshold{" "}
+          {payload.request.threshold.toFixed(2)} · {chunks.length} accepted
+        </p>
+      )}
+      {pipeline ? (
+        <DecisionHistogram
+          decisions={payload.retrievedChunks.map((chunk) => ({
+            score: chunk.score,
+            packed: !chunk.rejected,
+          }))}
+        />
+      ) : (
+        <ScoreHistogram
+          histogram={payload.metadata.scoreHistogram}
+          threshold={payload.request.threshold}
+        />
+      )}
       {chunks.length === 0 ? (
         <p className="empty">No chunks passed the threshold.</p>
       ) : (
         <ol className="compare-chunks" aria-label="Accepted chunks">
           {chunks.map((chunk) => {
             const only = onlyIds?.has(chunk.id);
+            const pairing = pairings?.get(chunk.id);
+            // Ranks across scales: the other side's rank, never a score difference (§18.9).
+            const badge = only
+              ? "only here"
+              : ranksOnly && pairing
+                ? pairingText(pairing)
+                : pairing?.matchedBy === "overlap"
+                  ? "overlaps"
+                  : "in both";
             return (
               <li
                 key={chunk.id}
-                aria-label={`Chunk ${chunk.source}${only ? ", only here" : onlyIds ? ", in both" : ""}`}
+                aria-label={`Chunk ${chunk.source}${onlyIds ? `, ${badge}` : ""}`}
+                data-chunk-id={chunk.id}
                 data-only={only ? "true" : undefined}
               >
                 <span className="compare-rank">#{chunk.rank}</span>
                 <span className="compare-source">{chunk.source}</span>
-                <span className="compare-score">{chunk.score.toFixed(2)}</span>
-                {onlyIds && <span className="compare-badge">{only ? "only here" : "in both"}</span>}
+                {!ranksOnly && <span className="compare-score">{chunk.score.toFixed(2)}</span>}
+                {onlyIds && <span className="compare-badge">{badge}</span>}
               </li>
             );
           })}
@@ -205,6 +300,7 @@ export function CompareView({
     adapterId: adapters.find((a) => a.status !== "error")?.id ?? adapters[0]?.id ?? "",
     topK: String(defaults?.topK ?? QUERY_DEFAULTS.topK),
     threshold: String(defaults?.threshold ?? QUERY_DEFAULTS.threshold),
+    budget: "",
     template: initialTemplate,
   });
   const [query, setQuery] = useState(initialQuery);
@@ -228,13 +324,21 @@ export function CompareView({
     setResults({ Left: { status: "running" }, Right: { status: "running" } });
     for (const side of ["Left", "Right"] as const) {
       const config = configs[side];
-      const request: QueryRequest = {
-        query: query.trim(),
-        adapterId: config.adapterId,
-        topK: Number(config.topK),
-        threshold: Number(config.threshold),
-        systemPromptTemplate: config.template,
-      };
+      const budgetTokens = config.budget.trim() === "" ? undefined : Number(config.budget);
+      const request: QueryRequest = selectsByBudget(adapters, config.adapterId)
+        ? {
+            query: query.trim(),
+            adapterId: config.adapterId,
+            ...(budgetTokens !== undefined ? { budgetTokens } : {}),
+            systemPromptTemplate: config.template,
+          }
+        : {
+            query: query.trim(),
+            adapterId: config.adapterId,
+            topK: Number(config.topK),
+            threshold: Number(config.threshold),
+            systemPromptTemplate: config.template,
+          };
       api.query(request, current.signal).then(
         (payload) => {
           if (!current.signal.aborted)
@@ -254,6 +358,31 @@ export function CompareView({
       ? diffChunkSets(accepted(left.payload), accepted(right.payload))
       : undefined;
   const running = left.status === "running" || right.status === "running";
+  const both =
+    left.status === "success" && right.status === "success"
+      ? { left: left.payload, right: right.payload }
+      : undefined;
+  const ranksOnly =
+    both !== undefined &&
+    [both.left, both.right].some((p) => p.metadata.nativeMetric === "rank_fusion");
+  const leftPairings =
+    diff &&
+    new Map(
+      diff.shared.map((s): [string, Pairing] => [
+        s.left.id,
+        { matchedBy: s.matchedBy, otherSide: "right", otherRank: s.right.rank },
+      ]),
+    );
+  const rightPairings =
+    diff &&
+    new Map(
+      diff.shared.map((s): [string, Pairing] => [
+        s.right.id,
+        { matchedBy: s.matchedBy, otherSide: "left", otherRank: s.left.rank },
+      ]),
+    );
+  const leftIndex = both?.left.metadata.pipeline?.indexVersion;
+  const rightIndex = both?.right.metadata.pipeline?.indexVersion;
 
   return (
     <section className="compare" aria-label="Compare">
@@ -293,16 +422,32 @@ export function CompareView({
           {diff.rightOnly.length} only right
         </p>
       )}
+      {both && ranksOnly && (
+        <p className="compare-note">
+          Left: {SCALE_NAMES[both.left.metadata.nativeMetric]}. Right:{" "}
+          {SCALE_NAMES[both.right.metadata.nativeMetric]}. Compare ranks, not numbers.
+        </p>
+      )}
+      {leftIndex && rightIndex && leftIndex !== rightIndex && (
+        <p className="compare-note">
+          The two runs used different index versions (left {leftIndex}, right {rightIndex}), so
+          their candidates may differ.
+        </p>
+      )}
       <div className="compare-results">
         <SideResultView
           side="Left"
           result={left}
           onlyIds={diff && new Set(diff.leftOnly.map((c) => c.id))}
+          pairings={leftPairings}
+          ranksOnly={ranksOnly}
         />
         <SideResultView
           side="Right"
           result={right}
           onlyIds={diff && new Set(diff.rightOnly.map((c) => c.id))}
+          pairings={rightPairings}
+          ranksOnly={ranksOnly}
         />
       </div>
     </section>

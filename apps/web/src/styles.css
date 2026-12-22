@@ -898,6 +898,11 @@ mark.conflict {
   margin: 0;
   font-weight: 600;
 }
+.compare-note {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--warn);
+}
 .compare-result {
   background: var(--panel);
   border: 1px solid var(--border);

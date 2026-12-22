@@ -66,6 +66,12 @@ All notable changes to this project are documented here. The format follows
   marker. Panel 2 notes that the prompt is built by the inspector from the packed chunks; Panel 3
   says why a skipped run made no answer and how to change it, and "Count exactly" is disabled for
   it, because counting would send the chunks to Claude.
+- Compare sides for a budget-selecting adapter take a budget instead of Top K and Threshold, and
+  show tokens used per side. `diffChunkSets` gains a third pairing after id and text, `overlap`:
+  the same source path and one text contains the other, or they share at least 60 % of the
+  shorter one; such pairs are labelled "overlaps". When either side is a rank fusion the compare
+  view shows each side's rank and no scores, with a note naming each side's scale, and each side
+  keeps its own histogram. Two runs with different index versions are said to be so.
 
 ### Security
 
