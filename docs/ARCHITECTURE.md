@@ -1381,6 +1381,8 @@ function packToBudget(
 | Panel 2 | prompt | prompt + note "Built by the inspector from the packed chunks" |
 | Panel 3 | response | When generation was skipped (§12.8.4): "Generation is off for this adapter" or "The generation provider is not on a private address", with how to change it |
 
+**Capabilities before the first run.** Adapters still connect lazily (§3). Picking one that has not connected, in the query bar or on a compare side, makes the UI call `POST /adapters/:id/connect`, so its selection rule and budget range shape the controls before the first run; a failed connection is shown on the adapter's option.
+
 **Compare view.** A compare side is one object — adapter, selection (threshold and Top K, or budget) and generation provider — shared with §19.5, which covers comparing two providers. Two retrieval cases are first-class:
 
 - *Same remote adapter, two budgets.* Both sides hold the same candidates (the compare view checks `indexVersion` and says so when they differ). The diff lists chunks packed on one side only, with token totals per side.

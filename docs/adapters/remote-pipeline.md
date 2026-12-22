@@ -1,9 +1,8 @@
 # Remote pipeline adapter
 
 **Status:** new in milestone M6; not in release 0.1.0. Connecting, searching, the payload, the
-content egress rule and the error messages below work now. The budget slider, the per-stage views
-and the hybrid compare views in the UI come next (EP-14), and a local generation provider after that
-(EP-15); the sections that depend on them say so. The design is in
+content egress rule, the error messages below, and the budget, stage and compare views in the UI
+work now. A local generation provider comes next (EP-15); the sections that depend on it say so. The design is in
 [ARCHITECTURE.md](../ARCHITECTURE.md), §18 and §12.8.
 
 Attaches to a retrieval pipeline that runs somewhere else and exposes a read-only inspection API.
@@ -85,8 +84,8 @@ name up to decide. Local-only mode (planned, EP-15) will rely on this. See
 
 None on the inspector's side. The remote pipeline embeds the query with the model its index was
 built with, so no embedding provider or key is needed, and the query is not sent to an embedding
-API. The adapter reports `queryEmbedding: "remote"` in its capabilities; the UI will say "Query
-embedded by the remote pipeline" (EP-14).
+API. The adapter reports `queryEmbedding: "remote"` in its capabilities, and the query bar says "Query
+embedded by the remote pipeline".
 
 ## Generation
 
@@ -115,15 +114,22 @@ Send `budgetTokens` with a query to choose the budget; leave it out to use the r
 for JALINGO). The budget the pipeline used is recorded in the run's request. A budget outside the
 range the pipeline declares is refused before anything is sent.
 
-The rest of this section describes the UI for budget runs, which comes with EP-14. Until then the
-threshold slider in Panel 1 re-partitions these runs by score, which does not match the packer.
+When you pick this adapter, the inspector connects to it and the query bar shows **Budget
+(tokens)** instead of Top K and Threshold; leave it empty for the remote default. Runs from the
+query bar inject the chunks in the order the pipeline packed them unless you pick another order.
 
-The query bar shows **Budget (tokens)** instead of Top K and Threshold.
+Panel 1 shows a budget slider (steps of 50 tokens; 200 with Shift or Page Up/Down) and a packing
+meter: one segment per packed chunk against the budget, and the next chunk in line with how many
+more tokens it needs. Moving the slider re-packs the candidates already returned, without calling
+the API, and the drift banner says the preview is not what the remote pipeline packed. Re-run to
+have the remote side pack at that budget. A larger budget cannot bring in chunks the pipeline never
+returned: the candidate lists are fixed at 20 keyword and 20 vector, and Panel 1 says so when every
+candidate is packed.
 
-Moving the budget slider in Panel 1 re-packs the candidates already returned, without calling the
-API, and marks the result as a preview. Re-run to have the remote side pack at that budget. A larger
-budget cannot bring in chunks the pipeline never returned: the candidate lists are fixed at 20
-keyword and 20 vector.
+The chunks left out are under **Dropped by the packer**, grouped by reason in fused rank order,
+with their token counts; the first one over the budget is marked "next in line" with its shortfall.
+The histogram shows the relative fused scores with each bar marked packed, mixed or dropped; it has
+no threshold marker, because a budget decides.
 
 If the inspector's packer does not reproduce the remote packer's result for a run, the preview is
 labelled "approximate" and the run carries a warning. The packed set shown for the executed budget
@@ -131,12 +137,16 @@ is always the remote side's own.
 
 Token counts in the slider and the packing meter are the remote side's. The context gauge in
 Panel 2 counts the whole prompt with the generation model's own counter, so the two figures can
-differ; each is labelled with its source.
+differ; each is labelled with its source. Panel 1 advises, without blocking, when the budget plus
+the maximum output tokens is more than the model's context window.
+
+When a run was skipped by the content egress rule, Panel 3 says why and how to change it, and
+"Count exactly" is disabled: counting would send the chunks to Claude.
 
 ## Scores
 
-Every chunk of a run carries where it came from (`provenance` in the payload); Panel 1 will show it
-(EP-14):
+Every chunk of a run carries where it came from (`provenance` in the payload). Panel 1 shows it on
+each chunk, in a **Provenance** table under the card:
 
 | Stage   | Raw value shown                 | Notes                                                                                        |
 | ------- | ------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -150,20 +160,26 @@ candidate of this run is 1 and the last is 0. It is a rank-fusion score, not a s
 see the order and the gaps within one run. Do not compare it across queries or with another
 adapter's scores; compare ranks instead. The raw values are always shown next to it.
 
-A chunk in only one list is marked "Keyword only" or "Vector only". Those are often the interesting
-ones: an exact term the vector search missed, or a paraphrase the keyword search missed.
+Each chunk is badged with the lists that found it ("Keyword #3 · Vector #11"), or marked "Keyword
+only" or "Vector only". Those are often the interesting ones: an exact term the vector search
+missed, or a paraphrase the keyword search missed.
+
+The **Stage table** under the chunks lists every candidate against keyword rank, BM25, vector rank,
+cosine, RRF, boost, final, fused rank, tokens and decision, with a summary line of counts. Sort it
+by any column; a chunk absent from a list sorts last either way. When Panel 1 is too narrow for
+eleven columns, each chunk is shown as a block of labelled values instead.
 
 ## Comparing
-
-Planned with the hybrid views (EP-14) and, for two models, the generation providers (EP-15).
 
 - **Two budgets:** in Compare, choose this adapter on both sides with different budgets. The view
   lists the chunks packed on one side only and the tokens used on each.
 - **Against a file directory adapter over the same notes:** chunk boundaries differ, so chunks are
   paired by id, then identical text, then overlapping text from the same file ("overlaps"). The two
-  sides score on different scales; the view shows ranks.
-- **Two models on the same retrieval:** choose the same adapter and budget on both sides and a
-  different generation provider on each. The view says whether the two prompts were identical.
+  sides score on different scales, so the view shows each side's rank and no scores, with a note
+  naming each side's scale.
+- **Two models on the same retrieval** (with the generation providers, EP-15): choose the same
+  adapter and budget on both sides and a different generation provider on each. The view says
+  whether the two prompts were identical.
 
 If the index changed between the two runs, the view says so.
 
