@@ -44,6 +44,13 @@ All notable changes to this project are documented here. The format follows
   `pnpm fixtures:remote` records responses from a seeded research instance and refuses to write a
   token, a real host or a path outside the seeded vault; `pnpm fixtures:scan` checks the committed
   fixtures and runs in CI.
+- For a run from a budget-selecting pipeline, Panel 1 shows a budget slider (steps of 50 tokens,
+  200 with Shift or Page Up/Down) and a packing meter with one segment per packed chunk and the
+  next chunk in line. Moving the budget re-packs the run's candidates with the shared packer and
+  rebuilds the prompt; a re-pack the client cannot reproduce exactly is labelled approximate with
+  its reason. The drift banner names a changed budget ("budget 900 instead of 600") and a threshold
+  change no longer counts as drift for a budget run. Panel 1 says when every candidate is packed and
+  when budget plus maximum output tokens exceeds the model's context window.
 
 ### Security
 

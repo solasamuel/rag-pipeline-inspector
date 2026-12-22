@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { selectChunks } from "@rpi/shared";
-import type { ChunkSelection, InspectionPayload, RetrievedChunk } from "@rpi/shared";
+import { contextWindowFor, selectByBudget, selectChunks } from "@rpi/shared";
+import type { BudgetPreview, ChunkSelection, InspectionPayload, RetrievedChunk } from "@rpi/shared";
+import { BUDGET_STEP, BudgetSlider } from "./BudgetSlider";
+import { PackingMeter } from "./PackingMeter";
 import { colourFor } from "../attribution-palette";
 import { RejectedSection } from "./RejectedSection";
 import { ScoreBar } from "./ScoreBar";
@@ -76,13 +78,36 @@ function ChunkCard({
   );
 }
 
+/** Chunks as the client previews them; `budget` is set for a run that selected by budget. */
+export type PanelSelection = ChunkSelection & { budget?: BudgetPreview | undefined };
+
+const APPROXIMATE_PREFIX = "Budget preview is approximate: ";
+
+/** The executed partition, as the server returned it. */
+function executedSelection(payload: InspectionPayload): PanelSelection {
+  const { pipeline } = payload.metadata;
+  const budgetTokens = payload.request.budgetTokens;
+  if (pipeline && budgetTokens !== undefined) {
+    const { chunks, accepted, rejected, cappedByTopK, ...budget } = selectByBudget(
+      payload.retrievedChunks,
+      budgetTokens,
+      pipeline.pack,
+      { executed: true },
+    );
+    return { chunks, accepted, rejected, cappedByTopK, budget: { ...budget, executed: true } };
+  }
+  return selectChunks(payload.retrievedChunks, payload.request);
+}
+
 export interface ChunksPanelProps {
   payload?: InspectionPayload | undefined;
-  /** Chunks re-partitioned at the client threshold; defaults to the executed partition. */
-  selection?: ChunkSelection | undefined;
+  /** Chunks re-partitioned at the client threshold or budget; defaults to the executed partition. */
+  selection?: PanelSelection | undefined;
   /** Client threshold; defaults to the executed threshold. */
   threshold?: number | undefined;
   onThresholdChange?: ((threshold: number) => void) | undefined;
+  /** Budget-selecting runs: moving the budget slider. */
+  onBudgetChange?: ((budgetTokens: number) => void) | undefined;
   /** Chunk behind the hovered or focused response sentence. */
   highlightedChunkId?: string | undefined;
 }
@@ -92,24 +117,29 @@ export function ChunksPanel({
   selection,
   threshold,
   onThresholdChange,
+  onBudgetChange,
   highlightedChunkId,
 }: ChunksPanelProps) {
+  const shown = payload && (selection ?? executedSelection(payload));
   return (
     <section className="panel" aria-labelledby="chunks-title">
       <h2 id="chunks-title">
-        Retrieved chunks{" "}
-        {payload && (
-          <span className="count">
-            {(selection ?? selectChunks(payload.retrievedChunks, payload.request)).accepted.length}
-          </span>
-        )}
+        Retrieved chunks {shown && <span className="count">{shown.accepted.length}</span>}
       </h2>
-      {!payload ? (
+      {!payload || !shown ? (
         <p className="empty">Run a query to see retrieved chunks.</p>
+      ) : shown.budget ? (
+        <BudgetBody
+          payload={payload}
+          selection={shown}
+          budget={shown.budget}
+          onBudgetChange={onBudgetChange}
+          highlightedChunkId={highlightedChunkId}
+        />
       ) : (
         <PanelBody
           payload={payload}
-          selection={selection ?? selectChunks(payload.retrievedChunks, payload.request)}
+          selection={shown}
           threshold={threshold ?? payload.request.threshold}
           onThresholdChange={onThresholdChange}
           highlightedChunkId={highlightedChunkId}
@@ -163,6 +193,83 @@ function PanelBody({
         </p>
       )}
       {accepted.length === 0 && <p className="empty">No chunk scored above the threshold.</p>}
+      {accepted.map((chunk: RetrievedChunk) => (
+        <ChunkCard
+          key={chunk.id}
+          chunk={chunk}
+          injectedIndex={payload.prompt.includedChunkIds.indexOf(chunk.id)}
+          highlighted={chunk.id === highlightedChunkId}
+        />
+      ))}
+      <RejectedSection rejected={rejected} />
+    </>
+  );
+}
+
+/** Panel 1 for a run where a remote packer chose the chunks by token budget (ARCHITECTURE §18.9). */
+function BudgetBody({
+  payload,
+  selection: { accepted, rejected },
+  budget,
+  onBudgetChange,
+  highlightedChunkId,
+}: {
+  payload: InspectionPayload;
+  selection: PanelSelection;
+  budget: BudgetPreview;
+  onBudgetChange?: ((budgetTokens: number) => void) | undefined;
+  highlightedChunkId?: string | undefined;
+}) {
+  const pipeline = payload.metadata.pipeline!;
+  const executedBudget = payload.request.budgetTokens!;
+  // Beyond the tokens of every re-packable candidate nothing can change.
+  const max = Math.max(
+    Math.min(pipeline.budget.max, Math.ceil(budget.repackableTokens / BUDGET_STEP) * BUDGET_STEP),
+    executedBudget,
+    pipeline.budget.min,
+  );
+  const approximateReason = payload.metadata.warnings
+    .find((w) => w.startsWith(APPROXIMATE_PREFIX))
+    ?.slice(APPROXIMATE_PREFIX.length);
+  const window = contextWindowFor(payload.request.model);
+  const lists = pipeline.stages.map((stage) => `${stage.limit} ${stage.id}`).join(" + ");
+  return (
+    <>
+      <div className="retrieval-controls">
+        {onBudgetChange && (
+          <BudgetSlider
+            value={budget.budgetTokens}
+            min={pipeline.budget.min}
+            max={max}
+            packedCount={accepted.length}
+            tokensUsed={budget.tokensUsed}
+            onChange={onBudgetChange}
+          />
+        )}
+        <PackingMeter packed={accepted} budget={budget} />
+      </div>
+      {pipeline.repack === "approximate" && !budget.executed && (
+        <p className="hint-note">
+          approximate — the client packer does not reproduce the remote packer for this run
+          {approximateReason ? `: ${approximateReason}` : ""}. Re-run to have the remote pipeline
+          pack at this budget.
+        </p>
+      )}
+      {budget.everyCandidatePacked && (
+        <p className="hint-note">
+          Every candidate the pipeline returned is packed. The candidate lists are fixed by the
+          remote pipeline ({lists}), so a larger budget cannot add chunks.
+        </p>
+      )}
+      {budget.budgetTokens + payload.request.maxTokens > window && (
+        <p className="hint-note">
+          Advisory: a budget of {budget.budgetTokens} tokens plus a max output of{" "}
+          {payload.request.maxTokens} tokens is more than the model&apos;s context window of{" "}
+          {window} tokens. The budget is counted with the remote pipeline&apos;s tokeniser and the
+          window with the model&apos;s, so the figures come from different tokenisers.
+        </p>
+      )}
+      {accepted.length === 0 && <p className="empty">No chunk fits the budget.</p>}
       {accepted.map((chunk: RetrievedChunk) => (
         <ChunkCard
           key={chunk.id}

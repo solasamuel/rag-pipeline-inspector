@@ -157,25 +157,29 @@ describe("TC-HYB-006 hints: every candidate packed; approximate re-pack; budget 
       ];
       return payload;
     });
-    expect(screen.queryByText(/approximate —/)).not.toBeInTheDocument();
+    expect(within(panel()).queryByText(/approximate —/)).not.toBeInTheDocument();
     setBudget(800);
     expect(
       screen.getByText(
         /approximate — the client packer does not reproduce the remote packer for this run/,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/the shared packer gives b under greedy_skip/)).toBeInTheDocument();
+    expect(
+      within(panel()).getByText(/the shared packer gives b under greedy_skip/),
+    ).toBeInTheDocument();
   });
 
   it("advises, without blocking, when budget plus max output exceeds the context window", async () => {
     await runRemote(() => {
       const payload = copy(FLATS);
+      // A model with a 200 000-token window.
+      payload.request.model = "claude-haiku-4-5";
       payload.request.maxTokens = 199_000;
       return payload;
     });
-    expect(screen.queryByText(/context window/)).not.toBeInTheDocument();
+    expect(within(panel()).queryByText(/context window/)).not.toBeInTheDocument();
     setBudget(1100);
-    const hint = screen.getByText(/context window/);
+    const hint = within(panel()).getByText(/context window/);
     expect(hint).toHaveTextContent(/1100.*199000.*200000/);
     expect(hint).toHaveTextContent(/different tokenisers/);
     expect(slider()).toHaveValue("1100");
