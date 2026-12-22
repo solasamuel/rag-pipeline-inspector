@@ -22,3 +22,8 @@ Both Hubble constant values are real measurements, and which is right is still d
 "Hubble tension"): local measurements give about 73 km/s/Mpc, the early-universe value about 67.
 The observatory adopting Planck's value is fiction; the scenario is about conflicting documents,
 not about which value is correct.
+
+## `payloads/` — recorded inspection payloads
+
+`release-0.1.0-sample.json` is a run of the sample store exported by release 0.1.0, in schema
+version `"1"`. Tests use it to prove that files written before version `"2"` still load unchanged.

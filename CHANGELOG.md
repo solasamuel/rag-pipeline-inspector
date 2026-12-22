@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Adapters can declare who embeds the query and what rule selects chunks (`queryEmbedding`,
+  `selection`, `budget`, `stages` in their capabilities), and a query can carry `budgetTokens` for
+  an adapter that selects by budget. Sending `budgetTokens` to a threshold-selecting adapter is a
+  `400 VALIDATION_ERROR`. The four existing adapters are unchanged.
+
 ### Security
 
 - A request from a page on another site is refused: an `Origin` that is neither the inspector's own

@@ -7,7 +7,14 @@ export const DISTANCE_METRICS = [
   "l2",
   "inner_product",
 ] as const;
-export const ADAPTER_KINDS = ["in-memory", "chroma", "supabase", "file-directory"] as const;
+export const ADAPTER_KINDS = [
+  "in-memory",
+  "chroma",
+  "supabase",
+  "file-directory",
+  "remote-pipeline",
+] as const;
+export const SCORE_METRICS = [...DISTANCE_METRICS, "rank_fusion"] as const;
 export const CHUNK_ORDERINGS = ["score", "document", "reverse_score"] as const;
 
 export const LIMITS = {
@@ -15,6 +22,7 @@ export const LIMITS = {
   templateMaxChars: 20_000,
   topKMax: 50,
   maxTokensMax: 8192,
+  budgetTokensMax: 32_000,
 } as const;
 
 const unitInterval = z.number().min(0).max(1);
@@ -27,11 +35,45 @@ export const AdapterConfigSchema = z.object({
   embeddingProvider: z.string().min(1).optional(),
 });
 
+const budgetTokens = z.number().int().min(1).max(LIMITS.budgetTokensMax);
+
+export const StageDescriptorSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(["keyword", "vector"]),
+  label: z.string(),
+  metric: z.enum(["bm25", "cosine_similarity"]),
+  better: z.enum(["higher", "lower"]),
+  limit: z.number().int().min(1),
+});
+
+export const BudgetRangeSchema = z
+  .object({
+    unit: z.literal("tokens"),
+    default: budgetTokens,
+    min: budgetTokens,
+    max: budgetTokens,
+  })
+  .refine((b) => b.min <= b.default && b.default <= b.max, {
+    message: "budget must satisfy min ≤ default ≤ max",
+  });
+
+export const AdapterCapabilitiesSchema = z.object({
+  nativeMetric: z.enum(SCORE_METRICS),
+  supportsRejected: z.boolean(),
+  maxTopK: z.number().int().min(1),
+  embeddingDimensions: z.number().int().min(1).optional(),
+  queryEmbedding: z.enum(["inspector", "remote"]).optional(),
+  selection: z.enum(["threshold", "budget"]).optional(),
+  budget: BudgetRangeSchema.optional(),
+  stages: z.array(StageDescriptorSchema).optional(),
+});
+
 export const SearchOptionsSchema = z.object({
   topK: z.number().int().min(1).max(LIMITS.topKMax),
   threshold: unitInterval,
   includeRejected: z.boolean(),
   candidateMultiplier: z.number().int().min(1).max(10).optional(),
+  budgetTokens: budgetTokens.optional(),
 });
 
 export const RetrievedChunkSchema = z.object({
@@ -61,6 +103,7 @@ export const QueryRequestSchema = z.object({
   maxTokens: z.number().int().min(1).max(LIMITS.maxTokensMax).optional(),
   chunkOrdering: z.enum(CHUNK_ORDERINGS).optional(),
   attribution: AttributionOptionsSchema.optional(),
+  budgetTokens: budgetTokens.optional(),
 });
 
 export const ResolvedQueryRequestSchema = z.object({
@@ -72,6 +115,7 @@ export const ResolvedQueryRequestSchema = z.object({
   maxTokens: z.number().int(),
   chunkOrdering: z.enum(CHUNK_ORDERINGS),
   attribution: AttributionOptionsSchema,
+  budgetTokens: budgetTokens.optional(),
 });
 
 export const PromptSectionSchema = z.object({
@@ -130,7 +174,7 @@ export const ResponsePayloadSchema = z.object({
 export const InspectionMetadataSchema = z.object({
   adapterName: z.string(),
   adapterKind: z.enum(ADAPTER_KINDS),
-  nativeMetric: z.enum(DISTANCE_METRICS),
+  nativeMetric: z.enum(SCORE_METRICS),
   searchDurationMs: z.number().min(0),
   generationDurationMs: z.number().min(0),
   attributionDurationMs: z.number().min(0),

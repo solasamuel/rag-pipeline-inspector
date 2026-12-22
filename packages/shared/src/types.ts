@@ -1,7 +1,12 @@
 import type { ErrorCode } from "./errors";
 
 export type DistanceMetric = "cosine_similarity" | "cosine_distance" | "l2" | "inner_product";
-export type AdapterKind = "in-memory" | "chroma" | "supabase" | "file-directory";
+export type AdapterKind =
+  "in-memory" | "chroma" | "supabase" | "file-directory" | "remote-pipeline";
+/** DistanceMetric is the only input normaliseScore() accepts; a fused ranking has no such mapping. */
+export type ScoreMetric = DistanceMetric | "rank_fusion";
+/** What decides which chunks are accepted: the inspector's threshold, or a remote packer's budget. */
+export type SelectionRule = "threshold" | "budget";
 export type ChunkOrdering = "score" | "document" | "reverse_score";
 export type LlmPassMode = "auto" | "always" | "never";
 export type AttributionMethod = "substring" | "llm" | "none";
@@ -16,12 +21,36 @@ export interface AdapterConfig {
   embeddingProvider?: string;
 }
 
+/** One candidate list a retrieval pipeline reports, e.g. keyword or vector (ARCHITECTURE §18.5). */
+export interface StageDescriptor {
+  id: string;
+  kind: "keyword" | "vector";
+  label: string;
+  metric: "bm25" | "cosine_similarity";
+  /** SQLite's bm25() is negative: lower is a better match. */
+  better: "higher" | "lower";
+  limit: number;
+}
+
+export interface BudgetRange {
+  unit: "tokens";
+  default: number;
+  min: number;
+  max: number;
+}
+
 export interface AdapterCapabilities {
-  nativeMetric: DistanceMetric;
+  nativeMetric: ScoreMetric;
   /** Can return below-threshold candidates. */
   supportsRejected: boolean;
   maxTopK: number;
   embeddingDimensions?: number;
+  /** Who embeds the query. Absent means the inspector. */
+  queryEmbedding?: "inspector" | "remote";
+  /** Absent means threshold. */
+  selection?: SelectionRule;
+  budget?: BudgetRange;
+  stages?: StageDescriptor[];
 }
 
 export type AdapterStatus = "unconnected" | "connecting" | "connected" | "error";
@@ -43,6 +72,8 @@ export interface SearchOptions {
   includeRejected: boolean;
   /** Over-fetch factor so rejected candidates are visible. Default 3. */
   candidateMultiplier?: number;
+  /** Used only by adapters whose selection rule is "budget". */
+  budgetTokens?: number;
 }
 
 export interface RetrievedChunk {
@@ -76,6 +107,8 @@ export interface QueryRequest {
   maxTokens?: number;
   chunkOrdering?: ChunkOrdering;
   attribution?: AttributionOptions;
+  /** Token budget for a budget-selecting adapter; absent means the remote default. */
+  budgetTokens?: number;
 }
 
 /** The exact parameters used for a run, with defaults filled in. */
@@ -88,6 +121,8 @@ export interface ResolvedQueryRequest {
   maxTokens: number;
   chunkOrdering: ChunkOrdering;
   attribution: AttributionOptions;
+  /** The budget a budget-selecting adapter ran with, as the remote side echoed it. */
+  budgetTokens?: number;
 }
 
 export interface PromptSection {
@@ -153,7 +188,7 @@ export interface ResponsePayload {
 export interface InspectionMetadata {
   adapterName: string;
   adapterKind: AdapterKind;
-  nativeMetric: DistanceMetric;
+  nativeMetric: ScoreMetric;
   searchDurationMs: number;
   generationDurationMs: number;
   attributionDurationMs: number;
