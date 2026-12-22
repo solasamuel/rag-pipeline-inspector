@@ -4,7 +4,7 @@
     "tagline": "Visual debugger that makes retrieval-augmented generation pipelines fully transparent",
     "documentVersion": "1.1",
     "date": "2026-12-22",
-    "owner": "Sola Samuel / Spearhead Finance Ltd",
+    "owner": "Sola Samuel",
     "sourceSpec": "RAG Pipeline Inspector — Spec v1.0 (May 2026)",
     "architecture": "docs/ARCHITECTURE.md",
     "testPlan": "docs/test-plan.json",

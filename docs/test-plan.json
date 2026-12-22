@@ -3,7 +3,7 @@
     "product": "RAG Pipeline Inspector",
     "documentVersion": "1.1",
     "date": "2026-12-22",
-    "owner": "Sola Samuel / Spearhead Finance Ltd",
+    "owner": "Sola Samuel",
     "architecture": "docs/ARCHITECTURE.md",
     "backlog": "docs/product-backlog.json",
     "linking": "Every test case links to exactly one epic and feature from the backlog and to the task(s) that implement or verify it. The traceability section is generated from testCases and must not be edited by hand.",
