@@ -457,7 +457,7 @@ Error envelope (all non-2xx):
 
 Error codes: `VALIDATION_ERROR`, `ADAPTER_NOT_FOUND`, `ADAPTER_CONNECT_FAILED`, `RETRIEVAL_FAILED`, `EMBEDDING_FAILED`, `EMBEDDING_DIMENSION_MISMATCH`, `GENERATION_FAILED`, `UPSTREAM_TIMEOUT`, `RATE_LIMITED`, `HOST_NOT_ALLOWED` (403, `Host` header not on the allowlist), `NOT_FOUND` (404, no such route or file), `INTERNAL_ERROR`.
 
-M6 adds two codes: `ORIGIN_NOT_ALLOWED` (403, an `Origin` header that is neither same-origin nor in `corsOrigins`) and `LOCAL_ONLY_VIOLATION` (403, a request that would send content to a public endpoint under local-only mode, §12.8.3). `POST` routes also require `Content-Type: application/json`; anything else is `415 VALIDATION_ERROR` before the body is parsed (§12.2, D-25). Remote pipelines add no codes and no routes (D-26).
+M6 adds two codes: `ORIGIN_NOT_ALLOWED` (403, an `Origin` header that is neither same-origin nor in `corsOrigins`) and `LOCAL_ONLY_VIOLATION` (403, a request that would send content to a public endpoint under local-only mode, §12.8.3). `POST` routes also require `Content-Type: application/json`; anything else is `415 VALIDATION_ERROR` before the body is parsed (§12.2, D-25). A `POST` with no body, such as `/adapters/:id/connect`, needs no `Content-Type`. Remote pipelines add no codes and no routes (D-26).
 
 Research mode (§20, optional) adds routes under `/research/*`. They are registered only when research mode is on and are `404 NOT_FOUND` otherwise.
 
@@ -723,7 +723,7 @@ This is a local tool that handles **customer data and credentials**; treat it ac
 
 Added in M6. None of these relaxes a rule above.
 
-- **Inbound.** `POST` routes require `Content-Type: application/json`, and a request whose `Origin` is neither same-origin nor in `corsOrigins` is refused before any route runs, so a page on another site cannot make the browser trigger a run (D-25). Release 0.1.0 does neither; this is an open issue in [issues-and-resolutions.md](./issues-and-resolutions.md). The checks cover every route, including any added later.
+- **Inbound.** `POST` routes require `Content-Type: application/json`, and a request whose `Origin` is neither same-origin nor in `corsOrigins` is refused before any route runs, so a page on another site cannot make the browser trigger a run (D-25). Release 0.1.0 does neither; see [issues-and-resolutions.md](./issues-and-resolutions.md). The checks cover every route, including any added later.
 - **Outbound.** Calls to operator-configured addresses — remote pipelines, embedding endpoints, model servers — follow one outbound request policy: configured origin only, no redirects, capped responses, HTTPS off loopback (§12.8.2).
 - **Local-only mode** refuses every public endpoint, by one definition (§12.8.3).
 - **Remote pipelines are private by default.** Their chunks go to a generation provider only when it is on a loopback or private address; nothing is sent to Claude unless the operator opts in (§12.8.4, D-24).

@@ -61,3 +61,10 @@ describe("TC-FND-005 AppError subclasses carry code, httpStatus and hint", () =>
     for (const code of ERROR_CODES) expect(httpStatusFor(code)).toBeGreaterThanOrEqual(400);
   });
 });
+
+describe("TC-RMT-059 a refused Origin has its own code", () => {
+  it("ORIGIN_NOT_ALLOWED is a 403", () => {
+    expect(ERROR_CODES).toContain("ORIGIN_NOT_ALLOWED");
+    expect(httpStatusFor("ORIGIN_NOT_ALLOWED" as (typeof ERROR_CODES)[number])).toBe(403);
+  });
+});

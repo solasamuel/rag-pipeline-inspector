@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- A request from a page on another site is refused: an `Origin` that is neither the inspector's own
+  nor in `corsOrigins` gets `403 ORIGIN_NOT_ALLOWED`, and a `POST` whose body is not sent as
+  `application/json` gets `415`. Before this, a page on any site could make the browser start a run
+  against the local server, although it could not read the result.
+
 ### Changed
 
 - The bundled sample store is now the knowledge base of Halden Ridge Observatory, a fictional

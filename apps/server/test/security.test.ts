@@ -1,5 +1,5 @@
 import type { AddressInfo } from "node:net";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ConfigError, loadConfig } from "../src/config";
 import { startServer } from "../src/server";
 import { createApp } from "../src/app";
@@ -143,5 +143,133 @@ describe("TC-SEC-004 request size and field limits are enforced on every endpoin
       expect(error.code).toBe("VALIDATION_ERROR");
       expect(error.details.issues.map((i: { path: string }) => i.path)).toContain(field);
     }
+  });
+});
+
+describe("TC-RMT-058 POST without application/json is refused before the pipeline runs", () => {
+  const spied = () => {
+    const { app, runtime } = testApp();
+    const get = vi.spyOn(runtime.registry, "get");
+    const reconnect = vi.spyOn(runtime.registry, "reconnect");
+    return { app, calls: () => get.mock.calls.length + reconnect.mock.calls.length };
+  };
+  const body = JSON.stringify(QUERY);
+  const ROUTES = ["/query", "/query/stream", "/tokens/count", "/adapters/sample/connect"];
+
+  it.each(ROUTES)("415 for text/plain, form and untyped bodies on %s", async (route) => {
+    const { app, calls } = spied();
+    const requests: RequestInit[] = [
+      { method: "POST", headers: { "content-type": "text/plain" }, body },
+      {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: "query=refunds&adapterId=sample",
+      },
+      // Bytes carry no implicit type; the length is what declares a body over HTTP.
+      {
+        method: "POST",
+        headers: { "content-length": String(Buffer.byteLength(body)) },
+        body: new TextEncoder().encode(body),
+      },
+    ];
+    for (const init of requests) {
+      const res = await app.request(route, init);
+      expect(res.status).toBe(415);
+      expect((await readJson(res)).error).toMatchObject({
+        code: "VALIDATION_ERROR",
+        message: expect.stringContaining("application/json"),
+        requestId: expect.any(String),
+      });
+    }
+    expect(calls()).toBe(0);
+  });
+
+  it("never parses a body that is not declared as JSON, even with no length", async () => {
+    const { app, calls } = spied();
+    const res = await app.request("/query", {
+      method: "POST",
+      body: new TextEncoder().encode(body),
+    });
+    expect(res.status).toBe(415);
+    expect(calls()).toBe(0);
+  });
+
+  it("accepts application/json with a charset, and a connect request with no body", async () => {
+    const { app } = testApp();
+    const typed = await app.request(
+      "/query",
+      postJson(QUERY, { "content-type": "application/json; charset=utf-8" }),
+    );
+    expect(typed.status).toBe(200);
+    expect((await app.request("/adapters/sample/connect", { method: "POST" })).status).toBe(200);
+  });
+
+  it("accepts a connect request with no body over real HTTP", async () => {
+    const server = await startServer(configFor([], {}));
+    try {
+      const { port } = server.address() as AddressInfo;
+      const res = await fetch(`http://127.0.0.1:${port}/adapters/sample/connect`, {
+        method: "POST",
+      });
+      expect(res.status).toBe(200);
+    } finally {
+      await new Promise((r) => server.close(r));
+    }
+  });
+});
+
+describe("TC-RMT-059 a foreign Origin is refused; the UI and command-line clients are not", () => {
+  it("403 ORIGIN_NOT_ALLOWED before any route runs, on POST and GET, with no CORS headers", async () => {
+    const { app, runtime } = testApp();
+    const get = vi.spyOn(runtime.registry, "get");
+    const list = vi.spyOn(runtime.registry, "list");
+    for (const origin of ["https://evil.example", "http://localhost.evil.example:5173", "null"]) {
+      for (const res of [
+        await app.request("/query", postJson(QUERY, { origin })),
+        await app.request("/adapters", { headers: { origin } }),
+        await app.request("/query", {
+          method: "OPTIONS",
+          headers: { origin, "access-control-request-method": "POST" },
+        }),
+      ]) {
+        expect(res.status, origin).toBe(403);
+        expect(res.headers.get("access-control-allow-origin")).toBeNull();
+        expect((await readJson(res)).error).toMatchObject({ code: "ORIGIN_NOT_ALLOWED" });
+      }
+    }
+    expect(get).not.toHaveBeenCalled();
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("allows a configured origin, the server's own origin and no Origin at all", async () => {
+    const { app } = testApp();
+    for (const headers of [
+      { origin: "http://localhost:5173" },
+      { origin: "http://127.0.0.1:3333", host: "127.0.0.1:3333" },
+      {},
+    ] as Record<string, string>[]) {
+      const res = await app.request("/query", postJson(QUERY, headers));
+      expect(res.status, JSON.stringify(headers)).toBe(200);
+    }
+  });
+
+  it("does not treat another port on the same host as the server's own origin", async () => {
+    const { app } = testApp();
+    const res = await app.request(
+      "/query",
+      postJson(QUERY, { origin: "http://127.0.0.1:8080", host: "127.0.0.1:3333" }),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it("logs the refusal without the pipeline having run", async () => {
+    const { config, runtime } = testApp();
+    const logs = captureLogs();
+    const app = createApp({ config, ...runtime, logger: logs.logger });
+    await app.request("/query", postJson(QUERY, { origin: "https://evil.example" }));
+    expect(logs.entries()).toContainEqual(
+      expect.objectContaining({ event: "request", path: "/query", status: 403 }),
+    );
+    expect(logs.entries().some((e) => e.event === "stage_start")).toBe(false);
   });
 });
