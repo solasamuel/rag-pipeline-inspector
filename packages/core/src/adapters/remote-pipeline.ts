@@ -438,7 +438,7 @@ export class RemotePipelineAdapter implements VectorStoreAdapter {
       return this.error(
         failed,
         "The inspection API answered 404",
-        `No inspection API v${profile.apiMajor} at this URL; check \`url\` and \`apiVersion\``,
+        "No inspection API v" + profile.apiMajor + " at this URL; check `url` and `apiVersion`",
       );
     }
     if (status === 429) {

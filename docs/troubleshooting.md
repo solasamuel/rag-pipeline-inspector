@@ -145,6 +145,18 @@ A document is missing from results: open the run's warnings. Every skipped file 
 reason: hidden, wrong extension, over the size limit, a symlink outside the root, or an `include`
 pattern that points outside it. See [what gets read](adapters/file-directory.md#what-gets-read).
 
+## Remote pipeline
+
+> Set ‹VAR› in the environment that starts the inspector
+
+The token variable named by `tokenEnv` is unset, or shorter than 16 characters. Export it in the
+shell that starts the inspector.
+
+> Is Tailscale connected on this machine? (`tailscale status`)
+
+The inspector cannot reach the remote pipeline's address. Every message this adapter produces, with
+its fix, is in the [remote pipeline guide](adapters/remote-pipeline.md#common-errors).
+
 ## Claude
 
 > ANTHROPIC_API_KEY is not set

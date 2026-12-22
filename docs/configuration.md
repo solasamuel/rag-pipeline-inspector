@@ -129,9 +129,10 @@ Configured secret values never appear in logs, even inside an upstream error mes
 
 ## Planned for milestones M6 and M7
 
-Nothing in this section is in release 0.1.0. It lists the settings that the remote pipeline adapter,
-the OpenAI-compatible generation provider and research mode will add, so that the guides can refer
-to one place. When each feature is built, its rows move into the tables above. The design is in
+Nothing in this section is in release 0.1.0. It lists the settings that the OpenAI-compatible
+generation provider and research mode will add, so that the guides can refer to one place. When
+each feature is built, its rows move into the tables above; the remote pipeline adapter's settings
+already have. The design is in
 [ARCHITECTURE.md](ARCHITECTURE.md), §12.8 and §18–§20.
 
 Guides: [remote pipeline adapter](adapters/remote-pipeline.md),
