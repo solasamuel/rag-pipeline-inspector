@@ -109,3 +109,76 @@ The server writes one JSON object per line to stdout:
   `RPI_LOG_CONTENT=1`, because it is your customers' data.
 
 Configured secret values never appear in logs, even inside an upstream error message.
+
+## Planned for milestones M6 and M7
+
+Nothing in this section is in release 0.1.0. It lists the settings that the remote pipeline adapter,
+the OpenAI-compatible generation provider and research mode will add, so that the guides can refer
+to one place. When each feature is built, its rows move into the tables above. The design is in
+[ARCHITECTURE.md](ARCHITECTURE.md), §12.8 and §18–§20.
+
+Guides: [remote pipeline adapter](adapters/remote-pipeline.md),
+[OpenAI-compatible provider](providers/openai-compatible.md),
+[research mode](research-mode.md) (optional), and
+[what the JALINGO inspection API must return](jalingo-inspection-api-requirements.md).
+
+### Config file keys
+
+| Key                   | Default | Meaning                                                                              |
+| --------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `model`               | unchanged | Also accepts a provider id: `claude:<model>` or `openai-chat:<model>`. An id with no `kind:` is a Claude model, so existing files keep working. |
+| `attributionModel`    | unchanged for Claude | Also accepts a provider id. With a non-Claude `model` it defaults to the same provider, and the attribution pass is off unless a run asks for it. |
+| `generationProviders` | `{}`    | Settings for non-Claude providers, keyed by kind. `openai-chat` takes `baseURL`, `timeoutMs`, `contextWindow`, `traceHeader` and `extraHeaders`; see the provider guide. |
+| `localOnly`           | `false` | Local-only mode: refuse every public endpoint — generation, embeddings, remote pipelines and vector stores. |
+| `privateHosts`        | `[]`    | Host names to treat as private, for example a tailnet name. Loopback and private IP addresses are recognised without being listed. The inspector never looks a name up to decide. |
+| `insecureHttpHosts`   | `[]`    | Hosts that may be called over plain `http:` although they are not loopback. Every run that uses one carries a warning. |
+| `research`            | `{ enabled: false }` | Optional research mode. Needs `enabled: true` **and** the `--research` flag. |
+
+A `remote-pipeline` adapter goes in `adapters` like any other; its options are in the adapter guide.
+
+Remote pipeline tokens and an OpenAI-compatible provider's key are the exception to the rule above
+about adapter credentials: they are read from the environment only, are refused in the config
+file, and must be at least 16 characters.
+
+Local-only mode treats an endpoint as public unless it is loopback (`localhost`, `127.0.0.0/8`,
+`::1`), a private address (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`,
+`fc00::/7`) or a name in `privateHosts`. A public endpoint stops the server at startup with a
+message naming `localOnly` and the adapter or provider. Claude and Voyage are public, so they cannot
+be used in this mode.
+
+Calls to the addresses you configure for remote pipelines, embedding endpoints and model servers go
+only to that address, follow no redirects and need `https:` unless the host is loopback or listed in
+`insecureHttpHosts`. This also applies to `OPENAI_BASE_URL`, which release 0.1.0 accepts over plain
+`http:` on any host.
+
+### Environment variables
+
+| Variable                             | Sets                                                              |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| the variable named by an adapter's `tokenEnv` | A remote pipeline's bearer token, for example `JALINGO_INSPECT_TOKEN` |
+| `RPI_OPENAI_CHAT_API_KEY`            | Key for the OpenAI-compatible generation provider, if it needs one |
+| `RPI_LOCAL_ONLY`                     | `localOnly` (`1` or `true`)                                       |
+| `RPI_PRIVATE_HOSTS`                  | `privateHosts`, comma-separated                                   |
+| `RPI_INSECURE_HTTP_HOSTS`            | `insecureHttpHosts`, comma-separated                              |
+| `NODE_EXTRA_CA_CERTS`                | Node's own variable: a private certificate authority for HTTPS endpoints |
+
+`RPI_MODEL` and `RPI_ATTRIBUTION_MODEL` accept provider ids, as `model` and `attributionModel` do.
+`RPI_GENERATION_TIMEOUT_MS` keeps applying to Claude; an OpenAI-compatible provider has its own
+`timeoutMs`, 10 minutes by default.
+
+Research mode has no environment variable. That is deliberate: it takes the flag and the config key
+together.
+
+### Command-line flags
+
+| Flag           | Sets                                                  |
+| -------------- | ----------------------------------------------------- |
+| `--local-only` | `localOnly`                                           |
+| `--research`   | Research mode, together with `research.enabled: true` |
+
+### Logs
+
+For a remote pipeline run, `stage_end` adds the profile, API version, index version, candidates per
+stage, packed count, budget and tokens used. For every run it adds the generation provider id and
+whether its endpoint is loopback, private or public. Paths, heading paths and tags from a remote
+index are content, like chunk text, and appear only in `stage_content`.
