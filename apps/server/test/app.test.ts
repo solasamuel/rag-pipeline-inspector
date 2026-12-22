@@ -66,7 +66,7 @@ describe("TC-API-004 POST /query happy path", () => {
     );
     expect(res.status).toBe(200);
     const payload = InspectionPayloadSchema.parse(await readJson(res));
-    expect(payload.schemaVersion).toBe("1");
+    expect(payload.schemaVersion).toBe("2");
     expect(payload.retrievedChunks.length).toBeGreaterThan(0);
     expect(payload.retrievedChunks[0]!.source).toBe("instruments/spectrograph.md");
     const scores = payload.retrievedChunks.map((c) => c.score);
