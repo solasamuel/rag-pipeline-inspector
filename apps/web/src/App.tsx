@@ -62,6 +62,14 @@ export function App({ api }: { api: ApiClient }) {
   // The edited template persists across reloads; unset means "whatever the run used".
   const [templateInput, setTemplateInput] = useState<string | undefined>(loadTemplate);
   const [orderingInput, setOrderingInput] = useState<ChunkOrdering>();
+  // A run that selected by budget is previewed at a client budget; unset means the executed one.
+  // It belongs to one payload: a new run or a loaded one starts at its own executed budget.
+  const [budgetChoice, setBudgetChoice] = useState<{ payloadId: string; value: number }>();
+  const executedBudget = payload?.metadata.pipeline ? payload.request.budgetTokens : undefined;
+  const budgetInput =
+    payload && budgetChoice?.payloadId === payload.id ? budgetChoice.value : undefined;
+  const setBudgetInput = (value: number | undefined) =>
+    setBudgetChoice(payload && value !== undefined ? { payloadId: payload.id, value } : undefined);
   // Remounting the editor discards an edit still waiting out its debounce.
   const [editorRevision, setEditorRevision] = useState(0);
   const [activeChunk, setActiveChunk] = useState<string>();
@@ -84,8 +92,9 @@ export function App({ api }: { api: ApiClient }) {
         threshold: clientThreshold,
         systemPromptTemplate: template,
         chunkOrdering: ordering,
+        ...(executedBudget !== undefined ? { budgetTokens: budgetInput ?? executedBudget } : {}),
       },
-    [payload, clientThreshold, template, ordering],
+    [payload, clientThreshold, template, ordering, executedBudget, budgetInput],
   );
   const preview = useMemo(
     () => payload && settings && buildPreview(payload, settings),
@@ -137,6 +146,7 @@ export function App({ api }: { api: ApiClient }) {
     setThresholdInput(String(payload.request.threshold));
     changeTemplate(payload.request.systemPromptTemplate);
     setOrderingInput(payload.request.chunkOrdering);
+    setBudgetInput(undefined);
     setEditorRevision((r) => r + 1);
   };
   /** Shows a saved inspection (from history or a file) with the settings it ran with. */
@@ -147,6 +157,7 @@ export function App({ api }: { api: ApiClient }) {
     setThresholdInput(String(saved.request.threshold));
     changeTemplate(saved.request.systemPromptTemplate);
     setOrderingInput(saved.request.chunkOrdering);
+    setBudgetInput(undefined);
     setEditorRevision((r) => r + 1);
   };
   const restore = (entry: HistoryEntry) => showSaved(entry.payload);
@@ -295,6 +306,7 @@ export function App({ api }: { api: ApiClient }) {
                 selection={preview}
                 threshold={clientThreshold}
                 onThresholdChange={(t) => setThresholdInput(String(t))}
+                onBudgetChange={setBudgetInput}
                 highlightedChunkId={activeChunk}
               />
               <PromptPanel
@@ -349,6 +361,9 @@ export function App({ api }: { api: ApiClient }) {
                   drift?.drifted && (
                     <DriftBanner
                       descriptions={describeDrift(payload, settings, drift.reasons)}
+                      {...(drift.reasons.includes("budget")
+                        ? { target: "what the remote pipeline packed" }
+                        : {})}
                       running={state.status === "running"}
                       onRerun={rerun}
                       onRevert={revert}
@@ -415,6 +430,8 @@ function describeDrift(
     switch (reason) {
       case "threshold":
         return `threshold ${settings.threshold.toFixed(2)} (ran with ${request.threshold.toFixed(2)})`;
+      case "budget":
+        return `budget ${settings.budgetTokens} instead of ${request.budgetTokens}`;
       case "template":
         return "system prompt template edited";
       default:

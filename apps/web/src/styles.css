@@ -406,6 +406,45 @@ button.danger {
   font-variant-numeric: tabular-nums;
   min-width: 2.5rem;
 }
+.budget-slider {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+.budget-slider input {
+  flex: 1;
+}
+.budget-slider output {
+  font-variant-numeric: tabular-nums;
+  min-width: 3rem;
+}
+.packing-meter {
+  margin: 0.4rem 0 0;
+}
+.packing-meter-bar {
+  display: block;
+  width: 100%;
+  height: 1.25rem;
+  border: 1px solid var(--muted);
+}
+.packing-segment {
+  fill: var(--accent);
+}
+.packing-next {
+  fill: none;
+  stroke: var(--error);
+  stroke-width: 1;
+  stroke-dasharray: 2 1;
+  vector-effect: non-scaling-stroke;
+}
+.packing-total,
+.packing-next-text {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.2rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
 .hint-note {
   font-size: 0.8rem;
   color: var(--warn);

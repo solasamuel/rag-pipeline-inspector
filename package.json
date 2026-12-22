@@ -24,7 +24,8 @@
     "docs:trace": "node scripts/trace.mjs docs/product-backlog.json docs/test-plan.json",
     "fixtures:sample": "tsx scripts/build-sample.ts",
     "fixtures:remote": "tsx scripts/record-remote-fixtures.ts",
-    "fixtures:scan": "tsx scripts/scan-fixtures.ts fixtures/remote-pipeline"
+    "fixtures:scan": "tsx scripts/scan-fixtures.ts fixtures/remote-pipeline",
+    "fixtures:payloads": "tsx scripts/build-remote-payloads.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
