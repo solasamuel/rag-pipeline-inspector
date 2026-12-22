@@ -22,7 +22,7 @@ import type {
 import type { VectorStoreAdapter } from "./adapters";
 import { attributeResponse } from "./attribution";
 import type { AttributeResult } from "./attribution";
-import type { GenerateInput, GenerateResult, ToolCaller } from "./generation";
+import type { GenerateInput, GenerateResult, GenerationProvider, ToolCaller } from "./generation";
 
 export type PipelineStage = "retrieval" | "prompt" | "generation" | "attribution";
 
@@ -37,18 +37,47 @@ export type StageEvent =
       fields: Record<string, string | number | null>;
     };
 
-export interface PipelineDeps {
+type Generator =
+  | {
+      /** The generator (ARCHITECTURE §19.1); each run records its id and endpoint class. */
+      generation: Pick<GenerationProvider, "id" | "endpointClass" | "generate" | "structured">;
+      claude?: never;
+    }
+  | {
+      /**
+       * A bare Claude client, as before §19. callTool powers the Claude attribution pass; without
+       * it only direct quotes are attributed.
+       */
+      claude: { generate(input: GenerateInput): Promise<GenerateResult> } & Partial<ToolCaller>;
+      generation?: never;
+    };
+
+export type PipelineDeps = Generator & {
   getAdapter: (id: string) => Promise<VectorStoreAdapter>;
-  /** callTool powers the Claude attribution pass; without it only direct quotes are attributed. */
-  claude: { generate(input: GenerateInput): Promise<GenerateResult> } & Partial<ToolCaller>;
   attribution?: { model: string; minMatch?: number; timeoutMs?: number };
   /** Monotonic milliseconds. */
   clock?: () => number;
   newId?: () => string;
   now?: () => Date;
   onStage?: (event: StageEvent) => void;
-  /** Where the generation provider's endpoint is; Claude's API is public (§12.8.1). */
+  /** Where a bare Claude client's endpoint is; a provider names its own (§12.8.1). */
   generationEndpointClass?: EndpointClass;
+};
+
+/** Attribution pass 2 through whichever structured capability the generator offers (§19.4). */
+function toolCallerOf(deps: PipelineDeps): ToolCaller | undefined {
+  if (deps.generation) {
+    const { structured } = deps.generation;
+    if (!structured) return undefined;
+    return {
+      callTool: async (input) => {
+        const { output, stopReason } = await structured.call(input);
+        return { toolInput: output, stopReason };
+      },
+    };
+  }
+  const { claude } = deps;
+  return claude.callTool ? { callTool: (input) => claude.callTool!(input) } : undefined;
 }
 
 export type InspectionRequest = ResolvedQueryRequest & {
@@ -240,7 +269,9 @@ export async function runInspection(
   });
   onEvent({ event: "prompt", data: { prompt, warnings: promptWarnings } });
 
-  const skipped = skipReasonFor(adapter, deps.generationEndpointClass ?? "public");
+  const generator = deps.generation ?? deps.claude;
+  const endpointClass = deps.generation?.endpointClass ?? deps.generationEndpointClass ?? "public";
+  const skipped = skipReasonFor(adapter, endpointClass);
   const generationStart = clock();
   stage({ stage: "generation", phase: "start" });
   let generation: GenerateResult | undefined;
@@ -248,7 +279,7 @@ export async function runInspection(
   // A skipped run makes no generation, attribution or token-count call (§12.8.4).
   if (!skipped) {
     try {
-      generation = await deps.claude.generate({
+      generation = await generator.generate({
         system: prompt.systemPrompt,
         user: prompt.userMessage,
         model: request.model,
@@ -278,22 +309,34 @@ export async function runInspection(
     ...(error ? { error } : {}),
     ...(skipped ? { skipped: { reason: skipped } } : {}),
   };
+  const generationInfo = deps.generation
+    ? {
+        providerId: deps.generation.id,
+        endpointClass,
+        ...(generation?.timings ? { timings: generation.timings } : {}),
+      }
+    : undefined;
   onEvent({
     event: "generation_done",
-    data: { response: generated, generationDurationMs, warnings: generation?.warnings ?? [] },
+    data: {
+      response: generated,
+      generationDurationMs,
+      warnings: generation?.warnings ?? [],
+      ...(generationInfo ? { generation: generationInfo } : {}),
+    },
   });
 
   const attributionStart = clock();
   stage({ stage: "attribution", phase: "start" });
   let attribution: AttributeResult = { attribution: [], status: "skipped", warnings: [] };
   if (generation) {
-    const { claude } = deps;
+    const caller = toolCallerOf(deps);
     attribution = await attributeResponse({
       text: generation.text,
       chunks: accepted,
       options: request.attribution,
       model: deps.attribution?.model ?? request.model,
-      ...(claude.callTool ? { caller: { callTool: (input) => claude.callTool!(input) } } : {}),
+      ...(caller ? { caller } : {}),
       ...(deps.attribution?.minMatch ? { minMatch: deps.attribution.minMatch } : {}),
       ...(deps.attribution?.timeoutMs ? { timeoutMs: deps.attribution.timeoutMs } : {}),
       ...(signal ? { signal } : {}),
@@ -336,6 +379,7 @@ export async function runInspection(
       attributionDurationMs,
       scoreHistogram,
       ...(pipeline ? { pipeline } : {}),
+      ...(generationInfo ? { generation: generationInfo } : {}),
       warnings: [
         ...new Set([
           ...searchWarnings.warnings,

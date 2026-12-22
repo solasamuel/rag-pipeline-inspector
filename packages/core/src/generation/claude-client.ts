@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { GenerationError } from "@rpi/shared";
+import type { ProviderTimings } from "@rpi/shared";
 
 export interface ClaudeClientOptions {
   apiKey?: string;
@@ -31,6 +32,8 @@ export interface GenerateResult {
   outputTokens: number;
   stopReason: string | null;
   warnings: string[];
+  /** Server-reported speed, advisory; only providers that report it set it (§19.2.2). */
+  timings?: ProviderTimings;
 }
 
 export interface ToolDefinition {
