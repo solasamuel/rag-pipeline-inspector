@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ConfigError, loadConfig } from "../src/config";
 import { createApp } from "../src/app";
 import { createRuntime } from "../src/runtime";
@@ -201,7 +201,7 @@ describe("TC-RMT-019 GET /adapters shows the variable's name and tokenSet, never
   });
 
   it("tokenSet is false when the variable is unset or refused", async () => {
-    for (const env of [{}, { JALINGO_INSPECT_TOKEN: "short-tok1" }]) {
+    for (const env of [{}, { JALINGO_INSPECT_TOKEN: "short-tok1" }] as Record<string, string>[]) {
       const res = await appWith(env).request("/adapters");
       const entry = (await readJson(res)).adapters.find((a: { id: string }) => a.id === "jalingo");
       expect(entry.tokenSet).toBe(false);
@@ -212,5 +212,57 @@ describe("TC-RMT-019 GET /adapters shows the variable's name and tokenSet, never
     const { secretsOf } = await import("../src/redact");
     const { config } = load(remote());
     expect(secretsOf(config)).toContain(CANARY);
+  });
+});
+
+describe("TC-RMT-030 a plain-http embeddings base URL at startup and on every run", () => {
+  const withBase = (env: Record<string, string>) =>
+    loadConfig({ argv: [], env, cwd: "/w", readFile: () => undefined });
+
+  it("refuses plain http off loopback unless the host is listed in insecureHttpHosts", () => {
+    expect(
+      failure(() => withBase({ OPENAI_BASE_URL: "http://embeddings.internal.example:8080/v1" })),
+    ).toMatch(/openaiBaseUrl.*insecureHttpHosts/);
+    expect(() =>
+      withBase({
+        OPENAI_BASE_URL: "http://embeddings.internal.example:8080/v1",
+        RPI_INSECURE_HTTP_HOSTS: "embeddings.internal.example",
+      }),
+    ).not.toThrow();
+    expect(() => withBase({ OPENAI_BASE_URL: "http://localhost:11434/v1" })).not.toThrow();
+  });
+
+  it("an adapter whose embedding endpoint is insecure warns on every search", async () => {
+    const { withTransportWarning } = await import("../src/runtime");
+    const warnings: string[] = [];
+    const search = vi.fn(async () => []);
+    const adapter = withTransportWarning(
+      {
+        name: "stub",
+        kind: "in-memory",
+        connect: async () => {},
+        search,
+        capabilities: () => ({
+          nativeMetric: "cosine_similarity",
+          supportsRejected: true,
+          maxTopK: 50,
+        }),
+      },
+      "Using plain http to embeddings.internal.example",
+    );
+    for (let run = 0; run < 2; run++) {
+      await adapter.search(
+        "q",
+        { topK: 5, threshold: 0.5, includeRejected: true },
+        {
+          warn: (m) => warnings.push(m),
+        },
+      );
+    }
+    expect(warnings).toEqual([
+      "Using plain http to embeddings.internal.example",
+      "Using plain http to embeddings.internal.example",
+    ]);
+    expect(search).toHaveBeenCalledTimes(2);
   });
 });

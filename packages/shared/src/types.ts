@@ -63,6 +63,8 @@ export interface AdapterSummary {
   status: AdapterStatus;
   capabilities?: AdapterCapabilities;
   error?: string;
+  /** For an adapter whose credential comes from the environment: whether it was found. */
+  tokenSet?: boolean;
 }
 
 export interface SearchOptions {

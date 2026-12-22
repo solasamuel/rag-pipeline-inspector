@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { MIN_CREDENTIAL_LENGTH, remotePipelineOptionsSchema } from "@rpi/core";
 import { AdapterConfigSchema } from "@rpi/shared";
 import { z } from "zod";
 import { LOG_LEVELS } from "./logger";
@@ -46,6 +47,10 @@ export const ConfigSchema = z.object({
   corsOrigins: z.array(z.url()).default(["http://localhost:5173", "http://127.0.0.1:5173"]),
   /** Extra Host header names accepted besides loopback and the bind host (DNS-rebinding guard). */
   allowedHosts: z.array(z.string().min(1)).default([]),
+  /** Host names to treat as private; the inspector never resolves a name to decide (§12.8.1). */
+  privateHosts: z.array(z.string().min(1)).default([]),
+  /** Hosts that may be called over plain http although they are not loopback (§12.8.2). */
+  insecureHttpHosts: z.array(z.string().min(1)).default([]),
   logLevel: z.enum(LOG_LEVELS).default("info"),
   /** Log query, chunk, prompt and response text at debug level. Off by default: it is customer data. */
   logContent: z.boolean().default(false),
@@ -54,6 +59,13 @@ export const ConfigSchema = z.object({
 export type Config = z.infer<typeof ConfigSchema> & {
   /** Directory relative adapter paths resolve against: the config file's directory, else cwd. */
   baseDir: string;
+  /**
+   * Credentials read from the environment for adapters that name a variable (`tokenEnv`), by
+   * adapter id. Not enumerable, so it is never serialised with the config (ARCHITECTURE §18.2).
+   */
+  adapterSecrets?: Readonly<Record<string, string>>;
+  /** Why an adapter has no credential: the variable is unset or too short. Never holds a value. */
+  adapterSecretProblems?: Readonly<Record<string, string>>;
 };
 
 export class ConfigError extends Error {
@@ -114,6 +126,10 @@ function envLayer(env: LoadConfigInput["env"]) {
     layer.corsOrigins = env.RPI_CORS_ORIGINS.split(",").map((o) => o.trim());
   if (env.RPI_ALLOWED_HOSTS)
     layer.allowedHosts = env.RPI_ALLOWED_HOSTS.split(",").map((h) => h.trim());
+  if (env.RPI_PRIVATE_HOSTS)
+    layer.privateHosts = env.RPI_PRIVATE_HOSTS.split(",").map((h) => h.trim());
+  if (env.RPI_INSECURE_HTTP_HOSTS)
+    layer.insecureHttpHosts = env.RPI_INSECURE_HTTP_HOSTS.split(",").map((h) => h.trim());
   if (env.RPI_LOG_CONTENT)
     layer.logContent = env.RPI_LOG_CONTENT === "1" || env.RPI_LOG_CONTENT === "true";
   if (env.RPI_TEST_MODE) layer.testMode = env.RPI_TEST_MODE === "1" || env.RPI_TEST_MODE === "true";
@@ -184,17 +200,19 @@ export function loadConfig({
     },
   };
 
-  const parsed = ConfigSchema.safeParse(merged);
-  if (!parsed.success) {
-    const lines = parsed.error.issues.map(
-      (i) => `  - ${i.path.join(".") || "(root)"}: ${i.message}`,
-    );
-    throw new ConfigError(
+  const invalid = (issues: readonly z.core.$ZodIssue[]) => {
+    const lines = issues.map((i) => `  - ${i.path.join(".") || "(root)"}: ${i.message}`);
+    return new ConfigError(
       `Invalid configuration${file.found ? ` (${path})` : ""}:\n${lines.join("\n")}`,
     );
-  }
+  };
+  const parsed = ConfigSchema.safeParse(merged);
+  if (!parsed.success) throw invalid(parsed.error.issues);
+  const adapterIssues = checkAdapterOptions(parsed.data);
+  if (adapterIssues.length) throw invalid(adapterIssues);
 
   const config: Config = { ...parsed.data, baseDir: file.found ? dirname(path) : cwd };
+  const secrets = resolveAdapterSecrets(config.adapters, env);
   if (config.adapters.length === 0)
     config.adapters = DEFAULT_ADAPTERS.map((a) => ({ ...a, options: { path: samplePath } }));
 
@@ -205,5 +223,65 @@ export function loadConfig({
       "ANTHROPIC_API_KEY is not set: generation is disabled (retrieval and prompt inspection still work).",
     );
   }
+  for (const [id, problem] of Object.entries(secrets.problems)) {
+    warnings.push(
+      `${problem}: the ${id} adapter cannot connect. Set it in the environment that starts the inspector.`,
+    );
+  }
+  Object.defineProperties(config, {
+    adapterSecrets: { value: secrets.values, enumerable: false },
+    adapterSecretProblems: { value: secrets.problems, enumerable: false },
+  });
   return { config, warnings, configPath: file.found ? path : undefined };
+}
+
+/**
+ * Kind-specific option checks that depend on other settings, with defaults filled in place.
+ * Today only `remote-pipeline` has them (ARCHITECTURE §18.2).
+ */
+function checkAdapterOptions(config: z.infer<typeof ConfigSchema>): z.core.$ZodIssue[] {
+  const issues: z.core.$ZodIssue[] = [];
+  config.adapters.forEach((adapter, i) => {
+    if (adapter.kind !== "remote-pipeline") return;
+    if (adapter.embeddingProvider !== undefined) {
+      issues.push({
+        code: "custom",
+        path: ["adapters", i, "embeddingProvider"],
+        message: "is not used by a remote-pipeline adapter: the remote pipeline embeds the query",
+        input: adapter.embeddingProvider,
+      });
+    }
+    const result = remotePipelineOptionsSchema({
+      searchTimeoutMs: config.timeouts.searchMs,
+      insecureHttpHosts: config.insecureHttpHosts,
+    }).safeParse(adapter.options);
+    if (result.success) adapter.options = result.data;
+    else
+      issues.push(
+        ...result.error.issues.map((issue) => ({
+          ...issue,
+          path: ["adapters", i, "options", ...issue.path],
+        })),
+      );
+  });
+  return issues;
+}
+
+/** Reads each `tokenEnv` variable; values shorter than the scrubber can mask are refused. */
+function resolveAdapterSecrets(
+  adapters: Config["adapters"],
+  env: LoadConfigInput["env"],
+): { values: Record<string, string>; problems: Record<string, string> } {
+  const values: Record<string, string> = {};
+  const problems: Record<string, string> = {};
+  for (const adapter of adapters) {
+    const name = adapter.options.tokenEnv;
+    if (adapter.kind !== "remote-pipeline" || typeof name !== "string") continue;
+    const value = env[name];
+    if (!value) problems[adapter.id] = `${name} is not set`;
+    else if (value.length < MIN_CREDENTIAL_LENGTH)
+      problems[adapter.id] = `${name} must be at least ${MIN_CREDENTIAL_LENGTH} characters`;
+    else values[adapter.id] = value;
+  }
+  return { values, problems };
 }

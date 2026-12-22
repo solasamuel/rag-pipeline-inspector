@@ -159,8 +159,13 @@ export function createApp({
   );
 
   const optionsById = new Map(config.adapters.map((a) => [a.id, redactOptions(a.options)]));
+  // An adapter that reads its credential from the environment says whether it was found.
+  const tokenSet = (id: string, kind: string) =>
+    kind === "remote-pipeline" ? { tokenSet: Boolean(config.adapterSecrets?.[id]) } : {};
   const adapterSummaries = () =>
-    registry.list().map((a) => ({ ...a, options: optionsById.get(a.id) ?? {} }));
+    registry
+      .list()
+      .map((a) => ({ ...a, options: optionsById.get(a.id) ?? {}, ...tokenSet(a.id, a.kind) }));
 
   app.get("/adapters", (c) =>
     c.json({ adapters: adapterSummaries(), ...(cache ? { embeddingCache: cache.stats() } : {}) }),

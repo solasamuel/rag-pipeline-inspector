@@ -26,8 +26,14 @@ export function secretsOf(config: {
   voyageApiKey?: string | undefined;
   openaiApiKey?: string | undefined;
   adapters: { options: Record<string, unknown> }[];
+  adapterSecrets?: Readonly<Record<string, string>> | undefined;
 }): string[] {
-  const found = [config.anthropicApiKey, config.voyageApiKey, config.openaiApiKey];
+  const found = [
+    config.anthropicApiKey,
+    config.voyageApiKey,
+    config.openaiApiKey,
+    ...Object.values(config.adapterSecrets ?? {}),
+  ];
   const visit = (options: Record<string, unknown>) => {
     for (const [key, value] of Object.entries(options)) {
       if (typeof value === "string" && isSecretKey(key)) found.push(value);
