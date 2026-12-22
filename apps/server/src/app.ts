@@ -195,7 +195,11 @@ export function createApp({
       model: config.model,
       maxTokens: config.maxTokens,
     });
-    return { query: parsed.data.query, ...resolved };
+    return {
+      query: parsed.data.query,
+      ...resolved,
+      chunkOrderingRequested: parsed.data.chunkOrdering !== undefined,
+    };
   };
   /** Pipeline wiring for one request: stage timings at info, content only at opted-in debug. */
   const pipelineFor = (c: Context<Env>) => {

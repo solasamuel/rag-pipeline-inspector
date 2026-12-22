@@ -2678,7 +2678,7 @@
               "title": "Start the fake remote pipeline in test mode for Playwright and add the fixture scan to CI",
               "type": "ops",
               "estimateHours": 0.5,
-              "details": "Playwright global setup starts the listener and writes the adapter entry; scan runs in the lint job."
+              "details": "Test mode serves every configured remote-pipeline adapter from the fake in-process; Playwright supplies a config file with one. The fixture scan runs in the CI check job."
             }
           ]
         },

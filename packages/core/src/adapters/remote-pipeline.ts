@@ -14,12 +14,19 @@ import { REMOTE_PROFILES, RemoteProtocolError, getRemoteProfile } from "./profil
 import type { RemoteHealth, RemotePipelineProfile, RemotePipelineResult } from "./profiles";
 import { MIN_CREDENTIAL_LENGTH, remotePipelineOptionsSchema } from "./remote-pipeline-options";
 import type { RemotePipelineOptions } from "./remote-pipeline-options";
-import type { AdapterCapabilities, SearchContext, VectorStoreAdapter } from "./types";
+import type {
+  AdapterCapabilities,
+  ContentEgressRule,
+  SearchContext,
+  VectorStoreAdapter,
+} from "./types";
 
 /** No embeddings member: the remote side embeds the query (ARCHITECTURE §18.4). */
 export interface RemotePipelineAdapterDeps {
   /** The value of the variable `tokenEnv` names, resolved at startup; never in options. */
   token: string | undefined;
+  /** Why the token was not accepted at startup, e.g. too short; the value itself is never passed. */
+  tokenProblem?: string;
   fetch?: typeof fetch;
   /** timeouts.searchMs: the default and ceiling of options.timeoutMs. */
   searchTimeoutMs?: number;
@@ -58,6 +65,10 @@ export class RemotePipelineAdapter implements VectorStoreAdapter {
   name = "Remote pipeline";
   private connection: Connection | undefined;
 
+  get contentEgress(): ContentEgressRule | undefined {
+    return this.connection?.options.generation;
+  }
+
   constructor(private readonly deps: RemotePipelineAdapterDeps) {}
 
   private error(code: ErrorCode, message: string, hint?: string, cause?: unknown) {
@@ -91,7 +102,7 @@ export class RemotePipelineAdapter implements VectorStoreAdapter {
     if (token === undefined || token.length < MIN_CREDENTIAL_LENGTH) {
       throw fail(
         token === undefined
-          ? `${options.tokenEnv} is not set`
+          ? (this.deps.tokenProblem ?? `${options.tokenEnv} is not set`)
           : `${options.tokenEnv} must be at least ${MIN_CREDENTIAL_LENGTH} characters`,
         `Set ${options.tokenEnv} in the environment that starts the inspector`,
       );
@@ -157,11 +168,13 @@ export class RemotePipelineAdapter implements VectorStoreAdapter {
       );
     }
     const warn = (message: string) => context?.warn(message);
+    if (connection.guard.insecureWarning) warn(connection.guard.insecureWarning);
 
     const json = await this.call(connection, "search", {
       path: profile.paths.search,
       body: profile.buildSearchBody(query, budgetTokens),
       ...(context?.signal ? { signal: context.signal } : {}),
+      ...(context?.traceId !== undefined ? { traceId: context.traceId } : {}),
     });
     this.checkVersion(connection, "search", json);
     const result = this.parse("search", () => profile.parseSearch(json, warn));
@@ -346,7 +359,7 @@ export class RemotePipelineAdapter implements VectorStoreAdapter {
   private async call(
     connection: Pick<Connection, "options" | "profile" | "guard">,
     phase: Phase,
-    request: { path: string; body?: unknown; signal?: AbortSignal },
+    request: { path: string; body?: unknown; signal?: AbortSignal; traceId?: string },
   ): Promise<unknown> {
     const failed: ErrorCode = phase === "connect" ? "ADAPTER_CONNECT_FAILED" : "RETRIEVAL_FAILED";
     const { options, profile, guard } = connection;
@@ -358,6 +371,7 @@ export class RemotePipelineAdapter implements VectorStoreAdapter {
         path: request.path,
         ...(request.body !== undefined ? { body: request.body } : {}),
         ...(request.signal ? { signal: request.signal } : {}),
+        ...(request.traceId !== undefined ? { traceId: request.traceId } : {}),
       });
       if (!response.ok) throw await this.httpError(response, failed, options, profile);
       return await response.json();
@@ -448,11 +462,12 @@ export class RemotePipelineAdapter implements VectorStoreAdapter {
     );
   }
 
-  /** A remote error body is the remote side's text; it must never carry the token onward. */
+  /**
+   * A remote error body is the remote side's text; the token is masked in it the way the server's
+   * scrubber masks every secret (first 3 + … + last 4), so it never travels onward.
+   */
   private scrub(text: string): string {
-    let out = text.replace(/Bearer\s+\S+/gi, "Bearer [redacted]");
     const { token } = this.deps;
-    if (token) out = out.split(token).join("[redacted]");
-    return out;
+    return token ? text.split(token).join(`${token.slice(0, 3)}…${token.slice(-4)}`) : text;
   }
 }

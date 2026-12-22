@@ -87,8 +87,8 @@ describe("TC-RMT-040 no embedding happens on the inspector's side for a remote r
     });
     const globalFetch = vi.spyOn(globalThis, "fetch");
     const { app, runtime, remote, claudeCalls } = remoteApp({ overrides: { embeddingsFor } });
-    const cacheGet = vi.spyOn(runtime.cache, "get");
-    const cacheSet = vi.spyOn(runtime.cache, "set");
+    const cacheGet = vi.spyOn(runtime.cache, "getOrEmbedMany");
+    const cacheSet = vi.spyOn(runtime.cache, "flush");
 
     const res = await app.request("/query", postJson({ query: FLATS, adapterId: "jalingo" }));
     expect(res.status).toBe(200);
@@ -183,7 +183,11 @@ describe("TC-RMT-042 by default nothing from a remote pipeline is sent to a publ
 
   it("generation skip: the reason is adapter_retrieval_only; the stream sends no delta", async () => {
     const { app, claudeCalls } = remoteApp({ options: { generation: "skip" } });
-    const request = { query: FLATS, adapterId: "jalingo", attribution: { enabled: true } };
+    const request = {
+      query: FLATS,
+      adapterId: "jalingo",
+      attribution: { enabled: true, llmPass: "always" as const },
+    };
     const payload = (await readJson(
       await app.request("/query", postJson(request)),
     )) as InspectionPayload;
@@ -403,12 +407,25 @@ describe("TC-RMT-020 the token never appears in logs, responses, stream events o
   });
 });
 
-describe("TC-RMT-052 (server part) test mode attaches the seeded remote pipeline", () => {
-  it("lists a remote-sample adapter that connects in-process and packs six chunks for the duty query", async () => {
+describe("TC-RMT-052 (server part) test mode serves a configured remote pipeline in-process", () => {
+  it("connects without a token or network and packs six chunks for the duty query", async () => {
     const globalFetch = vi.spyOn(globalThis, "fetch");
-    const { app } = testApp();
-    const { adapters } = await readJson(await app.request("/adapters"));
-    expect(adapters.map((a: { id: string }) => a.id)).toEqual(["sample", "remote-sample"]);
+    const { app } = testApp(
+      {},
+      {
+        adapters: [
+          {
+            id: "remote-sample",
+            kind: "remote-pipeline",
+            options: {
+              url: "https://remote-sample.invalid",
+              profile: "jalingo-v1",
+              tokenEnv: "RPI_TEST_MODE_REMOTE_TOKEN",
+            },
+          },
+        ],
+      },
+    );
     const payload = (await readJson(
       await app.request("/query", postJson({ query: DUTY, adapterId: "remote-sample" })),
     )) as InspectionPayload;

@@ -29,15 +29,21 @@ export interface StartOptions {
   /** Receives the remote-bind warning; defaults to stderr. */
   warn?: (message: string) => void;
   webRoot?: string;
+  /** Inspector version, for the User-Agent of outbound calls. */
+  version?: string;
 }
 
 export async function startServer(
   config: Config,
-  { logger, webRoot, warn = (message) => console.warn(`⚠ ${message}`) }: StartOptions = {},
+  { logger, webRoot, version, warn = (message) => console.warn(`⚠ ${message}`) }: StartOptions = {},
 ): Promise<ServerType> {
   const bindWarning = checkBindAddress(config);
   if (bindWarning) warn(bindWarning);
-  const runtime = createRuntime(config, logger ? (message) => logger.warn(message) : undefined);
+  const runtime = createRuntime(
+    config,
+    logger ? (message) => logger.warn(message) : undefined,
+    version ? { version } : {},
+  );
   const app = createApp({
     config,
     ...runtime,

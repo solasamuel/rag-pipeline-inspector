@@ -54,7 +54,7 @@ cache directory) are resolved against the config file's directory.
 | `insecureHttpHosts` | `[]`                                            | Hosts that may be called over plain `http:` although they are not loopback. Every run that uses one carries a warning. |
 | `logLevel`         | `info`                                           | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.            |
 | `logContent`       | `false`                                          | Log query, chunk, prompt and response text. Only applies at `debug`.       |
-| `testMode`         | `false`                                          | Offline mode: fake embeddings and a deterministic stand-in for Claude.     |
+| `testMode`         | `false`                                          | Offline mode: fake embeddings, a deterministic stand-in for Claude, and the seeded fake in place of every `remote-pipeline` adapter (no token or network needed). |
 
 Keep API keys out of the config file if it is committed; use environment variables. Adapter
 credentials (a Supabase key, Chroma auth headers) do belong in `options`, and are masked wherever
