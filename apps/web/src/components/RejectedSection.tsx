@@ -109,6 +109,7 @@ function DropGroup({
               <div className="chunk-header">
                 <span className="rank">#{chunk.rank}</span>
                 <span className="source">{chunk.source}</span>
+                <span className="decision">Dropped — {title.toLowerCase()}</span>
                 <StageBadges chunk={chunk} stages={packer.stages} />
                 <span className="drop-tokens">{chunk.provenance?.pack.tokens} tokens</span>
               </div>

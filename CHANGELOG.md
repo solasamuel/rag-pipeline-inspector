@@ -75,6 +75,13 @@ All notable changes to this project are documented here. The format follows
 - Picking an adapter that has not connected yet, in the query bar or a compare side, connects it
   so that its capabilities shape the controls before the first run; a failed connection is shown on
   the adapter's option.
+- Accessibility of the hybrid views: packed and dropped chunks say so in text ("Packed",
+  "Dropped — over budget"), Panel 1 opens a budget run with one line naming the stages and the
+  fusion with BM25 and RRF expanded, the glossary defines BM25, RRF, link boost, budget, packed,
+  dropped, hybrid retrieval and relative fused score, and the Budget field points at its
+  definition. The re-pack summary is announced once the budget settles, not on every key press.
+  The stage table becomes one stacked block of labelled values per chunk when its panel is too
+  narrow for its columns, including at 320 CSS px and at 200 % text.
 
 ### Security
 

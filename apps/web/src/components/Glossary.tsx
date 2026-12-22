@@ -46,6 +46,44 @@ export const GLOSSARY: { term: string; definition: string }[] = [
       "Your settings changed after the last run, so the preview no longer matches the answer shown.",
   },
   {
+    term: "Hybrid retrieval",
+    definition:
+      "Finding chunks with two methods at once, keyword matching and vector similarity, then merging the two lists into one ranking.",
+  },
+  {
+    term: "BM25",
+    definition:
+      "Best Matching 25: a keyword relevance score. SQLite FTS5 gives it as a negative number where lower is better; the inspector shows it as returned.",
+  },
+  {
+    term: "RRF",
+    definition:
+      "Reciprocal rank fusion: merges ranked lists by adding 1 / (k + rank) from each list a chunk appears in, so chunks found by both lists rise.",
+  },
+  {
+    term: "Link boost",
+    definition: "A small amount added to a chunk's fused score when a top candidate links to it.",
+  },
+  {
+    term: "Relative fused score",
+    definition:
+      "The final fused score rescaled within one run so the best candidate is 1 and the last is 0. Not a similarity, and not comparable between runs.",
+  },
+  {
+    term: "Budget",
+    definition:
+      "How many tokens the remote pipeline may fill with chunks; it packs them in fused rank order until the next one does not fit.",
+  },
+  {
+    term: "Packed",
+    definition: "Chunks the pipeline fitted into the budget: they are what the model is given.",
+  },
+  {
+    term: "Dropped",
+    definition:
+      "Candidates the pipeline left out, with the reason: over the budget, a duplicate, filtered, or another reason it gives.",
+  },
+  {
     term: "JSON",
     definition: "JavaScript Object Notation: the text file format used to export and import a run.",
   },

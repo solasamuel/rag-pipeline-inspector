@@ -1,14 +1,25 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import type { RetrievalPipelineInfo, RetrievedChunk } from "@rpi/shared";
-import { DROP_REASONS, formatFusion, formatStageScore, kindName, metricName } from "./Provenance";
+import {
+  Abbr,
+  DROP_REASONS,
+  formatFusion,
+  formatStageScore,
+  kindName,
+  MetricName,
+  metricName,
+} from "./Provenance";
 
 type Stage = RetrievalPipelineInfo["stages"][number];
 type Direction = "ascending" | "descending";
 
 interface Column {
   key: string;
+  /** Text of the header: its accessible name and the stacked layout's value label. */
   header: string;
+  /** Rendered header, when it differs from the text (an expanded abbreviation). */
+  headerNode?: ReactNode;
   /** Sort key; undefined sorts last in both directions. */
   value: (chunk: RetrievedChunk) => number | string | undefined;
   cell: (chunk: RetrievedChunk) => ReactNode;
@@ -51,6 +62,7 @@ function columnsFor(stages: readonly Stage[]): Column[] {
       {
         key: `${stage.id}-score`,
         header: metricName(stage) === "cosine" ? "Cosine" : metricName(stage),
+        headerNode: metricName(stage) === "cosine" ? "Cosine" : <MetricName stage={stage} />,
         value: (chunk) => hit(chunk)?.rawScore,
         cell: (chunk) => {
           const score = hit(chunk)?.rawScore;
@@ -75,6 +87,7 @@ function columnsFor(stages: readonly Stage[]): Column[] {
     {
       key: "rrf",
       header: "RRF",
+      headerNode: <Abbr>RRF</Abbr>,
       value: (chunk) => prov(chunk).fusion.base,
       cell: (chunk) => formatFusion(prov(chunk).fusion.base),
     },
@@ -187,7 +200,7 @@ export function StageTable({
                   aria-sort={column.key === sort.key ? sort.direction : "none"}
                 >
                   <button type="button" className="sort-button" onClick={() => toggle(column.key)}>
-                    {column.header}
+                    {column.headerNode ?? column.header}
                   </button>
                 </th>
               ))}
@@ -202,7 +215,9 @@ export function StageTable({
                       {column.cell(chunk)}
                     </th>
                   ) : (
-                    <td key={column.key}>{column.cell(chunk)}</td>
+                    <td key={column.key} data-label={column.header}>
+                      {column.cell(chunk)}
+                    </td>
                   ),
                 )}
               </tr>

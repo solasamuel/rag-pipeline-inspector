@@ -193,6 +193,8 @@ test("TC-HYB-024 the new controls are at least 44×44 px with a 3 px focus ring"
     const box = (await target.boundingBox())!;
     expect(box.width, String(target)).toBeGreaterThanOrEqual(44);
     expect(box.height, String(target)).toBeGreaterThanOrEqual(44);
+    // Keyboard modality first: after a click, script focus on a slider shows no ring by design.
+    await page.keyboard.press("Tab");
     await target.focus();
     const ring = await target.evaluate((el) => {
       const style = getComputedStyle(el);
