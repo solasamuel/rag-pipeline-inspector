@@ -1491,7 +1491,7 @@ The WCAG 2.2 AAA commitment (§12.6, FT-09.06) covers every new state: remote su
 - The budget slider is a native range input with `aria-valuetext`; the re-pack summary is announced through a polite live region once the value settles, not on every step.
 - Packed / dropped, "next in line", "in both lists / keyword only / vector only" and histogram bar states are carried by text and pattern, never by colour alone. New colour tokens meet 7:1 for text and 3:1 for graphical objects.
 - The provenance and stage tables are real tables with captions, header cells with `scope`, and sort buttons exposing `aria-sort`; sort buttons and the slider thumb are at least 44 × 44 px with the 3 px focus ring.
-- Below 640 CSS px, and at 200 % text, the stage table reflows to one stacked list per chunk; nothing scrolls horizontally.
+- The stage table reflows to one stacked list per chunk whenever its container is narrower than 60 em — in the three-panel desktop layout, below 640 CSS px and at 200 % text; only a wide single panel shows it as a grid. Nothing scrolls horizontally.
 - BM25 and RRF are expanded on first use and defined in the glossary with field help beside the controls; "Budget", "Packed", "Dropped", "Link boost" and "Hybrid retrieval" are glossary terms.
 - No new motion; the packing meter does not animate when reduced motion is requested.
 
