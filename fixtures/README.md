@@ -27,3 +27,29 @@ not about which value is correct.
 
 `release-0.1.0-sample.json` is a run of the sample store exported by release 0.1.0, in schema
 version `"1"`. Tests use it to prove that files written before version `"2"` still load unchanged.
+
+## `remote-pipeline/` — seeded remote pipeline
+
+`corpus.json` is the seeded corpus behind the fake remote pipeline in `@rpi/testing`
+(`TD-REMOTE-CORPUS`): 40 heading-level chunks of the Halden Ridge notes with paths, heading paths,
+tags, hashes, fixed token counts and a link graph, plus scripted keyword and vector lists for five
+queries. The reference pipeline fuses them with RRF (k = 60), adds a link boost of 0.004 to a chunk
+linked from one of the top three candidates, and packs with greedy_skip at a default budget of 600.
+`manifest.json` lists every note path in the seeded vault.
+
+| Query                                                | What the inspector shows                                                                                                                                  |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What exposure time should I use for flat fields?     | **Budget cut-off.** The answer (443 tokens) is fused third but 173 tokens short at 600; two smaller chunks after it are packed instead. Raise the budget. |
+| What is the dome's wind limit?                       | **Keyword-only hit.** The wind limit is keyword rank 1, absent from the vector list, fused seventh and dropped after six chunks fill the budget.          |
+| Who is the duty astronomer and how do I reach them?  | **Link boost.** The duty roster is vector rank 15 only; its link from the top candidate lifts it into the packed set.                                     |
+| How do I fill the camera dewar with liquid nitrogen? | **Duplicate drop.** An archived copy of the filling procedure is dropped as a duplicate at every budget.                                                  |
+| When are the public observing nights?                | **Everything fits.** All three candidates are packed (310 tokens).                                                                                        |
+
+`jalingo-v1/` will hold health and search responses recorded at budgets 300, 600 and 1200 from a
+research instance serving the seeded vault (`TD-REMOTE-RECORDED`), written by
+`pnpm fixtures:remote --url <base URL>` with the token in `JALINGO_INSPECT_TOKEN`. Record only from
+the seeded research vault, never a personal one: the script refuses an instance that does not
+declare `corpus.kind` `"seeded-test"`, replaces the host with `envy.example-tailnet.ts.net`, and
+writes nothing if any response contains the token or a path outside `manifest.json`.
+`pnpm fixtures:scan` checks this folder for canary strings, Bearer values, tailnet names other than
+the example and off-manifest paths; CI runs it.

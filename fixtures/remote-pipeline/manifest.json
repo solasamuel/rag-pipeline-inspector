@@ -1,0 +1,23 @@
+{
+  "corpus": "halden-ridge-seeded-v1",
+  "paths": [
+    "archive/calibration-2019.md",
+    "archive/camera-dewar.md",
+    "data/photometry.md",
+    "facilities/access.md",
+    "facilities/site.md",
+    "instruments/camera.md",
+    "instruments/spectrograph.md",
+    "instruments/telescope.md",
+    "notes/calibration.md",
+    "observing/induction.md",
+    "observing/night-log.md",
+    "observing/operations.md",
+    "observing/proposals.md",
+    "outreach/public-nights.md",
+    "reference/cosmology.md",
+    "reference/stars.md",
+    "safety/cryogenics.md",
+    "safety/solar.md"
+  ]
+}
