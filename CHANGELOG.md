@@ -24,6 +24,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Security
 
+- Calls to addresses you configure go through one outbound request policy: only the configured
+  origin, no redirects, a capped response body, `https:` unless the host is loopback, fixed
+  headers and no environment proxy. The embedding client now follows it. This tightens one case:
+  a plain-`http:` `OPENAI_BASE_URL` on a host that is not loopback is refused unless the host is
+  listed in `insecureHttpHosts`, and then every run carries a warning.
 - A request from a page on another site is refused: an `Origin` that is neither the inspector's own
   nor in `corsOrigins` gets `403 ORIGIN_NOT_ALLOWED`, and a `POST` whose body is not sent as
   `application/json` gets `415`. Before this, a page on any site could make the browser start a run
