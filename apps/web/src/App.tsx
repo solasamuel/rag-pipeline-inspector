@@ -107,7 +107,8 @@ export function App({ api }: { api: ApiClient }) {
   const promptKey = preview && `${preview.prompt.systemPrompt}\u0000${preview.prompt.userMessage}`;
   const exactForPrompt = exact && exact.key === promptKey ? exact : undefined;
   const countExactly = async () => {
-    if (!preview || !payload || !promptKey) return;
+    // A skipped run's chunks may not go to Claude, and counting would send them.
+    if (!preview || !payload || !promptKey || payload.response.skipped) return;
     const key = promptKey;
     setExact({ key, counting: true });
     const settle = (next: ExactCountState) =>
@@ -129,9 +130,23 @@ export function App({ api }: { api: ApiClient }) {
     const { adapterId, topK, model, maxTokens, attribution } = payload.request;
     void run({ query: payload.query, adapterId, topK, model, maxTokens, attribution, ...settings });
   };
-  // Runs from the query bar use the edited template and ordering too.
-  const runFromBar = (request: QueryRequest) =>
-    run({ ...request, systemPromptTemplate: template, chunkOrdering: ordering });
+  // Runs from the query bar use the edited template and ordering too. A budget-selecting adapter
+  // injects in pack order unless the user picked another ordering (ARCHITECTURE §18.7); pack order
+  // means nothing to a threshold adapter.
+  const runFromBar = (request: QueryRequest) => {
+    const byBudget =
+      adapters.find((a) => a.id === request.adapterId)?.capabilities?.selection === "budget";
+    const chunkOrdering = byBudget
+      ? orderingInput
+      : ordering === "pipeline"
+        ? (defaults?.chunkOrdering ?? "score")
+        : ordering;
+    return run({
+      ...request,
+      systemPromptTemplate: template,
+      ...(chunkOrdering !== undefined ? { chunkOrdering } : {}),
+    });
+  };
   const trySample = () => {
     setQuery(SAMPLE_QUERY);
     void runFromBar({
@@ -316,8 +331,9 @@ export function App({ api }: { api: ApiClient }) {
                   value: exactForPrompt?.value,
                   counting: exactForPrompt?.counting,
                   error: exactForPrompt?.error,
-                  disabledReason:
-                    defaults && !defaults.generationEnabled
+                  disabledReason: payload?.response.skipped
+                    ? "This run's chunks are not sent to Claude (the adapter's generation rule), so they cannot be counted by Claude"
+                    : defaults && !defaults.generationEnabled
                       ? "Set ANTHROPIC_API_KEY on the server to count tokens exactly"
                       : undefined,
                   onCount: () => void countExactly(),
@@ -341,6 +357,9 @@ export function App({ api }: { api: ApiClient }) {
                           <option value="score">score (best first)</option>
                           <option value="reverse_score">reverse score (best last)</option>
                           <option value="document">document order</option>
+                          {ordering === "pipeline" && (
+                            <option value="pipeline">pack order (pipeline)</option>
+                          )}
                         </select>
                       </label>
                       {preview && (

@@ -8,7 +8,7 @@ import { fusedRawLine, ProvenanceTable, StageBadges } from "./Provenance";
 import { RejectedSection } from "./RejectedSection";
 import type { PackerDropContext } from "./RejectedSection";
 import { ScoreBar } from "./ScoreBar";
-import { ScoreHistogram } from "./ScoreHistogram";
+import { DecisionHistogram, ScoreHistogram } from "./ScoreHistogram";
 import { StageTable } from "./StageTable";
 import { ThresholdSlider } from "./ThresholdSlider";
 
@@ -273,6 +273,12 @@ function BudgetBody({
   return (
     <>
       <div className="retrieval-controls">
+        <DecisionHistogram
+          decisions={[
+            ...accepted.map((chunk) => ({ score: chunk.score, packed: true })),
+            ...rejected.map((chunk) => ({ score: chunk.score, packed: false })),
+          ]}
+        />
         {onBudgetChange && (
           <BudgetSlider
             value={budget.budgetTokens}

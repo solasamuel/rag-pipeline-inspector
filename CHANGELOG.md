@@ -58,6 +58,14 @@ All notable changes to this project are documented here. The format follows
   collapsed stage table lists every candidate against every stage, sortable by each column, under
   a summary line of counts. The collapsed section is "Dropped by the packer (n)", grouped by
   reason in fused rank order, with the next chunk in line and its shortfall marked.
+- For a budget-selecting adapter the query bar shows **Budget (tokens)** in place of Top K and
+  Threshold, says why, and says "Query embedded by the remote pipeline"; an empty budget leaves
+  `budgetTokens` out so the remote default applies. Runs from the query bar on such an adapter use
+  pack order unless another ordering is picked. The histogram of a budget run shows relative fused
+  scores with bars marked packed, mixed or dropped (by pattern as well as colour) and no threshold
+  marker. Panel 2 notes that the prompt is built by the inspector from the packed chunks; Panel 3
+  says why a skipped run made no answer and how to change it, and "Count exactly" is disabled for
+  it, because counting would send the chunks to Claude.
 
 ### Security
 

@@ -1139,3 +1139,46 @@ th[aria-sort="descending"] .sort-button::after {
   color: var(--error);
   margin: 0.2rem 0;
 }
+
+/* Histogram decision mode: packed solid, mixed hatched, dropped outlined (not colour alone). */
+.bar-packed {
+  fill: var(--accent);
+}
+.bar-mixed {
+  fill: url(#bar-mixed-hatch);
+  stroke: var(--accent);
+  stroke-width: 0.4;
+  vector-effect: non-scaling-stroke;
+}
+.bar-mixed-ground {
+  fill: var(--panel);
+}
+.bar-mixed-line {
+  stroke: var(--accent);
+  stroke-width: 0.6;
+}
+.bar-dropped {
+  fill: var(--panel);
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 1;
+  vector-effect: non-scaling-stroke;
+}
+.bar-empty {
+  fill: none;
+}
+.field-help {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.2rem 0;
+}
+.skipped-note {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.skipped-note p {
+  margin: 0.2rem 0;
+}
