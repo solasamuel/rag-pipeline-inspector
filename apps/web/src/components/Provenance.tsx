@@ -20,6 +20,20 @@ export const DROP_REASONS: Record<DropReason, { group: string; words: string }> 
 };
 
 export const kindName = (stage: Stage) => KIND_NAMES[stage.kind];
+
+const EXPANSIONS: Record<string, string> = {
+  BM25: "Best Matching 25",
+  RRF: "Reciprocal rank fusion",
+};
+/** An abbreviation with its expansion (WCAG 3.1.4). */
+export const Abbr = ({ children }: { children: keyof typeof EXPANSIONS & string }) => (
+  <abbr title={EXPANSIONS[children]}>{children}</abbr>
+);
+/** A metric name, expanded when it is an abbreviation. */
+export const MetricName = ({ stage }: { stage: Stage }) => {
+  const name = metricName(stage);
+  return name in EXPANSIONS ? <Abbr>{name}</Abbr> : <>{name}</>;
+};
 export const metricName = (stage: Stage) => METRIC_NAMES[stage.metric];
 
 /** Stage raw scores are shown as returned, never rescaled (ARCHITECTURE §18.6). */
@@ -117,7 +131,8 @@ export function ProvenanceTable({
                   <>
                     <td>#{hit.rank}</td>
                     <td>
-                      {metricName(stage)} {formatStageScore(hit.rawScore)}, {stage.better} is better
+                      <MetricName stage={stage} /> {formatStageScore(hit.rawScore)}, {stage.better}{" "}
+                      is better
                     </td>
                   </>
                 ) : (

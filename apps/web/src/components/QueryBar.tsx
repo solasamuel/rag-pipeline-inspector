@@ -103,9 +103,10 @@ export function QueryBar({
         <>
           <label>
             Budget (tokens)
+            <TermHelp id={`${helpId}-budget-term`} term="Budget" />
             <input
               aria-label="Budget (tokens)"
-              aria-describedby={`${helpId}-budget`}
+              aria-describedby={`${helpId}-budget-term ${helpId}-budget`}
               type="number"
               min={capabilities?.budget?.min}
               max={capabilities?.budget?.max}

@@ -1187,3 +1187,61 @@ th[aria-sort="descending"] .sort-button::after {
 .skipped-note p {
   margin: 0.2rem 0;
 }
+.decision {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pipeline-line {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0 0 0.4rem;
+}
+
+/*
+ * Stage table reflow (WCAG 1.4.10, TC-HYB-025): when its container is narrower than the eleven
+ * columns need, which includes 320 CSS px and 200 % text, each chunk becomes a stacked block of
+ * labelled values and the sort buttons wrap above them. Nothing scrolls sideways.
+ */
+.stage-table {
+  container-type: inline-size;
+}
+@container (max-width: 60em) {
+  .stage-table table,
+  .stage-table caption,
+  .stage-table thead,
+  .stage-table tbody,
+  .stage-table tr,
+  .stage-table th,
+  .stage-table td {
+    display: block;
+  }
+  .stage-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.25rem;
+  }
+  .stage-table thead th {
+    border: 0;
+    padding: 0;
+  }
+  .stage-table tbody tr {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.3rem 0.5rem;
+    margin-top: 0.5rem;
+  }
+  .stage-table tbody th,
+  .stage-table tbody td {
+    border: 0;
+    padding: 0.1rem 0;
+    overflow-wrap: anywhere;
+  }
+  .stage-table tbody td::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+  }
+  .stage-table-scroll {
+    overflow-x: visible;
+  }
+}

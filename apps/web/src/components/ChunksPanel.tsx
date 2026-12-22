@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { contextWindowFor, selectByBudget, selectChunks } from "@rpi/shared";
 import type { BudgetPreview, ChunkSelection, InspectionPayload, RetrievedChunk } from "@rpi/shared";
 import { BUDGET_STEP, BudgetSlider } from "./BudgetSlider";
 import { PackingMeter } from "./PackingMeter";
 import { colourFor } from "../attribution-palette";
-import { fusedRawLine, ProvenanceTable, StageBadges } from "./Provenance";
+import { Abbr, fusedRawLine, MetricName, ProvenanceTable, StageBadges } from "./Provenance";
 import { RejectedSection } from "./RejectedSection";
 import type { PackerDropContext } from "./RejectedSection";
 import { ScoreBar } from "./ScoreBar";
@@ -60,7 +60,12 @@ function ChunkCard({
           </span>
         )}
         <span className="source">{chunk.source}</span>
-        {provenance && packer && <StageBadges chunk={chunk} stages={packer.stages} />}
+        {provenance && packer && (
+          <>
+            <span className="decision">Packed</span>
+            <StageBadges chunk={chunk} stages={packer.stages} />
+          </>
+        )}
         <ScoreBar score={chunk.score} kind={chunk.rawMetric} />
       </header>
       {provenance && packer && (
@@ -270,8 +275,13 @@ function BudgetBody({
     budgetTokens: budget.budgetTokens,
     nextInLine: budget.nextInLine,
   };
+  const valueText = budgetValueText(budget.budgetTokens, accepted.length, budget.tokensUsed);
   return (
     <>
+      <p className="pipeline-line">
+        <Hybrid pipeline={pipeline} />
+      </p>
+      <BudgetAnnouncer budgetTokens={budget.budgetTokens} text={valueText} />
       <div className="retrieval-controls">
         <DecisionHistogram
           decisions={[
@@ -329,6 +339,52 @@ function BudgetBody({
         tokensUsed={budget.tokensUsed}
         budgetTokens={budget.budgetTokens}
       />
+    </>
+  );
+}
+
+const ANNOUNCE_AFTER_MS = 500;
+
+/** The slider's value text, also announced once the value settles. */
+const budgetValueText = (budgetTokens: number, packed: number, used: number) =>
+  `Budget ${budgetTokens} tokens, ${packed} chunk${packed === 1 ? "" : "s"} packed, ${used} tokens used`;
+
+/**
+ * A polite live region that speaks the re-pack summary once per settled budget, not once per key
+ * press (WCAG 4.1.3). Silent until the budget first changes.
+ */
+function BudgetAnnouncer({ budgetTokens, text }: { budgetTokens: number; text: string }) {
+  const [spoken, setSpoken] = useState("");
+  const initial = useRef(budgetTokens);
+  useEffect(() => {
+    if (budgetTokens === initial.current && spoken === "") return;
+    const timer = setTimeout(() => setSpoken(text), ANNOUNCE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [budgetTokens, text, spoken]);
+  return (
+    <p className="visually-hidden" aria-live="polite">
+      {spoken}
+    </p>
+  );
+}
+
+type PipelineInfo = NonNullable<InspectionPayload["metadata"]["pipeline"]>;
+
+/** One line naming the stages and the fusion; the first place Panel 1 uses BM25 and RRF. */
+function Hybrid({ pipeline }: { pipeline: PipelineInfo }) {
+  const boosts = pipeline.fusion.boosts.map((name) => `${name} boost`).join(" and ");
+  return (
+    <>
+      Hybrid retrieval:{" "}
+      {pipeline.stages.map((stage, i) => (
+        <span key={stage.id}>
+          {i > 0 && (i === pipeline.stages.length - 1 ? " and " : ", ")}a {stage.kind} list (
+          <MetricName stage={stage} />, top {stage.limit})
+        </span>
+      ))}
+      , fused by <Abbr>RRF</Abbr>
+      {pipeline.fusion.k !== undefined ? ` (k = ${pipeline.fusion.k})` : ""}
+      {boosts ? ` with a ${boosts}` : ""}, then packed into the budget.
     </>
   );
 }
