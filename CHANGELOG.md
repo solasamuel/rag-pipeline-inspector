@@ -86,6 +86,14 @@ All notable changes to this project are documented here. The format follows
   accepts a provider id such as `claude:claude-sonnet-5-5`; a bare model id still means Claude, so
   existing configuration is unchanged. Every run records its provider and endpoint class in
   `metadata.generation`, and the stream's `generation_done` event carries the same.
+- An OpenAI-compatible Chat Completions generation provider (`openai-chat:<model>`), for a local
+  `llama-server` or any server with `/v1/chat/completions`, configured under
+  `generationProviders["openai-chat"]`. The system prompt and user message are sent as the two
+  messages, byte for byte; answers stream; usage, `llama-server` timings and the stop reason are
+  read from the final chunk. The deadline is 10 minutes by default. Calls go through the outbound
+  request policy, carry the run id under `traceHeader` and only the configured `x-` headers, and a
+  key, if the server needs one, comes from `RPI_OPENAI_CHAT_API_KEY` only. The generation stage's
+  log names the provider and whether its endpoint is loopback, private or public.
 
 ### Security
 

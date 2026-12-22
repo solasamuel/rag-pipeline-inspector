@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  DEFAULT_OPENAI_CHAT_TIMEOUT_MS,
+  EXTRA_HEADER_NAME,
   EndpointError,
   MIN_CREDENTIAL_LENGTH,
   checkEndpointUrl,
@@ -29,6 +31,17 @@ const TimeoutsSchema = z.object({
   attributionMs: z.coerce.number().int().positive().default(60_000),
 });
 
+/** `generationProviders["openai-chat"]` (ARCHITECTURE §19.2). The key is never read from here. */
+const OpenAiChatConfigSchema = z
+  .object({
+    baseURL: z.string().min(1),
+    timeoutMs: z.coerce.number().int().positive().default(DEFAULT_OPENAI_CHAT_TIMEOUT_MS),
+    contextWindow: z.number().int().positive().optional(),
+    traceHeader: z.string().min(1).optional(),
+    extraHeaders: z.record(z.string(), z.string()).default({}),
+  })
+  .strict();
+
 export const ConfigSchema = z.object({
   // 0 picks a free port (useful for tests).
   port: z.coerce.number().int().min(0).max(65_535).default(3333),
@@ -43,6 +56,13 @@ export const ConfigSchema = z.object({
   openaiApiKey: z.string().min(1).optional(),
   openaiBaseUrl: z.url().optional(),
   cacheDir: z.string().min(1).default(".rag-inspector"),
+  /** Settings for non-Claude generation providers, keyed by kind (§19.2). */
+  generationProviders: z
+    .object({ "openai-chat": OpenAiChatConfigSchema.optional() })
+    .strict()
+    .default({}),
+  /** From RPI_OPENAI_CHAT_API_KEY only. */
+  openaiChatApiKey: z.string().min(1).optional(),
   timeouts: TimeoutsSchema.prefault({}),
   adapters: z
     .array(AdapterConfigSchema.extend({ options: AdapterConfigSchema.shape.options.default({}) }))
@@ -107,6 +127,7 @@ const ENV_KEYS: Record<string, string> = {
   VOYAGE_API_KEY: "voyageApiKey",
   OPENAI_API_KEY: "openaiApiKey",
   OPENAI_BASE_URL: "openaiBaseUrl",
+  RPI_OPENAI_CHAT_API_KEY: "openaiChatApiKey",
   RPI_CACHE_DIR: "cacheDir",
   LOG_LEVEL: "logLevel",
 };
@@ -245,7 +266,7 @@ export function loadConfig({
  * Today only `remote-pipeline` has them (ARCHITECTURE §18.2).
  */
 function checkAdapterOptions(config: z.infer<typeof ConfigSchema>): z.core.$ZodIssue[] {
-  const issues: z.core.$ZodIssue[] = [];
+  const issues: z.core.$ZodIssue[] = [...checkGenerationProviders(config)];
   if (config.openaiBaseUrl !== undefined) {
     try {
       checkEndpointUrl(config.openaiBaseUrl, { insecureHttpHosts: config.insecureHttpHosts });
@@ -282,6 +303,62 @@ function checkAdapterOptions(config: z.infer<typeof ConfigSchema>): z.core.$ZodI
         })),
       );
   });
+  return issues;
+}
+
+const GENERATION_KINDS = new Set(["claude", "openai-chat"]);
+
+/** The kind of a provider id; an id without `kind:` is a Claude model id (§19.1). */
+export const generationKindOf = (id: string) =>
+  id.includes(":") ? id.slice(0, id.indexOf(":")) : "claude";
+
+/** Start-up checks for generation providers (§19.2, §19.6). */
+function checkGenerationProviders(config: z.infer<typeof ConfigSchema>): z.core.$ZodIssue[] {
+  const issues: z.core.$ZodIssue[] = [];
+  const issue = (path: (string | number)[], message: string, input: unknown) =>
+    issues.push({ code: "custom", path, message, input });
+  const chat = config.generationProviders["openai-chat"];
+  const at = ["generationProviders", "openai-chat"];
+
+  const kind = generationKindOf(config.model);
+  if (!GENERATION_KINDS.has(kind)) {
+    issue(
+      ["model"],
+      `unknown generation provider "${config.model}": use claude:<model>, openai-chat:<model> or a Claude model id`,
+      config.model,
+    );
+  } else if (kind === "openai-chat" && !chat) {
+    issue(
+      ["model"],
+      'openai-chat is not configured: add generationProviders["openai-chat"] with its baseURL',
+      config.model,
+    );
+  }
+  if (
+    config.openaiChatApiKey !== undefined &&
+    config.openaiChatApiKey.length < MIN_CREDENTIAL_LENGTH
+  ) {
+    issue(
+      [],
+      `RPI_OPENAI_CHAT_API_KEY must be at least ${MIN_CREDENTIAL_LENGTH} characters`,
+      undefined,
+    );
+  }
+  if (!chat) return issues;
+  try {
+    checkEndpointUrl(chat.baseURL, { insecureHttpHosts: config.insecureHttpHosts });
+  } catch (error) {
+    if (!(error instanceof EndpointError)) throw error;
+    issue([...at, "baseURL"], error.message, chat.baseURL);
+  }
+  const refused = (name: string) =>
+    `"${name}" is not allowed: header names must match x-[a-z0-9-]{1,48}`;
+  if (chat.traceHeader !== undefined && !EXTRA_HEADER_NAME.test(chat.traceHeader)) {
+    issue([...at, "traceHeader"], refused(chat.traceHeader), chat.traceHeader);
+  }
+  for (const name of Object.keys(chat.extraHeaders)) {
+    if (!EXTRA_HEADER_NAME.test(name)) issue([...at, "extraHeaders"], refused(name), name);
+  }
   return issues;
 }
 

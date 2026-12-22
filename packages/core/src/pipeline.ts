@@ -295,6 +295,7 @@ export async function runInspection(
   const generationDurationMs = skipped ? 0 : clock() - generationStart;
   end("generation", generationDurationMs, !error, {
     ...(skipped ? { skipped } : {}),
+    ...(deps.generation ? { provider: deps.generation.id, endpointClass } : {}),
     model: generation?.model ?? request.model,
     inputTokens: generation?.inputTokens ?? 0,
     outputTokens: generation?.outputTokens ?? 0,

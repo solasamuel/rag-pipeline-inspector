@@ -12,7 +12,7 @@ import {
   createEmbeddingProvider,
 } from "@rpi/core";
 import { createFakeRemotePipeline } from "@rpi/testing";
-import type { EmbeddingProvider, VectorStoreAdapter } from "@rpi/core";
+import type { EmbeddingProvider, OpenAiChatSettings, VectorStoreAdapter } from "@rpi/core";
 import type { AdapterConfig } from "@rpi/shared";
 import type { Config } from "./config";
 import { TEST_MODE_REMOTE_TOKEN, createTestModeClaudeFetch } from "./test-mode";
@@ -21,6 +21,8 @@ export interface Runtime {
   registry: AdapterRegistry;
   claude: ClaudeClient;
   cache: EmbeddingCache;
+  /** Settings of the OpenAI-compatible generation provider, when it is configured (§19.2). */
+  openaiChat?: OpenAiChatSettings;
 }
 
 /**
@@ -46,6 +48,8 @@ export interface RuntimeOverrides {
   remoteFetch?: typeof fetch;
   /** Transport for the Claude client; takes precedence over test mode's offline transport. */
   claudeFetch?: typeof fetch;
+  /** Transport for the OpenAI-compatible generation provider; still behind the outbound guard. */
+  openaiChatFetch?: typeof fetch;
   embeddingsFor?: (adapter: AdapterConfig) => EmbeddingProvider;
   version?: string;
 }
@@ -125,5 +129,19 @@ export function createRuntime(
     ...(overrides.claudeFetch ? { fetch: overrides.claudeFetch, maxRetries: 0 } : {}),
   });
 
-  return { registry, claude, cache };
+  const chat = config.generationProviders["openai-chat"];
+  const openaiChat: OpenAiChatSettings | undefined = chat && {
+    baseURL: chat.baseURL,
+    timeoutMs: chat.timeoutMs,
+    ...(chat.contextWindow !== undefined ? { contextWindow: chat.contextWindow } : {}),
+    ...(chat.traceHeader !== undefined ? { traceHeader: chat.traceHeader } : {}),
+    extraHeaders: chat.extraHeaders,
+    ...(config.openaiChatApiKey ? { apiKey: config.openaiChatApiKey } : {}),
+    privateHosts: config.privateHosts,
+    insecureHttpHosts: config.insecureHttpHosts,
+    ...(overrides.version ? { version: overrides.version } : {}),
+    ...(overrides.openaiChatFetch ? { fetch: overrides.openaiChatFetch } : {}),
+  };
+
+  return { registry, claude, cache, ...(openaiChat ? { openaiChat } : {}) };
 }

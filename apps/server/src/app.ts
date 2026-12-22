@@ -1,7 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
-import type { AdapterRegistry, ClaudeClient, EmbeddingCache, PipelineDeps } from "@rpi/core";
+import type {
+  AdapterRegistry,
+  ClaudeClient,
+  EmbeddingCache,
+  OpenAiChatSettings,
+  PipelineDeps,
+} from "@rpi/core";
 import { createGenerationProvider, runInspection } from "@rpi/core";
 import {
   AppError,
@@ -55,6 +61,8 @@ export interface AppDeps {
   config: Config;
   registry: AdapterRegistry;
   claude: ClaudeClient;
+  /** The OpenAI-compatible generation provider's settings, when configured (§19.2). */
+  openaiChat?: OpenAiChatSettings;
   cache?: EmbeddingCache;
   logger?: Logger;
   /** Built web UI to serve on the same port (packaged CLI). Development uses Vite instead. */
@@ -84,6 +92,7 @@ export function createApp({
   config,
   registry,
   claude,
+  openaiChat,
   cache,
   logger = silentLogger(),
   webRoot,
@@ -195,18 +204,29 @@ export function createApp({
       model: config.model,
       maxTokens: config.maxTokens,
     });
+    // Refused before a stream opens, so an unconfigured provider is a 400, not an error event.
+    providerFor(resolved.model);
     return {
       query: parsed.data.query,
       ...resolved,
       chunkOrderingRequested: parsed.data.chunkOrdering !== undefined,
     };
   };
+  /** The provider a model id names; a request may only name a configured one (§19.1). */
+  const providerFor = (model: string) => {
+    try {
+      return createGenerationProvider(model, { claude, ...(openaiChat ? { openaiChat } : {}) });
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      throw new ValidationError(error.message, error.hint ? { hint: error.hint } : {});
+    }
+  };
   /** Pipeline wiring for one request: stage timings at info, content only at opted-in debug. */
   const pipelineFor = (c: Context<Env>, model: string) => {
     const requestId = c.get("requestId");
     const deps: PipelineDeps = {
       getAdapter: (id: string) => registry.get(id),
-      generation: createGenerationProvider(model, { claude }),
+      generation: providerFor(model),
       attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
       onStage: (e) =>
         e.phase === "start"

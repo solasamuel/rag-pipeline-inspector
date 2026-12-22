@@ -1,7 +1,9 @@
 # OpenAI-compatible generation provider
 
-> **Status:** planned for milestone M6 (EP-15). It is not in release 0.1.0. The design is in
-> [ARCHITECTURE.md](../ARCHITECTURE.md), §19 and §12.8.
+> **Status:** being built for milestone M6 (EP-15); it is not in release 0.1.0. Available now:
+> provider ids, the `openai-chat` settings and key below, streaming, usage, timings and stop
+> reasons. Token counts from the server, attribution pass 2, local-only mode and comparing two
+> models are still to come. The design is in [ARCHITECTURE.md](../ARCHITECTURE.md), §19 and §12.8.
 
 The inspector can generate and attribute with any OpenAI-compatible Chat Completions endpoint, not
 only the Claude Messages API. The first target is a local `llama.cpp` `llama-server`, but any server
