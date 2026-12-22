@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { PREVIEW_URL } from "../playwright.config";
@@ -128,4 +130,47 @@ test("TC-PRF-003 template preview updates within 50 ms after the debounce", asyn
     p95(samples),
     `after debounce: ${samples.map((s) => s.toFixed(1)).join(", ")}`,
   ).toBeLessThan(50);
+});
+
+test("TC-HYB-029 budget slider re-packs within one frame with 40 candidates", async ({ page }) => {
+  // A pipeline payload of 40 fused candidates, produced by the real adapter over the synthetic
+  // remote corpus (pnpm fixtures:payloads).
+  const payload = JSON.parse(
+    readFileSync(
+      join(import.meta.dirname, "../fixtures/payloads/remote-synthetic-40.json"),
+      "utf8",
+    ),
+  );
+  expect(payload.retrievedChunks).toHaveLength(40);
+  await importPayload(page, payload, "synthetic-40.json");
+  const slider = page.getByRole("slider", { name: "Budget (tokens)" });
+  await expect(slider).toBeVisible();
+
+  const samples = await slider.evaluate(async (input: HTMLInputElement) => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    const output = input.parentElement!.querySelector("output")!;
+    const times: number[] = [];
+    for (let step = 0; step < 20; step++) {
+      // Steps of 50 tokens: 1000 → 1700, then back down to 1250.
+      const next = String(step < 15 ? 1000 + step * 50 : 1700 - (step - 14) * 50);
+      const committed = new Promise<number>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (output.textContent !== next) return;
+          observer.disconnect();
+          resolve(performance.now());
+        });
+        observer.observe(output, { subtree: true, childList: true, characterData: true });
+      });
+      const start = performance.now();
+      setValue.call(input, next);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      times.push((await committed) - start);
+      await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    }
+    return times;
+  });
+  expect(samples).toHaveLength(20);
+  test.info().annotations.push({ type: "p95 ms", description: p95(samples).toFixed(1) });
+  expect(p95(samples), `samples: ${samples.map((s) => s.toFixed(1)).join(", ")}`).toBeLessThan(16);
+  await expect(page.getByRole("list", { name: "Packing meter" })).toBeVisible();
 });
