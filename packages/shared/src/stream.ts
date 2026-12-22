@@ -1,3 +1,4 @@
+import { SCHEMA_VERSION } from "./schemas";
 import type {
   Attribution,
   AttributionStatus,
@@ -18,7 +19,12 @@ export interface RetrievalEventData {
   retrievedChunks: RetrievedChunk[];
   metadata: Pick<
     InspectionMetadata,
-    "adapterName" | "adapterKind" | "nativeMetric" | "searchDurationMs" | "scoreHistogram"
+    | "adapterName"
+    | "adapterKind"
+    | "nativeMetric"
+    | "searchDurationMs"
+    | "scoreHistogram"
+    | "pipeline"
   >;
   warnings: string[];
 }
@@ -104,7 +110,7 @@ export function payloadFromProgress(progress: StreamProgress): InspectionPayload
   if (!retrieval || !prompt) return undefined;
   const { id, createdAt, query, request, retrievedChunks, metadata } = retrieval;
   return {
-    schemaVersion: "1",
+    schemaVersion: SCHEMA_VERSION,
     id,
     createdAt,
     query,

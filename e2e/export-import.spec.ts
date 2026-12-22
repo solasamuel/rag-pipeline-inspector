@@ -24,7 +24,7 @@ test("TC-HIS-006 export → import round-trip renders identical state", async ({
   const path = await file.path();
   const exported = JSON.parse(await readFile(path, "utf8"));
   expect(exported).toMatchObject({
-    schemaVersion: "1",
+    schemaVersion: "2",
     query: "What value of the Hubble constant should I use?",
   });
   expect(exported.response.attribution.length).toBeGreaterThan(0);

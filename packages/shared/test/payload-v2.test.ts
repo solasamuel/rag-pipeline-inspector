@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { makePipelinePayload } from "@rpi/testing";
+// A relative import: @rpi/testing depends on this package, so it cannot be a dependency of it.
+import { makePipelinePayload } from "../../testing/src/pipeline-payload";
 import { describe, expect, it } from "vitest";
 import {
   InspectionPayloadSchema,

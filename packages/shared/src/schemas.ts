@@ -15,7 +15,10 @@ export const ADAPTER_KINDS = [
   "remote-pipeline",
 ] as const;
 export const SCORE_METRICS = [...DISTANCE_METRICS, "rank_fusion"] as const;
-export const CHUNK_ORDERINGS = ["score", "document", "reverse_score"] as const;
+export const CHUNK_ORDERINGS = ["score", "document", "reverse_score", "pipeline"] as const;
+/** The one version of every file the inspector writes (ARCHITECTURE §18.10). */
+export const SCHEMA_VERSION = "2" as const;
+export const READABLE_SCHEMA_VERSIONS = ["1", "2"] as const;
 
 export const LIMITS = {
   queryMaxChars: 4000,
@@ -76,16 +79,107 @@ export const SearchOptionsSchema = z.object({
   budgetTokens: budgetTokens.optional(),
 });
 
+const finite = z.number();
+const positiveInt = z.number().int().min(1);
+
+export const StageHitSchema = z.object({
+  stage: z.string().min(1),
+  rank: positiveInt,
+  rawScore: finite,
+});
+
+export const PACK_DROP_REASONS = ["budget", "duplicate", "filtered", "other"] as const;
+
+export const PackRuleSchema = z.object({
+  strategy: z.enum(["greedy_stop", "greedy_skip"]),
+  overheadTokens: nonNegativeInt,
+});
+
+export const ChunkProvenanceSchema = z.object({
+  hits: z.array(StageHitSchema).min(1),
+  fusion: z.object({
+    method: z.literal("rrf"),
+    base: finite,
+    boosts: z.array(z.object({ name: z.string(), value: finite })),
+    final: finite,
+    rank: positiveInt,
+  }),
+  pack: z.object({
+    decision: z.enum(["packed", "dropped"]),
+    tokens: nonNegativeInt,
+    order: positiveInt.optional(),
+    runningTotal: nonNegativeInt.optional(),
+    reason: z.enum(PACK_DROP_REASONS).optional(),
+    remoteReason: z.string().optional(),
+  }),
+});
+
+export const RetrievalPipelineInfoSchema = z.object({
+  profile: z.string().min(1),
+  apiVersion: z.string(),
+  indexVersion: z.string(),
+  queryEmbedding: z.literal("remote"),
+  embeddingModel: z.string().optional(),
+  stages: z.array(StageDescriptorSchema.extend({ returned: nonNegativeInt })),
+  fusion: z.object({
+    method: z.literal("rrf"),
+    k: z.number().optional(),
+    boosts: z.array(z.string()),
+  }),
+  selection: z.literal("budget"),
+  budget: z.object({
+    unit: z.literal("tokens"),
+    requested: positiveInt,
+    used: nonNegativeInt,
+    min: positiveInt,
+    max: positiveInt,
+    tokeniser: z.string().optional(),
+  }),
+  pack: PackRuleSchema,
+  repack: z.enum(["exact", "approximate"]),
+  score: z.object({
+    kind: z.literal("rank_fusion"),
+    normalisation: z.literal("min_max"),
+    min: finite,
+    max: finite,
+  }),
+  timingsMs: z.record(z.string(), z.number()).optional(),
+});
+
+export const TokenFigureSchema = z.object({
+  tokens: nonNegativeInt,
+  source: z.enum(["estimate", "claude-count", "provider-tokeniser", "remote-pipeline"]),
+  exact: z.boolean(),
+});
+
+export const ENDPOINT_CLASSES = ["loopback", "private", "public"] as const;
+
+export const GenerationInfoSchema = z.object({
+  providerId: z.string().min(1),
+  endpointClass: z.enum(ENDPOINT_CLASSES),
+  contextWindow: z.object({ tokens: positiveInt, source: z.enum(["props", "config"]) }).optional(),
+  timings: z
+    .object({
+      promptPerSecond: z.number().optional(),
+      predictedPerSecond: z.number().optional(),
+      promptMs: z.number().optional(),
+      predictedMs: z.number().optional(),
+      source: z.enum(["llama.cpp-timings", "none"]),
+    })
+    .optional(),
+});
+
 export const RetrievedChunkSchema = z.object({
   id: z.string(),
   text: z.string(),
   score: unitInterval,
   rawScore: z.number(),
-  rawMetric: z.enum(DISTANCE_METRICS),
+  rawMetric: z.enum(SCORE_METRICS),
   rank: z.number().int().min(1),
   source: z.string(),
   metadata: z.record(z.string(), z.unknown()),
   rejected: z.boolean(),
+  provenance: ChunkProvenanceSchema.optional(),
 });
 
 export const AttributionOptionsSchema = z.object({
@@ -140,6 +234,7 @@ export const PromptPayloadSchema = z.object({
     query: nonNegativeInt,
   }),
   includedChunkIds: z.array(z.string()),
+  tokenCount: TokenFigureSchema.optional(),
 });
 
 export const AttributionSchema = z.object({
@@ -169,6 +264,9 @@ export const ResponsePayloadSchema = z.object({
   attribution: z.array(AttributionSchema),
   attributionStatus: z.enum(["complete", "partial", "skipped", "failed"]),
   error: StageErrorSchema.optional(),
+  skipped: z
+    .object({ reason: z.enum(["adapter_retrieval_only", "provider_not_private"]) })
+    .optional(),
 });
 
 export const InspectionMetadataSchema = z.object({
@@ -180,10 +278,12 @@ export const InspectionMetadataSchema = z.object({
   attributionDurationMs: z.number().min(0),
   scoreHistogram: z.array(nonNegativeInt).length(10),
   warnings: z.array(z.string()),
+  pipeline: RetrievalPipelineInfoSchema.optional(),
+  generation: GenerationInfoSchema.optional(),
 });
 
-export const InspectionPayloadSchema = z.object({
-  schemaVersion: z.literal("1"),
+const PayloadShape = z.object({
+  schemaVersion: z.enum(READABLE_SCHEMA_VERSIONS),
   id: z.string(),
   createdAt: z.string(),
   query: z.string(),
@@ -192,4 +292,113 @@ export const InspectionPayloadSchema = z.object({
   prompt: PromptPayloadSchema,
   response: ResponsePayloadSchema,
   metadata: InspectionMetadataSchema,
+});
+
+type Payload = z.infer<typeof PayloadShape>;
+type Issue = (path: PropertyKey[], message: string) => void;
+
+/** Version 2 is version 1 plus optional members; a file marked "1" may hold none of them. */
+function checkVersion1(payload: Payload, issue: Issue) {
+  const needs2 = (path: PropertyKey[], what: string) =>
+    issue(path, `${what} requires schemaVersion "2"`);
+  const { request, prompt, response, metadata, retrievedChunks } = payload;
+  if (request.budgetTokens !== undefined) needs2(["request", "budgetTokens"], "A budget");
+  if (request.chunkOrdering === "pipeline")
+    needs2(["request", "chunkOrdering"], "Pipeline ordering");
+  if (prompt.tokenCount) needs2(["prompt", "tokenCount"], "A token figure");
+  if (response.skipped) needs2(["response", "skipped"], "A skipped response");
+  if (metadata.pipeline) needs2(["metadata", "pipeline"], "Pipeline data");
+  if (metadata.generation) needs2(["metadata", "generation"], "Provider data");
+  if (metadata.nativeMetric === "rank_fusion")
+    needs2(["metadata", "nativeMetric"], "A rank fusion metric");
+  if (metadata.adapterKind === "remote-pipeline")
+    needs2(["metadata", "adapterKind"], "A remote pipeline adapter");
+  retrievedChunks.forEach((chunk, i) => {
+    if (chunk.provenance) needs2(["retrievedChunks", i, "provenance"], "Chunk provenance");
+    if (chunk.rawMetric === "rank_fusion")
+      needs2(["retrievedChunks", i, "rawMetric"], "A rank fusion metric");
+  });
+}
+
+/** Invariants 3′, 4′ and 8 of a budget-selecting run (ARCHITECTURE §18.5). */
+function checkPipelineRun(payload: Payload, issue: Issue) {
+  const pipeline = payload.metadata.pipeline!;
+  const at = (i: number, ...rest: PropertyKey[]) => ["retrievedChunks", i, ...rest];
+  if (payload.metadata.nativeMetric !== "rank_fusion") {
+    issue(["metadata", "nativeMetric"], "A pipeline run's metric is rank_fusion");
+  }
+  const packed: { index: number; order: number; tokens: number; runningTotal: number }[] = [];
+  payload.retrievedChunks.forEach((chunk, i) => {
+    const { provenance } = chunk;
+    if (chunk.rawMetric !== "rank_fusion") {
+      issue(at(i, "rawMetric"), "Every chunk of a pipeline run has the metric rank_fusion");
+    }
+    if (!provenance) {
+      issue(at(i, "provenance"), "Required on every chunk when metadata.pipeline is present");
+      return;
+    }
+    const { fusion, pack } = provenance;
+    if (chunk.rejected !== (pack.decision === "dropped")) {
+      issue(at(i, "rejected"), "rejected must be true exactly when the packer dropped the chunk");
+    }
+    if (fusion.final !== chunk.rawScore) {
+      issue(at(i, "provenance", "fusion", "final"), "Must equal rawScore");
+    }
+    if (fusion.rank !== chunk.rank) {
+      issue(at(i, "provenance", "fusion", "rank"), "Must equal rank");
+    }
+    if (pack.decision === "packed") {
+      if (pack.order === undefined) {
+        issue(at(i, "provenance", "pack", "order"), "Required for a packed chunk");
+      } else if (pack.runningTotal === undefined) {
+        issue(at(i, "provenance", "pack", "runningTotal"), "Required for a packed chunk");
+      } else {
+        packed.push({
+          index: i,
+          order: pack.order,
+          tokens: pack.tokens,
+          runningTotal: pack.runningTotal,
+        });
+      }
+    }
+  });
+  packed.sort((a, b) => a.order - b.order);
+  let previous = 0;
+  let total = 0;
+  let located = false;
+  packed.forEach((entry, position) => {
+    if (entry.order !== position + 1) {
+      issue(at(entry.index, "provenance", "pack", "order"), "Packed chunks are numbered 1..m");
+    }
+    if (entry.runningTotal < previous) {
+      issue(
+        at(entry.index, "provenance", "pack", "runningTotal"),
+        "Must not decrease along the pack order",
+      );
+    }
+    total += entry.tokens;
+    // When the totals disagree, the first chunk whose own step does not add up is the one to name.
+    const step = entry.runningTotal - previous;
+    if (!located && step !== entry.tokens && step !== entry.tokens + pipeline.pack.overheadTokens) {
+      located = true;
+      if (totalOf(packed) !== pipeline.budget.used) {
+        issue(
+          at(entry.index, "provenance", "pack", "tokens"),
+          "Tokens of the packed chunks must add up to pipeline.budget.used",
+        );
+      }
+    }
+    previous = entry.runningTotal;
+  });
+  if (total !== pipeline.budget.used && !located) {
+    issue(["metadata", "pipeline", "budget", "used"], "Must equal the tokens of the packed chunks");
+  }
+}
+
+const totalOf = (packed: { tokens: number }[]) => packed.reduce((sum, p) => sum + p.tokens, 0);
+
+export const InspectionPayloadSchema = PayloadShape.superRefine((payload, ctx) => {
+  const issue: Issue = (path, message) => ctx.addIssue({ code: "custom", path, message });
+  if (payload.schemaVersion === "1") checkVersion1(payload, issue);
+  else if (payload.metadata.pipeline) checkPipelineRun(payload, issue);
 });

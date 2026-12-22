@@ -14,7 +14,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@rpi/testing": "workspace:*",
     "fast-check": "^4.10.2"
   }
 }

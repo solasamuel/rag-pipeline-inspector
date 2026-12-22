@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { makePipelinePayload } from "@rpi/testing";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -13,7 +14,7 @@ const jsonFile = (content: unknown) =>
 const release010 = (): Record<string, unknown> =>
   JSON.parse(
     readFileSync(
-      new URL("../../../fixtures/payloads/release-0.1.0-sample.json", import.meta.url),
+      resolve(import.meta.dirname, "../../../fixtures/payloads/release-0.1.0-sample.json"),
       "utf8",
     ),
   );

@@ -12,6 +12,11 @@ All notable changes to this project are documented here. The format follows
   `selection`, `budget`, `stages` in their capabilities), and a query can carry `budgetTokens` for
   an adapter that selects by budget. Sending `budgetTokens` to a threshold-selecting adapter is a
   `400 VALIDATION_ERROR`. The four existing adapters are unchanged.
+- Inspection payloads, exports and history entries are now written as schema version `"2"`:
+  version `"1"` plus optional members for stage provenance, pipeline information, a skipped
+  response and the generation provider. Version `"1"` files and history entries still load and are
+  never rewritten. Release 0.1.0 refuses a version `"2"` file and names the version.
+- A `pipeline` chunk ordering: the order a budget-selecting pipeline packed the chunks in.
 
 ### Security
 
