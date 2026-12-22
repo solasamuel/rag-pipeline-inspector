@@ -2,7 +2,8 @@
 
 Problems found while building milestones M4 (history, compare, export) and M5 (release hardening),
 what caused them, how they were fixed, and what now guards against them coming back. Open items
-are at the end.
+are at the end; they include what the design work for milestones M6 and M7 found in the code and
+documents of release 0.1.0.
 
 ## Product defects
 
@@ -129,6 +130,16 @@ The first drafts had errors, now fixed:
 - The demo GIF is recorded in offline test mode, where the stand-in for Claude quotes the first
   chunk it is given. The caption says so instead of implying the answer is Claude's.
 
+Corrected in version 1.1 of [ARCHITECTURE.md](ARCHITECTURE.md):
+
+- Section 12.6 said "WCAG AA contrast". The backlog (FT-09.06) and the CHANGELOG commit to WCAG 2.2
+  AAA, and the section now says so.
+- Section 6.1 left out the third parameter of `search()`, `context?: SearchContext`, which the code
+  has.
+- Two diagrams did not parse in Mermaid: the system context (parentheses in the label
+  `PostgREST rpc()`) and the query flow (a semicolon in the last message). The label is now quoted
+  and the semicolon is a comma.
+
 `test/docs.test.ts` now checks four things:
 
 - Links in the README and docs resolve.
@@ -149,3 +160,25 @@ The first drafts had errors, now fixed:
 - **Development build speed:** the slider is slow on the dev server with about 70 accepted chunks.
   This is fine in production, but chunk cards could be memoised if it gets in the way.
 - **Launch content:** the article and community posts (FT-12.03) are not written.
+- **A cross-site `POST` reaches the pipeline:** found by reading `apps/server/src/app.ts` for the
+  M6 design. `POST` routes parse the body with `c.req.json()` whatever its `Content-Type`, and no
+  middleware checks `Origin`. A page on any site can therefore make the browser send a `text/plain`
+  `POST /query` to `127.0.0.1:3333`. The `Host` allowlist passes it, because this is not DNS
+  rebinding, and CORS only stops the page reading the reply, so the query still runs and uses the
+  configured keys. Not fixed in the code. Planned fix: require `Content-Type: application/json` and
+  refuse a foreign `Origin` before any route (FT-13.10, decision D-25); to be guarded by TC-RMT-058
+  and TC-RMT-059.
+- **An option named `tokenEnv` would be masked as if it were a secret:** found by reading
+  `apps/server/src/redact.ts` for the M6 design. The key pattern `/key|secret|token|password|connection/i`
+  matches `tokenEnv`, so `GET /adapters` would mask the variable's *name*, and `secretsOf()` would
+  scrub that name from every response and log line. `secretsOf()` also ignores values shorter than
+  8 characters, so a short credential would not be masked at all. Nothing in release 0.1.0 uses such
+  an option, so nothing is wrong today; it blocks the remote pipeline adapter. Not fixed in the
+  code. Planned fix: TK-13.04.03, with a 16-character minimum for new credentials (decision D-21);
+  to be guarded by TC-RMT-019 and TC-RMT-020.
+- **Focus ring width is stated two ways:** FT-09.06 in the backlog says "2px focus rings at 3:1";
+  the CHANGELOG and ARCHITECTURE.md §12.6 say 3 px. The backlog entry for a shipped epic was left as
+  written; the code should be checked and the two brought into line.
+- **Suite headers in the test plan are incomplete:** a few suites hold cases at a level or for an
+  epic that the suite's own `levels` and `epicIds` do not list (TS-API, TS-PROMPT, TS-UI,
+  TS-SECURITY and TS-PERF). The traceability section is generated from the cases and is correct.

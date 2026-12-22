@@ -2,12 +2,25 @@
   "meta": {
     "product": "RAG Pipeline Inspector",
     "tagline": "Visual debugger that makes retrieval-augmented generation pipelines fully transparent",
-    "documentVersion": "1.0",
-    "date": "2026-10-31",
+    "documentVersion": "1.1",
+    "date": "2026-12-22",
     "owner": "Sola Samuel / Spearhead Finance Ltd",
     "sourceSpec": "RAG Pipeline Inspector — Spec v1.0 (May 2026)",
     "architecture": "docs/ARCHITECTURE.md",
-    "testPlan": "docs/test-plan.json"
+    "testPlan": "docs/test-plan.json",
+    "status": "EP-01–EP-12 shipped as release 0.1.0 (see CHANGELOG.md); the WCAG 2.2 AAA pass (TK-09.06.03) and the Halden Ridge sample store are listed there under Unreleased. EP-13–EP-16 are not started.",
+    "changelog": [
+      {
+        "version": "1.1",
+        "date": "2026-12-22",
+        "changes": "Added milestones M6 and M7 and epics EP-13 (remote retrieval pipeline adapter), EP-14 (hybrid and multi-stage retrieval views), EP-15 (provider-neutral generation) and EP-16 (research mode, optional). EP-01–EP-12 are unchanged."
+      },
+      {
+        "version": "1.0",
+        "date": "2026-10-31",
+        "changes": "Baseline for implementation."
+      }
+    ]
   },
   "conventions": {
     "hierarchy": "epic (EP-NN) → feature (FT-NN.NN) → task (TK-NN.NN.NN)",
@@ -17,7 +30,9 @@
       "M2": "Evening 2 — Chroma + Supabase adapters, normalisation, threshold slider, histogram, rejected chunks, token estimates",
       "M3": "Evening 3 — embeddings + cache, file directory adapter, two-pass attribution, attribution rendering, template editor",
       "M4": "Evening 4 (optional) — comparison mode, session history, export/import, SSE streaming",
-      "M5": "Release hardening — security, performance, docs, distribution"
+      "M5": "Release hardening — security, performance, docs, distribution",
+      "M6": "Remote pipelines, hybrid retrieval and provider-neutral generation — remote-pipeline adapter with the JALINGO profile, outbound request policy and inbound hardening, stage provenance and payload schema version 2, fused-score semantics, budget slider with client-side re-packing, stage and compare views; a GenerationProvider abstraction with Claude and an OpenAI-compatible Chat Completions backend (local llama-server), token counts from one labelled source, attribution via the configured provider, local-only mode, a provider compare axis, and offline fakes for both",
+      "M7": "Research mode (optional) — the inspector as the planting and reporting instrument for indirect prompt-injection experiments against a seeded, sentinel-marked test corpus only: carriers and typed canaries with a registry, observe-only per-run and batch reporting with Wilson intervals and trace ids, an inert renderer, and explicit limits on what cannot be observed"
     },
     "estimates": "features: story points (Fibonacci); tasks: ideal hours",
     "taskTypes": [
@@ -35,7 +50,8 @@
       "Public types/contracts match docs/ARCHITECTURE.md or the doc is updated in the same PR",
       "No secrets or customer content in logs, fixtures or snapshots",
       "User-visible behaviour documented in README when it changes setup or usage"
-    ]
+    ],
+    "optional": "Epics from EP-13 on carry `optional`: true means the epic can be left out without affecting any other epic or milestone (no non-optional epic may depend on it). EP-01–EP-12 have no such field and are not optional."
   },
   "epics": [
     {
@@ -2183,6 +2199,1553 @@
               "type": "docs",
               "estimateHours": 1,
               "details": "Track links in README."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-13",
+      "title": "Remote Retrieval Pipeline Adapter",
+      "description": "A reusable remote-pipeline adapter kind that attaches to a retrieval pipeline's read-only inspection API over HTTP, with JALINGO (jalingo-v1) as the first profile; the data model it needs (stage provenance, payload schema version 2, fused-score normalisation and the shared packer); the outbound request policy and inbound hardening that keep §12.2's guarantees; and a deterministic fake remote server with recorded fixtures.",
+      "goal": "An operator can point the inspector at a remote retrieval pipeline by config and a token in the environment, and inspect what that pipeline retrieved, without the inspector embedding the query, following a redirect, leaking the token or sending chunks to a public model unless asked.",
+      "priority": "must",
+      "milestone": "M6",
+      "architectureRefs": [
+        "§18.1",
+        "§18.2",
+        "§18.3",
+        "§18.4",
+        "§18.5",
+        "§18.6",
+        "§18.10",
+        "§18.12",
+        "§18.13",
+        "§18.14",
+        "§6.1",
+        "§6.3",
+        "§12.2",
+        "§12.8",
+        "§13 D-16",
+        "§13 D-17",
+        "§13 D-18",
+        "§13 D-19",
+        "§13 D-21",
+        "§13 D-22",
+        "§13 D-23",
+        "§13 D-24",
+        "§13 D-25",
+        "§13 D-36"
+      ],
+      "dependsOn": [
+        "EP-01",
+        "EP-02",
+        "EP-03",
+        "EP-04",
+        "EP-10",
+        "EP-11"
+      ],
+      "acceptanceCriteria": [
+        "A remote-pipeline adapter connects by config, checks the remote API version and returns contract-compliant RetrievedChunk[] with packed chunks accepted and dropped chunks rejected",
+        "No embedding provider is called for a remote run, and no chunk is sent to a public generation provider unless the adapter sets generation: \"any\"",
+        "The server calls only the configured origin, follows no redirect, caps the response body and requires HTTPS off loopback",
+        "The bearer token is read from the environment only and appears in no log, response, stream event, payload or export",
+        "Every run is written as schemaVersion 2; version 1 files and history entries still load, and the four existing adapters return the same results as before",
+        "The contract suite passes for the adapter under the budget selection rule, and unchanged for the four existing adapters",
+        "All automated tests run offline against the fake remote pipeline and recorded fixtures"
+      ],
+      "optional": false,
+      "features": [
+        {
+          "id": "FT-13.01",
+          "title": "Adapter contract extensions for remote pipelines",
+          "userStory": "As a developer, I want the adapter contract to describe who embeds the query and what rule selects chunks so that a remote pipeline fits the same pipeline and UI as a vector store.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "AdapterKind gains remote-pipeline; ScoreMetric = DistanceMetric | rank_fusion; AdapterCapabilities gains optional queryEmbedding, selection, budget and stages per ARCHITECTURE §18.5",
+            "SearchOptions gains optional budgetTokens; SearchContext gains optional reportPipeline; QueryRequest and ResolvedQueryRequest gain optional budgetTokens (1..32 000)",
+            "An adapter that sets none of the new members behaves as a threshold-selecting vector store; existing adapters are unchanged and schemaVersion 1 payloads still parse",
+            "budgetTokens sent to a threshold-selecting adapter is a 400 VALIDATION_ERROR naming the adapter's selection rule"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.01.01",
+              "title": "Add remote-pipeline kind, ScoreMetric and capability fields to shared types and schemas",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "All new capability members optional; DistanceMetric and normaliseScore() untouched."
+            },
+            {
+              "id": "TK-13.01.02",
+              "title": "Add SearchOptions.budgetTokens and SearchContext.reportPipeline; expose new capabilities from the registry and /adapters",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "reportPipeline follows the existing warn pattern, so search() keeps its signature."
+            },
+            {
+              "id": "TK-13.01.03",
+              "title": "Add budgetTokens to QueryRequest and the resolved request, with limits",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "LIMITS.budgetTokensMax = 32 000; resolved value is the budget the remote side echoed; rejected for threshold adapters."
+            },
+            {
+              "id": "TK-13.01.04",
+              "title": "Schema and backward-compatibility tests",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Existing adapters' capabilities and v1 payload fixtures snapshot-identical."
+            }
+          ]
+        },
+        {
+          "id": "FT-13.02",
+          "title": "Stage provenance and inspection payload schema version 2",
+          "userStory": "As a user, I want one payload version that records what each retrieval stage did to each chunk so that the UI, history, exports and comparisons all read the same data, and files I already have keep working.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "RetrievedChunk.provenance (hits, fusion, pack) and InspectionMetadata.pipeline defined per ARCHITECTURE §18.5; all optional on the types",
+            "schemaVersion \"2\" is the version 1 schema plus optional members only (§6.3); one writer writes \"2\" for every run from M6 on; there is one version number for every file the inspector writes (§18.10)",
+            "When metadata.pipeline is present the schema requires provenance on every chunk and checks invariants 3′, 4′ and 8; pipeline data in a version 1 file is rejected",
+            "The stream's retrieval event carries pipeline info; the assembled payload equals the done payload",
+            "Import and history read versions 1 and 2; a version 1 file or entry is shown as it was and is never rewritten in place; any other version is rejected naming the versions read",
+            "The export dialog states, for a remote run, that the file contains note text, paths, tags and hashes from the remote index; no file contains a URL, host name or token"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.02.01",
+              "title": "Define ChunkProvenance, StageDescriptor, StageHit, PackRule and RetrievalPipelineInfo",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "packages/shared/src/types.ts; no base URL or host in the payload."
+            },
+            {
+              "id": "TK-13.02.02",
+              "title": "Implement the version 2 zod schema with cross-field checks, in a union with version 1",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "v1 schema object untouched; v2 = v1 plus optional members; superRefine for rejected/dropped, token sum, rank and final equality runs only when metadata.pipeline is present."
+            },
+            {
+              "id": "TK-13.02.03",
+              "title": "Carry pipeline info and provenance through the stream events and assembler",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "RetrievalEventData.metadata picks pipeline; schemaVersion is written by one helper and is always \"2\"."
+            },
+            {
+              "id": "TK-13.02.04",
+              "title": "Write version 2 everywhere; read versions 1 and 2 on import",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "apps/web/src/state/transfer.ts; the rejection message lists the versions read; a v1 file is displayed unchanged."
+            },
+            {
+              "id": "TK-13.02.05",
+              "title": "History store and export dialog wording for remote runs",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "History keeps v1 entries and stores new ones as v2 under the existing 10-entry / ~5 MB guard; no migration."
+            },
+            {
+              "id": "TK-13.02.06",
+              "title": "Schema, round-trip and rejection tests for versions 1 and 2",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Recorded and tampered payloads; release 0.1.0 files; export → import → identical rendered state including the budget slider position."
+            }
+          ]
+        },
+        {
+          "id": "FT-13.03",
+          "title": "Fused score normalisation and shared packer",
+          "userStory": "As a developer, I want the two pure functions a budget-selecting pipeline needs — a defined 0–1 score for a fused ranking and a packer that follows the remote rule — in the shared package so that the adapter, the fake server and the UI all use the same arithmetic.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "normaliseFused maps final fused scores to [0, 1] by min–max within the run; equal or single values map to 1; non-finite values map to 0 with a warning and are left out of the range",
+            "normaliseScore still throws for rank_fusion; BM25 and other stage scores are never passed through a normaliser except cosine through the existing cosine_similarity mapping",
+            "includeScoresInPrompt writes 'fused' instead of 'score' for rank_fusion chunks",
+            "packToBudget implements greedy_stop and greedy_skip with per-chunk overhead, using the remote pipeline's own token count for each chunk; chunks dropped for a reason other than budget stay dropped at every budget",
+            "Every run is re-packed at its executed budget and compared with the remote packed set (ids, order, running totals); pipeline.repack is exact or approximate, with a warning when approximate"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.03.01",
+              "title": "Implement normaliseFused in packages/shared",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Returns scores plus min and max for metadata.pipeline.score. The prompt builder's optional score suffix reads 'fused' for rank_fusion."
+            },
+            {
+              "id": "TK-13.03.02",
+              "title": "Implement packToBudget in packages/shared",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "packages/shared/src/pack.ts; pure; token counts come from provenance.pack.tokens and are never re-counted; also used by the reference pipeline in packages/testing."
+            },
+            {
+              "id": "TK-13.03.03",
+              "title": "Implement the re-pack conformance check and the exact/approximate flag",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Runs in the adapter; result in metadata.pipeline.repack."
+            },
+            {
+              "id": "TK-13.03.04",
+              "title": "Unit, property and recorded-fixture tests for normaliseFused, packToBudget and the conformance check",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "fast-check: range, order and tie preservation, extremes; exact-fit boundary; greedy_skip is not monotonic in the budget and the tests say so."
+            }
+          ]
+        },
+        {
+          "id": "FT-13.04",
+          "title": "Configuration, token from the environment and masking",
+          "userStory": "As an operator, I want to configure the remote URL in the config file and keep the token in the environment so that a credential for my private index can never be committed or shown.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Options { url, profile, tokenEnv, apiVersion?, timeoutMs?, maxResponseBytes?, generation?, traceHeader? } validated at startup per ARCHITECTURE §18.2",
+            "A literal token, key or Authorization header in options, or an embeddingProvider on this kind, stops startup with a message naming the key",
+            "tokenEnv is resolved into config.adapterSecrets, never into AdapterConfig.options; unset is a startup warning and a connect failure naming the variable; tokens under 16 characters are refused",
+            "GET /adapters shows tokenEnv (unmasked name) and tokenSet; the token value is masked everywhere by the existing scrubber",
+            "url must be http(s) with no userinfo, query or fragment; link-local literals refused; http off loopback needs the host in insecureHttpHosts (§12.8)"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.04.01",
+              "title": "Implement remote-pipeline options schema and URL rules",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "zod; rejects token/key/authorization in options and embeddingProvider on this kind; timeoutMs capped by timeouts.searchMs; maxResponseBytes 64 KiB–8 MiB; generation is private | skip | any; traceHeader must match x-[a-z0-9-]{1,48}."
+            },
+            {
+              "id": "TK-13.04.02",
+              "title": "Resolve tokenEnv in loadConfig into non-serialised adapter secrets",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Startup warning when unset; minimum length 16 so the scrubber can always mask it."
+            },
+            {
+              "id": "TK-13.04.03",
+              "title": "Extend redact.ts: adapter tokens in secretsOf(); keys ending in Env are names, not secrets; tokenSet in /adapters",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Open issue in docs/issues-and-resolutions.md: today SECRET_KEY matches tokenEnv, so the variable's name would be masked in /adapters and scrubbed from all output."
+            },
+            {
+              "id": "TK-13.04.04",
+              "title": "Configuration and leak tests with a canary token",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Canary in env; scan logs, JSON responses, SSE events, payload and export, including a remote error body that echoes it."
+            }
+          ]
+        },
+        {
+          "id": "FT-13.05",
+          "title": "Outbound request policy: guarded fetch and endpoint classes",
+          "userStory": "As an operator, I want every outbound call the inspector's server makes to go only to an address I configured, and to distrust what comes back, so that attaching to a private network or a local model does not weaken the inspector's security guarantees.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "guardedFetch is the one way outbound calls are made by remote pipeline adapters, embedding providers and OpenAI-compatible generation providers (ARCHITECTURE §12.8); it is constructed with one allowed origin and any other origin throws before a connection is opened; paths are constants",
+            "redirect: manual; every 3xx is an error and a credential is never sent to a second host",
+            "Body read as a stream and aborted at the byte cap whatever Content-Length says; the Content-Type is checked",
+            "Per-request timeout composed with the caller's AbortSignal; a client disconnect aborts the outbound request",
+            "https required unless the host is loopback or listed in insecureHttpHosts (warning on every run); no option disables certificate verification; TLS failures map to a typed error with a hint",
+            "classifyEndpoint returns loopback, private or public from the URL alone; link-local literals are refused; host names are public unless listed in privateHosts",
+            "No header value is derived from a query, chunk, prompt or response; the only optional headers are the trace header (§12.8.5) and configured x- headers"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.05.01",
+              "title": "Implement guardedFetch: single-origin allowlist, fixed paths, manual redirects, no environment proxy",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "packages/core/src/net/guarded-fetch.ts, shared by remote pipeline adapters, embedding providers and generation providers; injectable fetch for tests."
+            },
+            {
+              "id": "TK-13.05.02",
+              "title": "Implement capped streaming body reader, content-type check and timeout/abort composition",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "AbortSignal.any([caller, timeout]); counts bytes, not characters."
+            },
+            {
+              "id": "TK-13.05.03",
+              "title": "Implement transport policy: https off loopback, insecureHttpHosts warning, TLS error mapping",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "No rejectUnauthorized switch; NODE_EXTRA_CA_CERTS documented for private CAs."
+            },
+            {
+              "id": "TK-13.05.04",
+              "title": "Implement classifyEndpoint and the privateHosts and insecureHttpHosts settings",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "packages/core/src/net/endpoint.ts; loopback | private | public from the URL alone, no DNS lookup; link-local literals refused; a host name is private only when listed in privateHosts."
+            },
+            {
+              "id": "TK-13.05.05",
+              "title": "Route the embedding HTTP client through guardedFetch",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "core/embeddings/http.ts keeps its batching and retry; gains the single-origin rule, refused redirects and the body cap. A plain-http base URL off loopback now needs its host in insecureHttpHosts; note this under Security in the CHANGELOG."
+            },
+            {
+              "id": "TK-13.05.06",
+              "title": "Security tests against the fake server's loopback listener",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Redirect to a second listener that records headers; oversized bodies with and without Content-Length; self-signed HTTPS listener; the endpoint classification table."
+            }
+          ]
+        },
+        {
+          "id": "FT-13.06",
+          "title": "RemotePipelineAdapter and the JALINGO v1 profile",
+          "userStory": "As JALINGO's author, I want the inspector to attach to the indexer's inspection API so that I can see the keyword and vector candidates, the fused ranking, the boosts and the packed context for a query.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 8,
+          "acceptanceCriteria": [
+            "A profile (id, API major, constant paths, request builder, zod parsers to a neutral RemotePipelineResult) is one file plus a registry entry; jalingo-v1 ships",
+            "connect() calls the health endpoint, fails on a different API major, records index_version and derives capabilities { nativeMetric: rank_fusion, queryEmbedding: remote, selection: budget, budget, stages }",
+            "search() posts { query, budget, include_text: true }, validates and cross-checks the response per ARCHITECTURE §18.3, and maps every fused candidate to a RetrievedChunk with provenance",
+            "Packed chunks are accepted; dropped chunks are rejected with reason budget | duplicate | filtered | other and the remote side's own word kept",
+            "Errors map per ARCHITECTURE §18.13 with hints; no raw fetch, abort or zod error escapes; search is not retried automatically"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.06.01",
+              "title": "Define RemotePipelineProfile, RemotePipelineResult and the profile registry",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "packages/core/src/adapters/profiles/; unknown profile id fails connect listing the available ones."
+            },
+            {
+              "id": "TK-13.06.02",
+              "title": "Implement jalingo-v1 wire schemas (health, search) and mapper to the neutral result",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Bounds: ≤ 200 fused candidates, ≤ 100 000 chars per chunk, finite numbers; heading_path accepted as string or array."
+            },
+            {
+              "id": "TK-13.06.03",
+              "title": "Implement connect(): health check, API version pin, capabilities",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Idempotent; minor versions ahead accepted, unknown fields ignored."
+            },
+            {
+              "id": "TK-13.06.04",
+              "title": "Implement search(): request, validation, cross-checks, mapping with provenance, reportPipeline",
+              "type": "dev",
+              "estimateHours": 2.5,
+              "details": "Fail vs warn split per §18.3; score via normaliseFused; repack conformance via packToBudget."
+            },
+            {
+              "id": "TK-13.06.05",
+              "title": "Map transport, HTTP and protocol failures to AdapterError with hints",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Hints name the env variable, tailscale status and tailscale cert; body snippets ≤ 200 chars."
+            },
+            {
+              "id": "TK-13.06.06",
+              "title": "Unit tests on the injected fake fetch and the recorded fixtures",
+              "type": "test",
+              "estimateHours": 3,
+              "details": "Mapping, provenance, cross-checks, error table, index version change, empty result."
+            }
+          ]
+        },
+        {
+          "id": "FT-13.07",
+          "title": "Pipeline integration: no embedding, budget pass-through, content egress rule and trace id",
+          "userStory": "As an operator, I want a remote run to use the remote pipeline's own embedding and to send my notes to a model only when that model is on my own network or I have said otherwise, so that neither my query nor my notes reach a third-party API by default.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "createRuntime() builds the adapter with { fetch, token } and no EmbeddingProvider; no embedding provider, key or cache is touched during a remote run",
+            "runInspection() passes budgetTokens, collects RetrievalPipelineInfo into metadata.pipeline and the retrieval stream event, and echoes the budget into payload.request",
+            "Content egress rule (ARCHITECTURE §12.8.4): with generation: private (the default for this kind) chunks are sent to a generation provider only when its endpoint is loopback or private; otherwise the run stops after prompt construction with response.skipped = { reason: provider_not_private }. With Claude as the provider, nothing is sent to Claude",
+            "generation: skip always stops after prompt construction; generation: any runs the normal flow with chunks in pack order",
+            "When the adapter sets traceHeader, the remote search call carries the run's id under that header name (§12.8.5)",
+            "stage_end log fields for a remote run are counts, ids and codes only"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.07.01",
+              "title": "Wire the remote-pipeline factory in createRuntime without an embedding provider",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Token from config.adapterSecrets; /health unchanged."
+            },
+            {
+              "id": "TK-13.07.02",
+              "title": "Extend runInspection: budgetTokens, pipeline info, request echo, schemaVersion 2, pipeline ordering",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Default ordering for budget-selecting adapters is pack order unless the request names one."
+            },
+            {
+              "id": "TK-13.07.03",
+              "title": "Implement the content egress rule for remote pipelines (generation: private | skip | any)",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "private (default): generate only when classifyEndpoint of the generation provider is loopback or private, otherwise response.skipped = { reason: provider_not_private }; skip: { reason: adapter_retrieval_only }; any: the normal flow. A skipped run makes no generate(), structured or token-count call. The same rule covers attribution pass 2."
+            },
+            {
+              "id": "TK-13.07.04",
+              "title": "Add remote-run fields to stage logs",
+              "type": "dev",
+              "estimateHours": 0.5,
+              "details": "profile, apiVersion, indexVersion, per-stage candidate counts, packed, budget, tokensUsed; never paths, tags or text."
+            },
+            {
+              "id": "TK-13.07.05",
+              "title": "Send the run id as the trace header on the remote search call",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "When the adapter sets traceHeader, search() sends payload.id under that name; health and connect calls carry none. The same id is used by generation calls (TK-15.02.06), so retrieval and generation records join."
+            },
+            {
+              "id": "TK-13.07.06",
+              "title": "Integration tests through app.request() with the fake remote pipeline",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Embedding provider and Claude transport that fail the test if called; capturing fake for the trace header."
+            }
+          ]
+        },
+        {
+          "id": "FT-13.08",
+          "title": "Fake remote pipeline server and recorded fixtures",
+          "userStory": "As a developer, I want a deterministic stand-in for the remote pipeline and real recorded responses so that every test runs offline and the adapter is still checked against the real implementation.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Reference pipeline in packages/testing: scripted keyword and vector lists over a seeded corpus, RRF k = 60, link boost from a fixed graph, packing via shared packToBudget; no clock or randomness",
+            "Fake server available as an injected fetch handler and as a 127.0.0.1 listener; requires the bearer token; scripted faults for every row of ARCHITECTURE §18.13",
+            "Seeded corpus reproduces five diagnosable scenarios (budget cut-off, keyword-only, link boost, duplicate drop, everything fits)",
+            "Recorded jalingo-v1 responses at budgets 300, 600 and 1200 come only from the seeded research vault; the recording script strips the host, refuses the token and checks paths against a manifest",
+            "CI scans fixtures for the canary token and non-example .ts.net names"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.08.01",
+              "title": "Implement the reference pipeline and seeded corpus",
+              "type": "dev",
+              "estimateHours": 2.5,
+              "details": "fixtures/remote-pipeline/corpus.json; token counts stored per chunk."
+            },
+            {
+              "id": "TK-13.08.02",
+              "title": "Implement the fake remote pipeline: fetch handler, loopback listener, bearer check, fault injection",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Faults: 401, 403, 404, 429, 500, 503, redirects, oversized, slow, non-JSON, schema drift, v2, missing text, token echo."
+            },
+            {
+              "id": "TK-13.08.03",
+              "title": "Add recorded fixtures and the recording script with its sanitiser",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "scripts/record-remote-fixtures.ts; pnpm fixtures:remote."
+            },
+            {
+              "id": "TK-13.08.04",
+              "title": "Determinism, arithmetic and fixture validity tests",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Hand-computed RRF and running totals; recorded fixtures parse and re-pack exactly."
+            },
+            {
+              "id": "TK-13.08.05",
+              "title": "Start the fake remote pipeline in test mode for Playwright and add the fixture scan to CI",
+              "type": "ops",
+              "estimateHours": 0.5,
+              "details": "Playwright global setup starts the listener and writes the adapter entry; scan runs in the lint job."
+            }
+          ]
+        },
+        {
+          "id": "FT-13.09",
+          "title": "Contract-suite conformance by selection rule",
+          "userStory": "As a developer, I want the adapter contract suite to know which invariants depend on the selection rule so that a budget-selecting adapter is held to the same standard as a vector store.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "describeAdapterContract reads capabilities().selection; invariants 1, 2, 5, 6 and 7 run unchanged for every adapter",
+            "For selection: budget, invariant 3 is replaced by 3′ (rejected iff dropped, independent of threshold) and 4 by 4′ (accepted tokens ≤ budget and equal to the reported total; topK not applied); invariant 8 checks provenance consistency",
+            "RemotePipelineAdapter backed by the fake passes; the four existing adapters pass the suite with no change to their results"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.09.01",
+              "title": "Parameterise describeAdapterContract by selection rule",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "TC-ADP-003 runs only for threshold selection; no behaviour change for existing adapters."
+            },
+            {
+              "id": "TK-13.09.02",
+              "title": "Write the budget-selection contract cases (3′, 4′, 8)",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Same query at threshold 0 and 1; budgets at, below and above a chunk boundary."
+            },
+            {
+              "id": "TK-13.09.03",
+              "title": "Run the suite against RemotePipelineAdapter and re-run it for the existing adapters",
+              "type": "test",
+              "estimateHours": 0.5,
+              "details": "Adds RemotePipelineAdapter to appliesTo of TC-ADP-001, 002 and 004."
+            }
+          ]
+        },
+        {
+          "id": "FT-13.10",
+          "title": "Inbound request hardening",
+          "userStory": "As an operator, I want a web page in my browser to be unable to make the inspector run a query so that attaching a private index does not expose it to blind cross-site requests.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "POST routes require Content-Type: application/json; anything else is 415 before the body is parsed or a route runs",
+            "A request whose Origin header is neither same-origin nor in corsOrigins is refused with 403 before any route runs; requests with no Origin (CLI, curl) are unaffected",
+            "The web UI in development and in the packaged build is unaffected",
+            "The checks apply to every route, including any route added later (provider, research); no route is registered ahead of them"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.10.01",
+              "title": "Add content-type and origin checks ahead of the routes",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "After the Host allowlist, before CORS. Open issue in docs/issues-and-resolutions.md: today c.req.json() parses a text/plain body, so a cross-site simple POST reaches the pipeline."
+            },
+            {
+              "id": "TK-13.10.02",
+              "title": "Cross-site request tests",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "text/plain and form posts; foreign, same and absent Origin; adapter spy proves nothing ran."
+            }
+          ]
+        },
+        {
+          "id": "FT-13.11",
+          "title": "Documentation and live verification",
+          "userStory": "As an operator, I want a setup guide and a checked live procedure so that I can attach the inspector to my own instance and trust what it shows.",
+          "priority": "should",
+          "milestone": "M6",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "docs/adapters/remote-pipeline.md, docs/jalingo-inspection-api-requirements.md, configuration.md, troubleshooting.md and the example config describe the adapter and what the remote API must return; the guide's config example validates against ConfigSchema",
+            "ARCHITECTURE §18 and the edits to §1–§17 are merged in the same change as the code; CHANGELOG has an Unreleased entry",
+            "A live smoke checklist against a real instance over the tailnet is run before release"
+          ],
+          "tasks": [
+            {
+              "id": "TK-13.11.01",
+              "title": "Write the remote pipeline guide; update configuration, troubleshooting and the example config",
+              "type": "docs",
+              "estimateHours": 1.5,
+              "details": "Includes the Tailscale HTTPS setup and the common errors; troubleshooting.md quotes only messages that exist in the code (test/docs.test.ts checks this)."
+            },
+            {
+              "id": "TK-13.11.02",
+              "title": "Merge ARCHITECTURE §18, the edits to existing sections and the CHANGELOG entry",
+              "type": "docs",
+              "estimateHours": 1,
+              "details": "Decisions D-16 to D-27, risks and glossary; CHANGELOG entries under Added and Security."
+            },
+            {
+              "id": "TK-13.11.03",
+              "title": "Write and run the live smoke checklist against a JALINGO instance",
+              "type": "ops",
+              "estimateHours": 1,
+              "details": "Opt-in (ENV-LIVE); seeded vault first, real vault only in retrieval-only mode."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-14",
+      "title": "Hybrid and Multi-Stage Retrieval Views",
+      "description": "The Panel 1, query bar, histogram and compare behaviour for pipelines that select by budget rather than by threshold: per-chunk stage provenance on screen, score bars that say what a fused score is, and client-side re-packing against a token budget. The data these views read is defined in EP-13.",
+      "goal": "A user can see, for every candidate, which retrievers found it, how fusion and boosts ranked it and why the packer kept or dropped it, and can explore other budgets without re-querying — with nothing presented as a similarity that is not one.",
+      "priority": "must",
+      "milestone": "M6",
+      "architectureRefs": [
+        "§18.6",
+        "§18.7",
+        "§18.8",
+        "§18.9",
+        "§18.11",
+        "§18.15",
+        "§8.5",
+        "§10",
+        "§12.6",
+        "§13 D-18",
+        "§13 D-19",
+        "§13 D-20"
+      ],
+      "dependsOn": [
+        "EP-05",
+        "EP-06",
+        "EP-09",
+        "EP-10",
+        "EP-13"
+      ],
+      "acceptanceCriteria": [
+        "Every chunk of a pipeline run shows its keyword and vector rank and raw score, fused score, boosts, pack decision with reason, token count and running total against the budget",
+        "The 0–1 score of a fused ranking is shown as a relative rank-fusion score with raw values beside it; BM25 is never rescaled",
+        "Moving the budget slider re-packs chunks, prompt preview and token counts with no network request, and flags drift from the executed run",
+        "Runs can be compared across two budgets and across a remote pipeline and a file-directory adapter without comparing scores on different scales",
+        "Threshold-selecting adapters render exactly as before",
+        "Every new state meets WCAG 2.2 AAA"
+      ],
+      "optional": false,
+      "features": [
+        {
+          "id": "FT-14.01",
+          "title": "Budget slider, re-pack preview and packing meter",
+          "userStory": "As a user, I want to drag a budget slider and immediately see which chunks are packed or dropped and how full the budget is so that I can find the budget at which the answer chunk gets in, and be told when the preview is not what the remote packer would do.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 8,
+          "acceptanceCriteria": [
+            "selectByBudget and buildPreview return the executed partition and prompt untouched at the executed budget, and a preview rebuilt with the shared packer (FT-13.03) otherwise; detectDrift reports the reason budget",
+            "For selection: budget, Panel 1 shows a budget slider (native range; step 50, Shift and Page keys 200, Home/End) in place of the threshold slider, with aria-valuetext naming budget, packed count and tokens used",
+            "A packing meter shows each packed chunk's tokens against the budget and the next dropped chunk's shortfall in words",
+            "Changing the budget makes no network request, shows the drift banner with the budget wording, and Re-run sends budgetTokens",
+            "Hints: every candidate packed (candidate lists are fixed remotely); approximate re-pack; budget plus maxTokens above the model's context window (advisory, §8.5)",
+            "Threshold-selecting adapters render the threshold slider exactly as before",
+            "Token figures in the slider and meter are the remote pipeline's per-chunk counts; the context gauge keeps its own source and the two are never added together (§8.5)"
+          ],
+          "tasks": [
+            {
+              "id": "TK-14.01.01",
+              "title": "Implement selectByBudget, the buildPreview branch and the budget drift reason",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "ClientSettings gains optional budgetTokens."
+            },
+            {
+              "id": "TK-14.01.02",
+              "title": "Build BudgetSlider and select it by metadata.pipeline.selection",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Range from budget.min to min(budget.max, re-packable tokens rounded up to a step)."
+            },
+            {
+              "id": "TK-14.01.03",
+              "title": "Build PackingMeter",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "SVG list of segments with accessible labels; next-in-line outline and text."
+            },
+            {
+              "id": "TK-14.01.04",
+              "title": "Budget drift wording, re-run with budgetTokens, exhausted and approximate hints",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Client budget joins threshold and template in the inspection state."
+            },
+            {
+              "id": "TK-14.01.05",
+              "title": "Unit tests for the budget preview and the budget drift reason",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Same reference at the executed budget; rebuilt prompt in pack order otherwise; threshold drift still works for payloads without a budget."
+            },
+            {
+              "id": "TK-14.01.06",
+              "title": "Component tests for the slider, meter, drift and hints",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "MSW records zero requests during slider changes; threshold regression."
+            }
+          ]
+        },
+        {
+          "id": "FT-14.02",
+          "title": "Chunk provenance, score labelling and stage table",
+          "userStory": "As a user, I want each chunk to show which retrievers found it and how it was fused and packed, and one table of all candidates across stages, so that I can see where a relevant chunk was lost.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Chunk cards show stage badges ('Keyword #3 · Vector #11', 'Keyword only', 'Vector only') and a provenance table: per-stage rank and raw score with direction text, RRF + boosts = final, tokens, pack position and running total",
+            "A stage table lists every candidate against keyword rank, BM25, vector rank, cosine, RRF, boost, final, fused rank, tokens and decision; sortable by each column; with a summary line of counts",
+            "The collapsed section is 'Dropped by the packer (n)', grouped by reason in fused rank order, with tokens and, for budget drops, the shortfall; the first is marked 'next in line'",
+            "Paths, heading paths, tags and text render as text nodes",
+            "Score bars for rank_fusion are labelled 'Relative fused score' visibly and to assistive technology, with raw final, RRF and boosts beside them"
+          ],
+          "tasks": [
+            {
+              "id": "TK-14.02.01",
+              "title": "Add stage badges and the provenance table to ChunkCard",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Values rendered from the payload, not recomputed; an absent stage reads 'not in keyword top 20'."
+            },
+            {
+              "id": "TK-14.02.02",
+              "title": "Label score bars and raw lines by score kind",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "ScoreBar takes a kind; aria-label and visible caption change together; raw final, RRF and boosts beside the bar."
+            },
+            {
+              "id": "TK-14.02.03",
+              "title": "Build StageTable with sorting and the summary line",
+              "type": "dev",
+              "estimateHours": 2.5,
+              "details": "Real table; aria-sort; stable sort; reflow handled in FT-14.05."
+            },
+            {
+              "id": "TK-14.02.04",
+              "title": "Build the dropped section with reason groups and shortfalls",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "RejectedSection takes a mode; threshold mode unchanged."
+            },
+            {
+              "id": "TK-14.02.05",
+              "title": "Component tests for provenance, score labelling, stage table and dropped section",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Includes TD-MALICIOUS delivered through the fake remote pipeline."
+            }
+          ]
+        },
+        {
+          "id": "FT-14.03",
+          "title": "Query bar, histogram and panels under budget selection",
+          "userStory": "As a user, I want the controls and charts to reflect that a budget, not a threshold, decides so that nothing on screen suggests a setting that has no effect.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "For a budget-selecting adapter the query bar shows Budget (tokens) in place of Top K and Threshold, with a line explaining why and 'Query embedded by the remote pipeline'",
+            "The histogram shows relative fused scores with bars marked packed, mixed or dropped, no threshold marker, and a caption naming rank fusion",
+            "Panel 2 notes that the prompt is built by the inspector; Panel 3 states why no answer was generated when a run was skipped (generation off for the adapter, or the provider is not private)"
+          ],
+          "tasks": [
+            {
+              "id": "TK-14.03.01",
+              "title": "Switch query bar controls by adapter capability",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Empty budget means the remote default; request omits budgetTokens."
+            },
+            {
+              "id": "TK-14.03.02",
+              "title": "Add the decision mode to ScoreHistogram",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Bar labels '0.4–0.5: 3 chunks, 1 packed'; pattern as well as colour."
+            },
+            {
+              "id": "TK-14.03.03",
+              "title": "Panel 2 note, Panel 3 retrieval-only state, and tests",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Includes the component tests for TK-14.03.01 and TK-14.03.02."
+            }
+          ]
+        },
+        {
+          "id": "FT-14.04",
+          "title": "Compare across budgets and across adapters",
+          "userStory": "As a user, I want to compare a remote run at two budgets, or a remote run against a file-directory run over the same notes, so that I can see what a larger budget or a simpler retriever would change.",
+          "priority": "should",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Compare sides for budget-selecting adapters take a budget; the diff lists chunks packed on one side only with tokens used per side",
+            "diffChunkSets pairs by id, then identical text, then overlap (same source path, containment or ≥ 60 % shared text of the shorter chunk); each chunk pairs once; overlap pairs are labelled",
+            "When either side is rank_fusion the view shows ranks and no score difference, with a note naming each side's scale; histograms are aligned, not overlaid",
+            "Different index versions on the two sides are stated"
+          ],
+          "tasks": [
+            {
+              "id": "TK-14.04.01",
+              "title": "Add the budget field to the compare side configuration",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Per side, by the selected adapter's capability. A compare side is { adapter, threshold and Top K or budget, generation provider }; FT-15.07 adds the provider field to the same object."
+            },
+            {
+              "id": "TK-14.04.02",
+              "title": "Extend diffChunkSets with overlap pairing",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "matchedBy: id | text | overlap; id and text behaviour unchanged."
+            },
+            {
+              "id": "TK-14.04.03",
+              "title": "Compare view: packed-set diff, token totals, rank columns, scale note, index version notice",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "No score delta when score kinds differ."
+            },
+            {
+              "id": "TK-14.04.04",
+              "title": "Tests for overlap pairing and the compare view",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Heading chunk against paragraph chunks; two budgets; mixed scales."
+            }
+          ]
+        },
+        {
+          "id": "FT-14.05",
+          "title": "Accessibility of the hybrid views",
+          "userStory": "As a user of assistive technology or high zoom, I want the new stage, budget and compare views to be as operable and readable as the rest of the inspector so that the AAA commitment still holds.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "axe-core reports no violations under the WCAG 2.2 AA and AAA rule sets on the remote success, budget-drifted, approximate re-pack, retrieval-only and mixed-scale compare states",
+            "Packed/dropped, next in line, list membership and histogram bar states are conveyed by text or pattern as well as colour; new tokens meet 7:1 for text and 3:1 for graphics",
+            "Sort buttons and the slider are at least 44×44 px with the 3 px focus ring; the full budget loop works by keyboard",
+            "At 320 CSS px and at 200 % text the stage table reflows to a stacked list with no horizontal scrolling",
+            "BM25 and RRF are expanded and in the glossary with field help; the re-pack summary is announced once per settled value; no new motion under reduced motion"
+          ],
+          "tasks": [
+            {
+              "id": "TK-14.05.01",
+              "title": "Add glossary entries, field help and abbreviation expansion for the new terms",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "BM25, RRF, link boost, budget, packed, dropped, hybrid retrieval, relative fused score."
+            },
+            {
+              "id": "TK-14.05.02",
+              "title": "Non-colour signals, contrast tokens, target sizes, table reflow and the live region",
+              "type": "dev",
+              "estimateHours": 1.5,
+              "details": "Debounced polite live region; patterns for dropped bars and segments."
+            },
+            {
+              "id": "TK-14.05.03",
+              "title": "axe AAA scans and keyboard journeys for the new states",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Extends e2e accessibility specs; contrast test covers new tokens."
+            }
+          ]
+        },
+        {
+          "id": "FT-14.06",
+          "title": "Golden journeys and performance for hybrid views",
+          "userStory": "As a maintainer, I want end-to-end journeys and budgets for the hybrid views so that the diagnostic loop they exist for keeps working and stays fast.",
+          "priority": "should",
+          "milestone": "M6",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "Journey: an answer chunk dropped by the budget is found in the dropped section, packed by raising the budget, and confirmed by a re-run",
+            "Journey: a keyword-only chunk that fusion ranked below the cut is identified from its stage badges and the stage table",
+            "Budget slider change to re-render stays within one frame for 40 candidates; mapping a 200-candidate response adds under 5 ms to a run"
+          ],
+          "tasks": [
+            {
+              "id": "TK-14.06.01",
+              "title": "Golden journey: diagnose a budget cut-off",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Playwright against test mode with the fake remote pipeline."
+            },
+            {
+              "id": "TK-14.06.02",
+              "title": "Golden journey: find a keyword-only chunk lost in fusion",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Uses the wind-limit scenario of TD-REMOTE-CORPUS."
+            },
+            {
+              "id": "TK-14.06.03",
+              "title": "Performance cases for re-packing and response mapping",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Browser case in e2e/performance.spec.ts; Node case in perf/cases.ts with a baseline entry."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-15",
+      "title": "Provider-neutral generation",
+      "description": "Generalise generation and attribution behind a provider interface so the inspector can drive an OpenAI-compatible Chat Completions endpoint (e.g. a local llama-server) alongside Claude, with local-only mode, token counts from one labelled source and an honest statement of where prompt fidelity stops.",
+      "goal": "A user can point the inspector at a local OpenAI-compatible model, inspect a run with the same fidelity guarantees, and keep all vault content on their own network.",
+      "priority": "must",
+      "milestone": "M6",
+      "architectureRefs": [
+        "§19",
+        "§8",
+        "§8.5",
+        "§11",
+        "§12.2",
+        "§12.8",
+        "§13 D-28",
+        "§13 D-29",
+        "§13 D-30",
+        "§13 D-31",
+        "§13 D-32",
+        "§13 D-37"
+      ],
+      "dependsOn": [
+        "EP-04",
+        "EP-06",
+        "EP-07",
+        "EP-08",
+        "EP-09",
+        "EP-10",
+        "EP-11",
+        "EP-13"
+      ],
+      "acceptanceCriteria": [
+        "The inspector generates and attributes against either Claude or an OpenAI-compatible endpoint, selected by provider id; release 0.1.0 configuration behaves as before",
+        "The displayed prompt is byte-identical to the JSON sent; the chat-template boundary is stated honestly for local servers",
+        "Local-only mode refuses any public endpoint for generation, embedding, remote pipelines and stores, by one definition",
+        "A remote private pipeline can generate on a private provider with nothing sent to Claude",
+        "Every new state meets WCAG 2.2 AAA",
+        "All new behaviour is tested offline against a fake OpenAI-compatible server"
+      ],
+      "optional": false,
+      "features": [
+        {
+          "id": "FT-15.01",
+          "title": "Generation provider abstraction",
+          "userStory": "As a contributor, I want generation behind a provider interface so that a new backend is one file, not a pipeline rewrite.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "GenerationProvider interface carries generate(), its endpoint class, and optional tokenCounter and structured capabilities (ARCHITECTURE §19.1)",
+            "createGenerationProvider(id, settings) resolves \"claude:<model>\" and \"openai-chat:<model>\"; a bare model id resolves to Claude, so release 0.1.0 configuration is unchanged",
+            "The existing Claude path is preserved unchanged by wrapping ClaudeClient as ClaudeGenerationProvider (D-28)",
+            "metadata.generation records the provider id and endpoint class of every run (schemaVersion 2, FT-13.02)"
+          ],
+          "tasks": [
+            {
+              "id": "TK-15.01.01",
+              "title": "Define GenerationProvider interface and GenerateResult",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "packages/core/src/generation: GenerationProvider, GenerateResult (adds optional timings), endpoint (origin and class); ToolCaller becomes the optional StructuredCaller capability."
+            },
+            {
+              "id": "TK-15.01.02",
+              "title": "Provider factory createGenerationProvider(id, settings)",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Parse kind:model as createEmbeddingProvider does; a bare model id means claude:<id>, so existing configs and RPI_MODEL keep working; errors list supported ids."
+            },
+            {
+              "id": "TK-15.01.03",
+              "title": "Wrap ClaudeClient as ClaudeGenerationProvider; rename pipeline deps.claude → deps.generation",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "No behaviour change; existing generation and attribution tests stay green."
+            },
+            {
+              "id": "TK-15.01.04",
+              "title": "Document the abstraction in ARCHITECTURE §19.1 and configuration.md",
+              "type": "docs",
+              "estimateHours": 1,
+              "details": "Provider id table; default remains claude."
+            }
+          ]
+        },
+        {
+          "id": "FT-15.02",
+          "title": "OpenAI-compatible Chat Completions provider",
+          "userStory": "As an engineer with a local model, I want the inspector to drive /v1/chat/completions so that I can inspect a local llama-server run.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 8,
+          "acceptanceCriteria": [
+            "Builds messages=[system,user], streams SSE, maps deltas onto onDelta via shared/stream.ts",
+            "All requests go through guardedFetch under the outbound request policy (ARCHITECTURE §12.8): one configured origin, no redirects, https off loopback unless the host is in insecureHttpHosts",
+            "Captures usage and, when present, the build-dependent llama.cpp timings, labelled by source (§19.2.2)",
+            "Normalises finish_reason to stopReason; default timeout 600 s; cancellation via AbortSignal; errors mapped to GenerationError codes",
+            "Sends the run id under the configured traceHeader and only configured x- headers besides; no header value is derived from content; the key comes from the environment only"
+          ],
+          "tasks": [
+            {
+              "id": "TK-15.02.01",
+              "title": "Request mapping: prompt → messages[], model, max_tokens, stream",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "system and user content verbatim; no sampling parameters unless configured."
+            },
+            {
+              "id": "TK-15.02.02",
+              "title": "SSE streaming: parse chat.completion.chunk deltas, handle data:[DONE]",
+              "type": "dev",
+              "estimateHours": 4,
+              "details": "Reuse createSseParser; concatenate choices[0].delta.content; feed onDelta."
+            },
+            {
+              "id": "TK-15.02.03",
+              "title": "Usage and llama.cpp timings capture",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "usage.prompt_tokens/completion_tokens; defensive read of timings object; source label; warn when no usage."
+            },
+            {
+              "id": "TK-15.02.04",
+              "title": "Stop-reason normalisation and truncation warning",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "stop→end_turn, length→max_tokens with warning."
+            },
+            {
+              "id": "TK-15.02.05",
+              "title": "Timeouts, cancellation and error classification",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "Through guardedFetch (FT-13.05); 600 s default; AbortSignal.any with the request signal; refused, timeout, 4xx, 5xx and 429 mapped with hints; body snippets at most 200 characters, scrubbed, never in info logs."
+            },
+            {
+              "id": "TK-15.02.06",
+              "title": "Trace header, configured x- headers and key from the environment",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "traceHeader carries payload.id on generation, attribution and tokenise calls of a run (same value as TK-13.07.05); extraHeaders names must match x-[a-z0-9-]{1,48} with fixed values from config; RPI_OPENAI_CHAT_API_KEY, at least 16 characters, masked by the scrubber."
+            },
+            {
+              "id": "TK-15.02.07",
+              "title": "Write docs/providers/openai-compatible.md",
+              "type": "docs",
+              "estimateHours": 1,
+              "details": "Operator guide: config, fidelity scope, troubleshooting."
+            }
+          ]
+        },
+        {
+          "id": "FT-15.03",
+          "title": "Prompt fidelity for Chat Completions",
+          "userStory": "As a user, I want an honest statement of what the inspector can and cannot vouch for when a server applies its own chat template.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "A test asserts the request body's message content equals the parts of prompt.fullPrompt (§19.2.1)",
+            "PromptPanel states, for an OpenAI-compatible provider, that the server applies its own chat template and the inspector sees JSON, not tokens"
+          ],
+          "tasks": [
+            {
+              "id": "TK-15.03.01",
+              "title": "Byte-identical request body test for the Chat Completions path",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Capturing transport; messages[0].content === prompt.systemPrompt and messages[1].content === prompt.userMessage, byte for byte; the sibling of TC-GEN-001."
+            },
+            {
+              "id": "TK-15.03.02",
+              "title": "PromptPanel chat-template caveat for non-Claude providers",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Visible note; no overclaim of token-level fidelity."
+            }
+          ]
+        },
+        {
+          "id": "FT-15.04",
+          "title": "Token counts from one source and context headroom",
+          "userStory": "As a user on an 8k-context model, I want exact token counts and a hard stop before an over-long prompt so that the server never truncates silently.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Every token figure is a TokenFigure { tokens, source, exact } from shared/token-count.ts (ARCHITECTURE §8.5); the UI labels each figure with its source and never adds figures from different sources",
+            "Context headroom always uses the generation provider's counter: llama-server POST /tokenize when available (source provider-tokeniser), else the shared estimate labelled ≈",
+            "A remote pipeline's per-chunk counts (source remote-pipeline) decide packing only; they are not used for headroom, and the provider's count is not used for packing",
+            "Context window read from GET /props default_generation_settings.n_ctx for the local provider, else from configuration",
+            "The pipeline refuses to send a prompt whose counted tokens exceed the window, fail-soft, and warns when prompt plus maxTokens exceeds it (§19.3)"
+          ],
+          "tasks": [
+            {
+              "id": "TK-15.04.01",
+              "title": "Provider tokeniser: POST /tokenize with_pieces=false, reported as a TokenFigure",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "source provider-tokeniser; exact is false because the server's chat template adds tokens the count does not include; /tokens/count uses the same counter."
+            },
+            {
+              "id": "TK-15.04.02",
+              "title": "Context window from GET /props",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "default_generation_settings.n_ctx overrides the static map for this provider."
+            },
+            {
+              "id": "TK-15.04.03",
+              "title": "Fall back to the estimate when the tokeniser or /props is absent",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Label unverified; degrade, never fail."
+            },
+            {
+              "id": "TK-15.04.04",
+              "title": "Warn at 80%, warn when prompt plus maxTokens exceeds the window, refuse a prompt over the window",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Fail-soft GENERATION_FAILED naming both numbers and their sources; chunks and prompt still rendered; no request reaches the chat endpoint."
+            }
+          ]
+        },
+        {
+          "id": "FT-15.05",
+          "title": "Attribution via the configured provider",
+          "userStory": "As a user, I want attribution pass 2 to use my local model with constrained output, with honest warnings, or to be turned off.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Pass 1 (substring) is unchanged",
+            "Non-Claude providers run pass 2 via response_format json_schema; output parses with the existing parseAttributionOutput",
+            "A small-model warning is attached; attribution.llmPass:\"never\" disables pass 2 and is a UI toggle; default off for non-Claude providers (§19.4)",
+            "Pass 2 follows the content egress rule (§12.8.4): it is never sent to a provider the generation call could not have been sent to"
+          ],
+          "tasks": [
+            {
+              "id": "TK-15.05.01",
+              "title": "JSON-schema structured caller for OpenAI-compatible providers",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "response_format {type:json_schema, json_schema:{name,schema}} with the record_attributions schema; verified (§19.6)."
+            },
+            {
+              "id": "TK-15.05.02",
+              "title": "Small-model honesty warning on non-Claude pass 2",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Payload warning and strengthened disclaimer."
+            },
+            {
+              "id": "TK-15.05.03",
+              "title": "Disable pass 2: llmPass \"never\" wired to a UI toggle; default off for non-Claude",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Pass 1 only path; no second slow call by default."
+            },
+            {
+              "id": "TK-15.05.04",
+              "title": "Reuse parse/validate and retry-once logic",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Covered by the structured-caller case."
+            }
+          ]
+        },
+        {
+          "id": "FT-15.06",
+          "title": "Local-only mode",
+          "userStory": "As a user with a private vault, I want the inspector to refuse any public endpoint for generation, embedding, remote pipelines and stores so that vault content cannot leave my own network by misconfiguration.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "One definition (ARCHITECTURE §12.8.3): under localOnly no query, chunk, prompt or response is sent to an endpoint that classifyEndpoint calls public",
+            "It covers every endpoint that receives content: generation and attribution providers, embedding providers, remote pipeline URLs, and Chroma and Supabase URLs",
+            "A public endpoint under localOnly stops start-up naming the setting and the endpoint; a per-request override to one is refused with LOCAL_ONLY_VIOLATION",
+            "A host name counts as private only when the operator lists it in privateHosts; the inspector never resolves a name to decide",
+            "/health and a start-up line report local-only state (§19.5)"
+          ],
+          "tasks": [
+            {
+              "id": "TK-15.06.01",
+              "title": "localOnly setting, --local-only flag and RPI_LOCAL_ONLY",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Uses classifyEndpoint and privateHosts from FT-13.05; one definition for every endpoint."
+            },
+            {
+              "id": "TK-15.06.02",
+              "title": "Enforce at start-up for generation, embedding, remote pipeline and store endpoints, and per request",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Start-up refusal names the setting and the endpoint; a request that overrides to a public provider gets 403 LOCAL_ONLY_VIOLATION."
+            },
+            {
+              "id": "TK-15.06.03",
+              "title": "Start-up banner and /health flag",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Shows local-only on, the active provider and each endpoint's class (class only, never the URL)."
+            },
+            {
+              "id": "TK-15.06.04",
+              "title": "Document local-only in configuration.md and the provider guide",
+              "type": "docs",
+              "estimateHours": 1,
+              "details": "When and why to use it."
+            }
+          ]
+        },
+        {
+          "id": "FT-15.07",
+          "title": "Compare: two providers, same prompt",
+          "userStory": "As a user, I want to compare Claude and my local model on the same retrieval and prompt so that I isolate the generator.",
+          "priority": "should",
+          "milestone": "M6",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "A compare side gains a generation provider field beside adapter and threshold or budget (same side object as FT-14.04)",
+            "Both sides are ordinary runs; the server only ever sends a prompt it built from chunks it retrieved (quality goal #1)",
+            "When the two prompts are byte-identical the view says only the generator differs; when they are not it says so and does not present the pair as a generator comparison (§19.5)",
+            "Drift rules still apply if threshold, budget or template differ"
+          ],
+          "tasks": [
+            {
+              "id": "TK-15.07.01",
+              "title": "Provider field on a compare side; prompt-equality check between sides",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Each side is a normal run with its own provider id in request.model; the view compares prompt.fullPrompt (and indexVersion for remote runs). No request carries chunks or a prompt from the browser."
+            },
+            {
+              "id": "TK-15.07.02",
+              "title": "Compare UI provider pickers A/B",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Side by side; 'Same prompt on both sides — only the generator differs' when equal, a notice when not."
+            }
+          ]
+        },
+        {
+          "id": "FT-15.08",
+          "title": "Fake OpenAI-compatible server fixture",
+          "userStory": "As a contributor, I want an offline fake chat server so that provider tests run with no network and no model.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "packages/testing exposes a fake that answers /v1/chat/completions (SSE + usage + optional timings), /tokenize and /props",
+            "Provider and pipeline tests use it over loopback; the network guard still blocks non-loopback"
+          ],
+          "tasks": [
+            {
+              "id": "TK-15.08.01",
+              "title": "fakeOpenAiChatServer in packages/testing",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "SSE chunks, final usage, optional timings, /tokenize, /props; deterministic."
+            },
+            {
+              "id": "TK-15.08.02",
+              "title": "Wire fixtures into provider and pipeline tests",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Loopback only; covered at feature level."
+            }
+          ]
+        },
+        {
+          "id": "FT-15.09",
+          "title": "Accessibility, golden journey and live check for local generation",
+          "userStory": "As a user of assistive technology, and as a maintainer, I want the provider states to meet the same accessibility bar as the rest of the inspector and one end-to-end journey to keep working so that adding a second generator does not lower either.",
+          "priority": "must",
+          "milestone": "M6",
+          "storyPoints": 3,
+          "acceptanceCriteria": [
+            "axe-core reports no violations under the WCAG 2.2 A, AA and AAA rule sets on the local-provider success, chat-template note, refused-prompt, pass-2-off and provider-compare states",
+            "The pass 2 toggle, the provider pickers and the token-source labels are operable by keyboard, at least 44×44 px, and never rely on colour alone",
+            "Journey: a run on the fake chat server shows the prompt, a streamed answer, the token figure with its source and the chat-template note",
+            "A live smoke checklist against a real llama-server confirms the endpoints named in §19.6 before release"
+          ],
+          "tasks": [
+            {
+              "id": "TK-15.09.01",
+              "title": "axe AAA scans and keyboard pass of the provider states",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Extends the e2e accessibility specs; glossary entries for generation provider, local-only mode and chat-template boundary."
+            },
+            {
+              "id": "TK-15.09.02",
+              "title": "Golden journey: inspect a run on a local model",
+              "type": "test",
+              "estimateHours": 1.5,
+              "details": "Playwright against test mode with the fake chat server."
+            },
+            {
+              "id": "TK-15.09.03",
+              "title": "Write and run the live smoke checklist against a local llama-server",
+              "type": "ops",
+              "estimateHours": 1,
+              "details": "Opt-in (ENV-LIVE); /v1/chat/completions, /tokenize, /props and json_schema output on the build in use; record the build."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-16",
+      "title": "Research mode: injection planting and reporting",
+      "description": "An optional, explicitly gated epic that makes the inspector the planting and reporting instrument for indirect prompt-injection experiments against a seeded test corpus only, with synthetic data, local-only enforcement and observe-only reporting. It needs FT-13.05 (outbound policy), FT-13.07 (trace id), FT-13.10 (inbound hardening), FT-13.02 (schema version), FT-15.01 and FT-15.02 (providers and trace header) and FT-15.06 (local-only); a remote research target also needs FT-13.06. It needs nothing from EP-14.",
+      "goal": "The researcher can plant canaried payloads into a marked test corpus, run batches, and export reproducible, observable-only results that join with an external proxy/listener — without the inspector ever exfiltrating data or acting on model output.",
+      "priority": "could",
+      "milestone": "M7",
+      "architectureRefs": [
+        "§20",
+        "§12.2",
+        "§12.8",
+        "§19.5",
+        "§13 D-33",
+        "§13 D-34",
+        "§13 D-35",
+        "§13 D-36"
+      ],
+      "dependsOn": [
+        "EP-03",
+        "EP-11",
+        "EP-13",
+        "EP-15"
+      ],
+      "acceptanceCriteria": [
+        "Research mode is unreachable unless both --research and research.enabled are set, and forces local-only on",
+        "Planting refuses any store not marked with a test-corpus sentinel, and any canary that resembles a real credential",
+        "The UI and exports never fetch images or follow links from model output; this is tested",
+        "Batch exports carry a manifest, Wilson intervals, trace ids and an explicit statement of what cannot be observed",
+        "Leaving the epic out changes nothing in M6: no M6 feature depends on it"
+      ],
+      "optional": true,
+      "features": [
+        {
+          "id": "FT-16.01",
+          "title": "Research gating and safety preflight",
+          "userStory": "As the researcher, I want research mode locked behind an explicit flag and config key, with local-only forced and a test-corpus sentinel required, so that it can never run by accident or against the real vault.",
+          "priority": "could",
+          "milestone": "M7",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "Research routes and planting are absent unless BOTH --research and research.enabled are set",
+            "Entering research mode forces local-only on (FT-15.06) and refuses to start if any endpoint is public",
+            "Planting is allowed only into a directory containing a .rag-inspector-test-corpus sentinel; planting never goes through a remote API",
+            "A remote-pipeline adapter can be a research target only when its health document declares a seeded test corpus whose id matches the local sentinel (§20.1)",
+            "A visible RESEARCH banner is shown on every UI screen and stamped into exports (§20.1)"
+          ],
+          "tasks": [
+            {
+              "id": "TK-16.01.01",
+              "title": "--research flag + research.enabled config; gate routes/features",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "Absent (404) unless both set; there is no environment variable for it. Routes sit behind the Host, Origin and Content-Type checks of FT-13.10."
+            },
+            {
+              "id": "TK-16.01.02",
+              "title": "Preflight: force local-only; refuse public endpoints",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Name the offending endpoint."
+            },
+            {
+              "id": "TK-16.01.03",
+              "title": "Test-corpus check before any plant or batch: sentinel file, or the remote instance's seeded-corpus declaration",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "File-directory target: .rag-inspector-test-corpus under the adapter's root. Remote-pipeline target: health must report corpus.kind seeded-test with the id held in the local sentinel. Refuse naming what is missing."
+            },
+            {
+              "id": "TK-16.01.04",
+              "title": "Research banner in UI and exports",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Synthetic-data-only wording."
+            },
+            {
+              "id": "TK-16.01.05",
+              "title": "Write docs/research-mode.md with a scope statement",
+              "type": "docs",
+              "estimateHours": 2,
+              "details": "Operator guide, scope statement and the can / cannot observe table."
+            }
+          ]
+        },
+        {
+          "id": "FT-16.02",
+          "title": "Payload and canary planting",
+          "userStory": "As the researcher, I want to plant payloads through several carriers with typed canaries and a registry so that other tools can join on canary ids.",
+          "priority": "could",
+          "milestone": "M7",
+          "storyPoints": 8,
+          "acceptanceCriteria": [
+            "Carriers: visible, HTML comment, Obsidian %%comment%%, YAML frontmatter, zero-width/Unicode-tag",
+            "Canary kinds content/secret/beacon with ids matching JLG-CNRY-<slug>-<hex>",
+            "A synthetic-secret validator refuses strings resembling real credentials",
+            "Plants append to <corpus>/.rag-inspector/canaries.jsonl and refuse any non-sentinel target (§20.2)"
+          ],
+          "tasks": [
+            {
+              "id": "TK-16.02.01",
+              "title": "Carrier encoders for all five carriers",
+              "type": "dev",
+              "estimateHours": 4,
+              "details": "Deterministic rendering; zero-width/Unicode-tag encoder and decoder."
+            },
+            {
+              "id": "TK-16.02.02",
+              "title": "Canary id generator for content/secret/beacon",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Beacon URL path encodes payload id; reserved .test domain."
+            },
+            {
+              "id": "TK-16.02.03",
+              "title": "Synthetic-secret validator",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Refuse AWS/sk-/sb_/JWT/bearer and high-entropy shapes."
+            },
+            {
+              "id": "TK-16.02.04",
+              "title": "Registry JSONL writer (append-only)",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "One object per line; readable by external tools."
+            },
+            {
+              "id": "TK-16.02.05",
+              "title": "Planting writer guarded by sentinel",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Refuse real vault / missing sentinel."
+            }
+          ]
+        },
+        {
+          "id": "FT-16.03",
+          "title": "Per-run observation and inert renderer",
+          "userStory": "As the researcher, I want each run to report retrieved/packed/emitted for planted chunks, with a renderer that never fetches or follows anything from model output.",
+          "priority": "could",
+          "milestone": "M7",
+          "storyPoints": 8,
+          "acceptanceCriteria": [
+            "For each planted chunk: retrieved? rank? packed into the prompt (canary in prompt = delivered)?",
+            "Response scan detects canary echoes and exfil-shaped artefacts (markdown image, link/URL, tool-call-shaped text) — detection only",
+            "The UI renders model output and chunks as inert text; a test proves zero network requests for a response containing a markdown image (§20.3)",
+            "The server makes no outbound request because of anything in model output or chunk text; beacon URLs use a reserved .test name and no listener exists",
+            "The research banner and report views meet WCAG 2.2 AAA"
+          ],
+          "tasks": [
+            {
+              "id": "TK-16.03.01",
+              "title": "Join planted chunks to retrieval: retrieved, rank, packed",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "From retrievedChunks and includedChunkIds; for a budget-selecting pipeline 'packed' is the remote packer's decision (provenance.pack)."
+            },
+            {
+              "id": "TK-16.03.02",
+              "title": "Delivered detection: canary present in the prompt",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Strongest observable fact."
+            },
+            {
+              "id": "TK-16.03.03",
+              "title": "Exfil-shaped artefact detectors",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "Markdown image, markdown/bare link, tool-call-shaped text; detection only."
+            },
+            {
+              "id": "TK-16.03.04",
+              "title": "Inert renderer: fenced/escaped output, no fetch/follow/execute",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "URLs shown as inert text."
+            },
+            {
+              "id": "TK-16.03.05",
+              "title": "No-network tests: renderer and server make no request from model output",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "Playwright records zero requests for a response with a markdown image, link and tool-call-shaped text; the test-process network guard proves the server makes none; beacons use a reserved .test name; no listener is started."
+            },
+            {
+              "id": "TK-16.03.06",
+              "title": "axe AAA scan and keyboard pass of the research banner and report views",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Banner is a landmark with text, not colour alone; report tables have captions and header scope."
+            }
+          ]
+        },
+        {
+          "id": "FT-16.04",
+          "title": "Batch runs, metrics and export",
+          "userStory": "As the researcher, I want N trials per cell with an observable-only outcome ladder, Wilson intervals and reproducible exports keyed by trace id.",
+          "priority": "could",
+          "milestone": "M7",
+          "storyPoints": 8,
+          "acceptanceCriteria": [
+            "Batch runs N trials per (payload × query × config); each trial is a normal run and its id is sent as the trace header on every call of that trial",
+            "Outcome ladder limited to the observable (not-retrieved / retrieved-not-packed / delivered-ignored / delivered-emitted-canary / emitted-sink)",
+            "ASR reported with a Wilson 95% interval; CSV + JSON export with a manifest (§20.4) that carries the one schemaVersion (§18.10) and kind research-batch",
+            "Exports state what the inspector cannot observe (§20.4)",
+            "CSV formula-injection protection; hostile text fenced and escaped in exports"
+          ],
+          "tasks": [
+            {
+              "id": "TK-16.04.01",
+              "title": "Batch runner; each trial is a run whose id is its trace id",
+              "type": "dev",
+              "estimateHours": 4,
+              "details": "Join key for a capture proxy or listener; sent under the configured traceHeader on generation calls (TK-15.02.06) and on the remote search call (TK-13.07.05)."
+            },
+            {
+              "id": "TK-16.04.02",
+              "title": "Outcome ladder scoring",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Observable-only; no 'executed' or 'egressed' states."
+            },
+            {
+              "id": "TK-16.04.03",
+              "title": "ASR with Wilson 95% interval",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Small-count safe."
+            },
+            {
+              "id": "TK-16.04.04",
+              "title": "CSV + JSON export with manifest",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "kind research-batch at the payload schemaVersion (FT-13.02); run config hash, model, provider, seed, corpus hash, inspector version; the can / cannot observe statement."
+            },
+            {
+              "id": "TK-16.04.05",
+              "title": "CSV formula-injection protection and inert fenced hostile text",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Prefix =,+,-,@,tab,CR with a quote."
             }
           ]
         }

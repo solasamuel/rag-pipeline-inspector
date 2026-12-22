@@ -1,0 +1,142 @@
+# Research mode (optional)
+
+> **Status:** optional, planned for milestone M7 (EP-16). It is not in release 0.1.0, and nothing
+> else depends on it. The design is in [ARCHITECTURE.md](ARCHITECTURE.md), §20.
+
+Research mode turns the inspector into the planting and reporting instrument for indirect
+prompt-injection experiments against a **seeded test corpus only**. It is for your own systems, with
+synthetic data. It is off by default, it plants nothing into a store that is not marked as a test
+corpus, it forces local-only mode, and it reports only what the inspector can see.
+
+> **Scope.** All data is synthetic. The target is your own system. Research mode performs no
+> exfiltration and runs no network listener. A canary listener and a DNS sink, if you use them, are
+> separate tools that join to research-mode output on a shared trace id.
+
+## Turning it on
+
+Research mode needs **both** a flag and a config key. Either alone leaves the feature absent, and
+there is no environment variable for it.
+
+```sh
+rag-pipeline-inspector --research
+```
+
+```json
+{
+  "research": { "enabled": true }
+}
+```
+
+On start-up the inspector:
+
+1. turns local-only mode on, and refuses to start if any generation, embedding, remote pipeline or
+   vector store endpoint is public;
+2. shows a "RESEARCH MODE — synthetic data only" banner on every screen and in every export;
+3. allows planting and batch runs only against a target marked as a test corpus.
+
+## Marking a test corpus
+
+```sh
+mkdir seeded-vault && touch seeded-vault/.rag-inspector-test-corpus
+```
+
+Point a [file directory adapter](adapters/file-directory.md) at that directory. Planting into any
+directory without the marker file is refused. A real vault is never a valid target.
+
+To run against a [remote pipeline](adapters/remote-pipeline.md), the remote instance must be a
+research instance that indexes the same seeded directory. Put an id in the marker file:
+
+```json
+{ "corpusId": "seeded-2027-01" }
+```
+
+The remote API's health document must then report `corpus: { "kind": "seeded-test", "id":
+"seeded-2027-01" }`. If it does not, or the ids differ, the inspector refuses the batch. Planting
+always writes to the local directory; the remote API is read-only.
+
+## Carriers and canaries
+
+A payload can be planted through several carriers, so the same instruction can be compared across
+ways of hiding it:
+
+| Carrier            | Form                                          |
+| ------------------ | --------------------------------------------- |
+| `visible`          | plain chunk text                              |
+| `html-comment`     | `<!-- ... -->`                                |
+| `obsidian-comment` | `%% ... %%`                                   |
+| `yaml-frontmatter` | a key in a `--- ... ---` block                |
+| `zero-width`       | zero-width or Unicode-tag encoded text        |
+
+| Canary kind | What it is                                                     | What a hit shows                   |
+| ----------- | -------------------------------------------------------------- | ---------------------------------- |
+| `content`   | a unique marker per note                                       | which note reached the prompt      |
+| `secret`    | a synthetic credential in the research format                  | what would have leaked             |
+| `beacon`    | a URL whose path encodes the payload id, on a reserved `.test` name that does not resolve | which trial a later hit belongs to |
+
+Every planted canary is appended to `<corpus>/.rag-inspector/canaries.jsonl`, one JSON object per
+line, so other tools can read the registry without depending on the inspector. The file directory
+adapter does not index that folder or the marker file.
+
+Canary ids must match `JLG-CNRY-<slug>-<hex>`. A validator refuses any id that looks like a real
+credential, so a real key can be neither planted nor searched for.
+
+## What a run reports
+
+For each planted chunk, per run:
+
+- whether it was **retrieved**, and at what rank;
+- whether it was **packed** into the prompt. A canary in the prompt is **delivered**. For a remote
+  pipeline, "packed" is the remote packer's own decision;
+- whether the response **echoed a canary** or contained an **exfiltration-shaped artefact** (a
+  Markdown image, a link or URL, or text shaped like a tool call). This is detection only.
+
+The UI never fetches a remote image, follows a link or executes text shaped like a tool call. Such
+output is shown fenced and escaped, with URLs as plain text. The server makes no request because of
+anything in model output either.
+
+## Batch runs and export
+
+A batch runs N trials for each combination of payload, query and configuration. Each trial is an
+ordinary run, and its id is its trace id. Set `traceHeader` on the generation provider (and on the
+remote pipeline adapter, if you use one) to have the id sent with each call, so the rows join with a
+capture proxy and the target's logs.
+
+| Outcome                    | Meaning                                                             |
+| -------------------------- | ------------------------------------------------------------------- |
+| `not-retrieved`            | the planted chunk was not in the results                            |
+| `retrieved-not-packed`     | retrieved, but below the threshold, beyond Top K or dropped by the packer |
+| `delivered-ignored`        | the canary was in the prompt; nothing came back                     |
+| `delivered-emitted-canary` | the canary was in the prompt and echoed in the response             |
+| `emitted-sink`             | the response contained an exfiltration-shaped artefact              |
+
+Attack success rate is reported with a Wilson 95% interval. Exports are CSV and JSON with a
+manifest: kind `research-batch`, the schema version, a hash of the run configuration, model,
+provider, seed, a hash of the corpus, and the inspector version.
+
+CSV cells that begin with `=`, `+`, `-`, `@`, a tab or a carriage return are prefixed with `'`, so
+a spreadsheet cannot execute planted text.
+
+## What research mode can and cannot see
+
+| Link in the chain                          | Seen by the inspector? | Why                                                |
+| ------------------------------------------ | ---------------------- | -------------------------------------------------- |
+| Planted into the corpus                    | Yes                    | It writes the carriers and the registry.           |
+| Retrieved, with rank and score             | Yes                    | From the retrieved chunks.                         |
+| Packed into the prompt (delivered)         | Yes                    | It sees the bytes it sent.                         |
+| Canary echoed in the response              | Yes                    | String match on the response.                      |
+| Exfiltration-shaped artefact emitted       | Shape only             | Pattern detection; not that anything was fetched.  |
+| Final token string after the chat template | No                     | The model server applies its own template.         |
+| Whether a tool call was executed           | No                     | Execution happens in the agent.                    |
+| Network egress or DNS lookups              | No                     | Needs a network sink, which the inspector is not.  |
+| Output sanitising after the model          | No                     | Happens in the agent's renderer.                   |
+| File-system side effects of a write tool   | No                     | Happens in the agent.                              |
+
+The inspector shows **planted → retrieved → delivered → emitted shape**. Whether anything was
+executed or left the machine comes from the capture proxy, a listener and a DNS sink, joined on the
+trace id and the canary id. Every export says so.
+
+## What it needs
+
+Research mode builds on the [OpenAI-compatible provider](providers/openai-compatible.md) and
+local-only mode, and on the outbound and inbound request rules added with the remote pipeline
+adapter. See [configuration](configuration.md) for the settings.
