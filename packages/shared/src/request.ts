@@ -28,5 +28,6 @@ export function resolveQueryRequest(
     maxTokens: request.maxTokens ?? serverDefaults.maxTokens,
     chunkOrdering: request.chunkOrdering ?? QUERY_DEFAULTS.chunkOrdering,
     attribution: request.attribution ?? { ...QUERY_DEFAULTS.attribution },
+    ...(request.budgetTokens !== undefined ? { budgetTokens: request.budgetTokens } : {}),
   };
 }

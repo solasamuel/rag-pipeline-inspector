@@ -454,7 +454,7 @@ describe("TC-RMT-003 budgetTokens is validated and refused for threshold-selecti
       const res = await testApp().app.request(path, postJson({ ...query, budgetTokens: 600 }));
       const text = await res.text();
       expect(text).toContain("VALIDATION_ERROR");
-      expect(text).toMatch(/budgetTokens.*"sample".*selects by threshold/);
+      expect(text).toMatch(/budgetTokens.*sample.*selects by threshold/);
       if (path === "/query") expect(res.status).toBe(400);
     }
   });

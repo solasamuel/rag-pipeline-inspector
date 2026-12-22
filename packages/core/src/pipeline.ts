@@ -1,10 +1,12 @@
 import {
   AdapterError,
   AppError,
+  ValidationError,
   buildHistogram,
   buildPrompt,
   createWarningCollector,
   orderChunks,
+  selectionOf,
 } from "@rpi/shared";
 import type {
   InspectionPayload,
@@ -93,6 +95,18 @@ export async function runInspection(
       errorCode: cause instanceof AppError ? cause.code : "INTERNAL_ERROR",
     });
     throw cause;
+  }
+  const selection = selectionOf(adapter.capabilities());
+  if (request.budgetTokens !== undefined && selection !== "budget") {
+    end("retrieval", clock() - searchStart, false, {
+      adapter: request.adapterId,
+      adapterKind: adapter.kind,
+      errorCode: "VALIDATION_ERROR",
+    });
+    throw new ValidationError(
+      `budgetTokens applies to adapters that select by budget; adapter "${request.adapterId}" selects by ${selection}`,
+      { hint: "Use topK and threshold with this adapter." },
+    );
   }
   try {
     retrievedChunks = await adapter.search(

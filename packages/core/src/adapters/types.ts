@@ -1,18 +1,12 @@
 import type {
+  AdapterCapabilities,
   AdapterConfig,
   AdapterKind,
-  DistanceMetric,
   RetrievedChunk,
   SearchOptions,
 } from "@rpi/shared";
 
-export interface AdapterCapabilities {
-  nativeMetric: DistanceMetric;
-  /** Can return below-threshold candidates. */
-  supportsRejected: boolean;
-  maxTopK: number;
-  embeddingDimensions?: number;
-}
+export type { AdapterCapabilities };
 
 export interface SearchContext {
   /** Surfaces a non-fatal problem in the payload's warnings (deduplicated per run). */
