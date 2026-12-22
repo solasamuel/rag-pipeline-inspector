@@ -55,11 +55,13 @@ function ConfigFields({
   config,
   adapters,
   onChange,
+  onAdapterSelect,
 }: {
   side: Side;
   config: SideConfig;
   adapters: AdapterSummary[];
   onChange: (config: SideConfig) => void;
+  onAdapterSelect?: ((adapterId: string) => void) | undefined;
 }) {
   const set = (patch: Partial<SideConfig>) => onChange({ ...config, ...patch });
   const helpId = useId();
@@ -71,7 +73,10 @@ function ConfigFields({
         <select
           aria-label="Adapter"
           value={config.adapterId}
-          onChange={(e) => set({ adapterId: e.target.value })}
+          onChange={(e) => {
+            set({ adapterId: e.target.value });
+            onAdapterSelect?.(e.target.value);
+          }}
         >
           {adapters.map((a) => (
             <option key={a.id} value={a.id}>
@@ -284,6 +289,7 @@ function SuccessView({
 export function CompareView({
   api,
   adapters,
+  onAdapterSelect,
   defaults,
   initialQuery,
   initialTemplate,
@@ -291,6 +297,8 @@ export function CompareView({
 }: {
   api: ApiClient;
   adapters: AdapterSummary[];
+  /** Called when a side picks an adapter, so an unconnected one can be connected. */
+  onAdapterSelect?: ((adapterId: string) => void) | undefined;
   defaults: ServerDefaults | undefined;
   initialQuery: string;
   initialTemplate: string;
@@ -408,6 +416,7 @@ export function CompareView({
               side={side}
               config={configs[side]}
               adapters={adapters}
+              onAdapterSelect={onAdapterSelect}
               onChange={(config) => setConfigs((c) => ({ ...c, [side]: config }))}
             />
           ))}

@@ -82,6 +82,48 @@ describe("TC-HYB-014 query bar shows Budget instead of Top K and Threshold", () 
   });
 });
 
+describe("TC-HYB-014 / TC-RMT-052 an unconnected adapter connects when selected", () => {
+  it("connects on selection and then shows the budget field", async () => {
+    const { capabilities: _known, ...unconnected } = REMOTE_ADAPTER;
+    const connectAdapter = vi.fn<ApiClient["connectAdapter"]>(async () => REMOTE_ADAPTER);
+    const api = fakeApi(undefined, {
+      getAdapters: async () => [...adapters, { ...unconnected, status: "unconnected" }],
+      connectAdapter,
+    });
+    render(<App api={api} />);
+    const user = userEvent.setup();
+    await waitFor(async () =>
+      expect(within(await adapterSelect()).getAllByRole("option")).toHaveLength(3),
+    );
+    expect(connectAdapter).not.toHaveBeenCalled();
+    await user.selectOptions(await adapterSelect(), "remote-sample");
+    expect(connectAdapter).toHaveBeenCalledWith("remote-sample");
+    expect(await screen.findByRole("spinbutton", { name: "Budget (tokens)" })).toBeInTheDocument();
+  });
+
+  it("shows a failed connection on the option", async () => {
+    const { capabilities: _known, ...unconnected } = REMOTE_ADAPTER;
+    const api = fakeApi(undefined, {
+      getAdapters: async () => [...adapters, { ...unconnected, status: "unconnected" }],
+      connectAdapter: async () => {
+        throw new Error("RPI_E2E_REMOTE_TOKEN is not set");
+      },
+    });
+    render(<App api={api} />);
+    const user = userEvent.setup();
+    await waitFor(async () =>
+      expect(within(await adapterSelect()).getAllByRole("option")).toHaveLength(3),
+    );
+    await user.selectOptions(await adapterSelect(), "remote-sample");
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: /remote-sample/ })).toHaveAttribute(
+        "title",
+        expect.stringMatching(/RPI_E2E_REMOTE_TOKEN is not set/),
+      ),
+    );
+  });
+});
+
 describe("TC-HYB-015 histogram in decision mode", () => {
   const bars = () =>
     within(screen.getByRole("list", { name: "Relative fused score distribution" })).getAllByRole(

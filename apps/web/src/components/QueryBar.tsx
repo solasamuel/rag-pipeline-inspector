@@ -7,6 +7,8 @@ import { TermHelp } from "./Glossary";
 
 export interface QueryBarProps {
   adapters: AdapterSummary[];
+  /** Called when the user picks an adapter, so an unconnected one can be connected. */
+  onAdapterSelect?: ((adapterId: string) => void) | undefined;
   defaults: ServerDefaults | undefined;
   running: boolean;
   query: string;
@@ -20,6 +22,7 @@ export interface QueryBarProps {
 
 export function QueryBar({
   adapters,
+  onAdapterSelect,
   defaults,
   running,
   query,
@@ -79,7 +82,10 @@ export function QueryBar({
         <select
           aria-label="Adapter"
           value={adapterId}
-          onChange={(e) => setSelectedAdapter(e.target.value)}
+          onChange={(e) => {
+            setSelectedAdapter(e.target.value);
+            onAdapterSelect?.(e.target.value);
+          }}
         >
           {adapters.map((a) => (
             <option
