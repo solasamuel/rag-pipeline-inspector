@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2",
-  "id": "00000000-0000-4000-8000-000000000004",
-  "createdAt": "2027-01-04T09:30:04.000Z",
+  "id": "00000000-0000-4000-8000-000000000005",
+  "createdAt": "2027-01-04T09:30:05.000Z",
   "query": "How do I fill the camera dewar with liquid nitrogen?",
   "request": {
     "adapterId": "remote-sample",
