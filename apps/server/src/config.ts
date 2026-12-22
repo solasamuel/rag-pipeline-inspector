@@ -9,7 +9,7 @@ import {
   checkEndpointUrl,
   remotePipelineOptionsSchema,
 } from "@rpi/core";
-import { AdapterConfigSchema } from "@rpi/shared";
+import { AdapterConfigSchema, generationKindOf } from "@rpi/shared";
 import { z } from "zod";
 import { LOG_LEVELS } from "./logger";
 
@@ -307,10 +307,6 @@ function checkAdapterOptions(config: z.infer<typeof ConfigSchema>): z.core.$ZodI
 }
 
 const GENERATION_KINDS = new Set(["claude", "openai-chat"]);
-
-/** The kind of a provider id; an id without `kind:` is a Claude model id (§19.1). */
-export const generationKindOf = (id: string) =>
-  id.includes(":") ? id.slice(0, id.indexOf(":")) : "claude";
 
 /** Start-up checks for generation providers (§19.2, §19.6). */
 function checkGenerationProviders(config: z.infer<typeof ConfigSchema>): z.core.$ZodIssue[] {

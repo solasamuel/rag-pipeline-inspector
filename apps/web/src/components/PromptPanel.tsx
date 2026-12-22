@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { findPromptConflicts } from "@rpi/shared";
+import { findPromptConflicts, generationKindOf, generationProviderOf } from "@rpi/shared";
 import type { InspectionPayload, PromptPayload, PromptSection } from "@rpi/shared";
 import { TokenBreakdown } from "./TokenBreakdown";
 import type { ExactCount } from "./TokenBreakdown";
@@ -147,6 +147,9 @@ export function PromptPanel({
   /** "Count exactly" state for the prompt shown. */
   exactCount?: ExactCount | undefined;
 }) {
+  // Fidelity stops at the JSON for a server that applies its own chat template (§19.2.1).
+  const chatTemplate =
+    payload !== undefined && generationKindOf(generationProviderOf(payload)) !== "claude";
   return (
     <section className="panel" aria-labelledby="prompt-title">
       <h2 id="prompt-title">Injected prompt</h2>
@@ -158,6 +161,12 @@ export function PromptPanel({
           {driftBanner}
           {payload.metadata.pipeline && (
             <p className="field-help">Built by the inspector from the packed chunks</p>
+          )}
+          {chatTemplate && (
+            <p className="field-help" data-note="chat-template">
+              This is the JSON sent to the server. The server applies its own chat template before
+              tokenising; the inspector does not see the final token string.
+            </p>
           )}
           <div className="panel-toolbar">
             <TokenBreakdown
@@ -174,7 +183,7 @@ export function PromptPanel({
                   ? payload.response.inputTokens
                   : undefined
               }
-              exact={exactCount}
+              exact={chatTemplate ? undefined : exactCount}
             />
             <CopyButton text={prompt.fullPrompt} />
           </div>
