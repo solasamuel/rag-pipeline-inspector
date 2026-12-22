@@ -94,6 +94,9 @@ All notable changes to this project are documented here. The format follows
   request policy, carry the run id under `traceHeader` and only the configured `x-` headers, and a
   key, if the server needs one, comes from `RPI_OPENAI_CHAT_API_KEY` only. The generation stage's
   log names the provider and whether its endpoint is loopback, private or public.
+- For a run on an OpenAI-compatible provider, Panel 2 says that what it shows is the JSON sent to
+  the server, which applies its own chat template before tokenising, and it does not offer Claude's
+  exact count for that prompt.
 
 ### Security
 
