@@ -8,3 +8,5 @@ export * from "./types";
 export * from "./chunker";
 export * from "./file-directory";
 export * from "./remote-pipeline-options";
+export * from "./profiles";
+export * from "./remote-pipeline";

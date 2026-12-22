@@ -168,7 +168,8 @@ export function createFakeRemotePipeline(options: FakeRemotePipelineOptions): Fa
     const active = applies(endpoint) ? fault : undefined;
     if (active?.kind === "slow") {
       await delay(active.delayMs, request.signal);
-      if (request.signal.aborted) return failure(500, "aborted");
+      // As a real fetch does: the caller sees the abort, not a response.
+      if (request.signal.aborted) throw request.signal.reason as Error;
     }
     switch (active?.kind) {
       case "status":

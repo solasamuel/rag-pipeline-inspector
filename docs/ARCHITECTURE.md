@@ -1079,9 +1079,12 @@ interface RemotePipelineProfile {
   readonly id: string;                         // "jalingo-v1"
   readonly apiMajor: string;                   // "1"
   readonly paths: { health: string; search: string };   // constants, never built from input
+  apiVersionOf(json: unknown): string | undefined;      // read before the schema, so a new major is named
   buildSearchBody(query: string, budgetTokens: number | undefined): unknown;
   parseHealth(json: unknown): RemoteHealth;             // zod; throws on mismatch
-  parseSearch(json: unknown): RemotePipelineResult;     // zod; neutral form below
+  parseSearch(json: unknown, warn: (message: string) => void): RemotePipelineResult;
+                                                        // zod; neutral form below; throws on the "fail"
+                                                        // checks, warns on unknown reasons and undecided chunks
 }
 
 interface RemoteHealth {
@@ -1092,6 +1095,7 @@ interface RemoteHealth {
   pack: PackRule;
   budget: { unit: "tokens"; default: number; min: number; max: number };
   embeddingModel?: string;
+  tokeniser?: string;
   corpus?: { kind: string; id: string };   // "seeded-test" for a research instance (§20.1)
 }
 
@@ -1101,6 +1105,7 @@ interface RemotePipelineResult {
   query: string;
   budgetTokens: number;
   tokensUsed: number;
+  stageCounts: Record<string, number>;         // candidates per stage list, as returned
   candidates: RemoteCandidate[];               // one per fused chunk, in fused order
 }
 
