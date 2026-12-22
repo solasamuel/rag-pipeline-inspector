@@ -6,3 +6,4 @@ export * from "./reference-pipeline";
 export * from "./fake-remote-pipeline";
 export * from "./malicious";
 export * from "./synthetic-corpus";
+export * from "./fake-openai-chat";
