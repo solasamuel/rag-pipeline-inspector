@@ -187,6 +187,27 @@ Long answers can take a while; raise `RPI_GENERATION_TIMEOUT_MS`, or lower `maxT
 Generation worked but the attribution pass did not, so only sentences that quote a chunk directly
 are attributed. Usually a timeout (`RPI_ATTRIBUTION_TIMEOUT_MS`) or a rate limit; re-run.
 
+## OpenAI-compatible provider
+
+> Is llama-server running on ‹host›?
+
+The model server at `generationProviders["openai-chat"].baseURL` refused the connection. Start it,
+or fix the port in `baseURL`.
+
+> Generation on ‹host› timed out after ‹ms› ms
+
+A slow local model needs a longer deadline: raise `generationProviders["openai-chat"].timeoutMs`
+(10 minutes by default), or lower `maxTokens`.
+
+> openai-chat is not configured
+
+`model` (or the run's model) names an `openai-chat:` provider but the config file has no
+`generationProviders["openai-chat"]` with a `baseURL`.
+
+> RPI_OPENAI_CHAT_API_KEY must be at least ‹n› characters
+
+The key is too short for the inspector to mask in logs and errors. Use the server's real key.
+
 ## Requests
 
 > Request body exceeds 1 MB

@@ -25,6 +25,7 @@ export function secretsOf(config: {
   anthropicApiKey?: string | undefined;
   voyageApiKey?: string | undefined;
   openaiApiKey?: string | undefined;
+  openaiChatApiKey?: string | undefined;
   adapters: { options: Record<string, unknown> }[];
   adapterSecrets?: Readonly<Record<string, string>> | undefined;
 }): string[] {
@@ -32,6 +33,7 @@ export function secretsOf(config: {
     config.anthropicApiKey,
     config.voyageApiKey,
     config.openaiApiKey,
+    config.openaiChatApiKey,
     ...Object.values(config.adapterSecrets ?? {}),
   ];
   const visit = (options: Record<string, unknown>) => {

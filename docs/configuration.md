@@ -42,12 +42,13 @@ cache directory) are resolved against the config file's directory.
 | `host`             | `127.0.0.1`                                      | Address to bind. Anything but loopback also needs `allowRemote`.           |
 | `allowRemote`      | `false`                                          | Allow a non-loopback `host`.                                               |
 | `allowedHosts`     | `[]`                                             | Extra `Host` header names to accept, besides loopback and `host`.          |
-| `model`            | `claude-sonnet-5-5`                              | Claude model that answers queries.                                         |
+| `model`            | `claude-sonnet-5-5`                              | Model that answers queries: a Claude model id, or a provider id — `claude:<model>` or `openai-chat:<model>`. An id with no `kind:` is a Claude model, so existing files keep working. |
 | `attributionModel` | `claude-haiku-5-5`                               | Claude model for the attribution pass.                                     |
 | `maxTokens`        | `1024`                                           | Maximum response length.                                                   |
 | `embeddings`       | `voyage:voyage-3.5`                              | Default query embedding provider (see below).                              |
 | `adapters`         | the bundled sample                               | Your vector stores. Guides: [in-memory](adapters/in-memory.md), [Chroma](adapters/chroma.md), [Supabase](adapters/supabase.md), [file directory](adapters/file-directory.md). |
 | `cacheDir`         | `.rag-inspector`                                 | Where the file directory adapter caches embeddings.                        |
+| `generationProviders` | `{}`                                          | Settings for non-Claude generation providers, keyed by kind. `openai-chat` takes `baseURL`, `timeoutMs` (default 10 minutes), `contextWindow`, `traceHeader` and `extraHeaders`; see the [provider guide](providers/openai-compatible.md). A `model` of `openai-chat:<model>` needs it. |
 | `timeouts`         | `{ searchMs: 15000, generationMs: 120000, attributionMs: 60000 }` | Per-stage timeouts in milliseconds.                       |
 | `corsOrigins`      | `["http://localhost:5173", "http://127.0.0.1:5173"]` | Browser origins allowed to call the API (the development UI).          |
 | `privateHosts`     | `[]`                                             | Host names to treat as private, for example a tailnet name. Loopback and private IP addresses are recognised without being listed. The inspector never looks a name up to decide. |
@@ -60,14 +61,18 @@ Keep API keys out of the config file if it is committed; use environment variabl
 credentials (a Supabase key, Chroma auth headers) do belong in `options`, and are masked wherever
 the inspector shows or logs them.
 
-A remote pipeline's token is the exception: it is read from the environment only. The adapter's
-`tokenEnv` option names the variable, a token, key or `Authorization` header in `options` stops the
-server at startup, and a token shorter than 16 characters is refused. `GET /adapters` shows the
-variable's name and `tokenSet`, never the value.
+A remote pipeline's token and an OpenAI-compatible provider's key are the exceptions: they are read
+from the environment only.
 
-Calls to the addresses you configure (remote pipelines and embedding endpoints) go only to that
-address, follow no redirects, stop reading a response at a size cap, and need `https:` unless the
-host is loopback or listed in `insecureHttpHosts`. This also applies to `OPENAI_BASE_URL`, which
+- A remote pipeline adapter's `tokenEnv` option names the variable. A token, key or `Authorization`
+  header in `options` stops the server at startup, and a token shorter than 16 characters is
+  refused. `GET /adapters` shows the variable's name and `tokenSet`, never the value.
+- The OpenAI-compatible provider's key is `RPI_OPENAI_CHAT_API_KEY`. An `apiKey` under
+  `generationProviders` stops the server at startup, and so does a key shorter than 16 characters.
+
+Calls to the addresses you configure (remote pipelines, embedding endpoints and an OpenAI-compatible
+generation provider) go only to that address, follow no redirects, stop reading a response at a
+size cap, and need `https:` unless the host is loopback or listed in `insecureHttpHosts`. This also applies to `OPENAI_BASE_URL`, which
 release 0.1.0 accepted over plain `http:` on any host. Certificates are always checked; for a
 private certificate authority, start the inspector with `NODE_EXTRA_CA_CERTS`.
 
@@ -93,18 +98,19 @@ comparable, and a different dimension count fails with a dimension mismatch.
 | `VOYAGE_API_KEY`             | Voyage AI key                 |
 | `OPENAI_API_KEY`             | OpenAI (or compatible) key    |
 | `OPENAI_BASE_URL`            | OpenAI-compatible endpoint    |
+| `RPI_OPENAI_CHAT_API_KEY`    | Key for the OpenAI-compatible generation provider, if it needs one |
 | `RPI_CONFIG`                 | Config file path              |
 | `RPI_PORT`                   | `port`                        |
 | `RPI_HOST`                   | `host`                        |
 | `RPI_ALLOWED_HOSTS`          | `allowedHosts`, comma-separated |
 | `RPI_CORS_ORIGINS`           | `corsOrigins`, comma-separated |
-| `RPI_MODEL`                  | `model`                       |
+| `RPI_MODEL`                  | `model` (a model or provider id) |
 | `RPI_ATTRIBUTION_MODEL`      | `attributionModel`            |
 | `RPI_MAX_TOKENS`             | `maxTokens`                   |
 | `RPI_EMBEDDINGS`             | `embeddings`                  |
 | `RPI_CACHE_DIR`              | `cacheDir`                    |
 | `RPI_SEARCH_TIMEOUT_MS`      | `timeouts.searchMs`           |
-| `RPI_GENERATION_TIMEOUT_MS`  | `timeouts.generationMs`       |
+| `RPI_GENERATION_TIMEOUT_MS`  | `timeouts.generationMs` (Claude; an OpenAI-compatible provider has its own `timeoutMs`) |
 | `RPI_ATTRIBUTION_TIMEOUT_MS` | `timeouts.attributionMs`      |
 | `LOG_LEVEL`                  | `logLevel`                    |
 | `RPI_LOG_CONTENT`            | `logContent` (`1` or `true`)  |
@@ -121,7 +127,8 @@ The server writes one JSON object per line to stdout:
 - `request`: method, path, status and duration of each HTTP request.
 - `stage_start` / `stage_end`: each pipeline stage (`retrieval`, `prompt`, `generation`,
   `attribution`) with its duration, and counts such as chunks retrieved and accepted, model and
-  token counts, or an error code.
+  token counts, or an error code. The `generation` stage names the provider and whether its
+  endpoint is loopback, private or public.
 - `stage_content`: the query, chunks, prompt and response. Written only with `LOG_LEVEL=debug` and
   `RPI_LOG_CONTENT=1`, because it is your customers' data.
 
@@ -132,7 +139,7 @@ Configured secret values never appear in logs, even inside an upstream error mes
 Nothing in this section is in release 0.1.0. It lists the settings that the OpenAI-compatible
 generation provider and research mode will add, so that the guides can refer to one place. When
 each feature is built, its rows move into the tables above; the remote pipeline adapter's settings
-already have. The design is in
+and the generation provider's `model` ids, `generationProviders` and key already have. The design is in
 [ARCHITECTURE.md](ARCHITECTURE.md), §12.8 and §18–§20.
 
 Guides: [remote pipeline adapter](adapters/remote-pipeline.md),
@@ -144,16 +151,11 @@ Guides: [remote pipeline adapter](adapters/remote-pipeline.md),
 
 | Key                   | Default | Meaning                                                                              |
 | --------------------- | ------- | ------------------------------------------------------------------------------------ |
-| `model`               | unchanged | Also accepts a provider id: `claude:<model>` or `openai-chat:<model>`. An id with no `kind:` is a Claude model, so existing files keep working. |
 | `attributionModel`    | unchanged for Claude | Also accepts a provider id. With a non-Claude `model` it defaults to the same provider, and the attribution pass is off unless a run asks for it. |
-| `generationProviders` | `{}`    | Settings for non-Claude providers, keyed by kind. `openai-chat` takes `baseURL`, `timeoutMs`, `contextWindow`, `traceHeader` and `extraHeaders`; see the provider guide. |
 | `localOnly`           | `false` | Local-only mode: refuse every public endpoint — generation, embeddings, remote pipelines and vector stores. |
 | `research`            | `{ enabled: false }` | Optional research mode. Needs `enabled: true` **and** the `--research` flag. |
 
 A `remote-pipeline` adapter goes in `adapters` like any other; its options are in the adapter guide.
-
-An OpenAI-compatible provider's key will be read from the environment only, like a remote
-pipeline's token (see above).
 
 Local-only mode treats an endpoint as public unless it is loopback (`localhost`, `127.0.0.0/8`,
 `::1`), a private address (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`,
@@ -165,12 +167,9 @@ be used in this mode.
 
 | Variable                             | Sets                                                              |
 | ------------------------------------ | ----------------------------------------------------------------- |
-| `RPI_OPENAI_CHAT_API_KEY`            | Key for the OpenAI-compatible generation provider, if it needs one |
 | `RPI_LOCAL_ONLY`                     | `localOnly` (`1` or `true`)                                       |
 
-`RPI_MODEL` and `RPI_ATTRIBUTION_MODEL` accept provider ids, as `model` and `attributionModel` do.
-`RPI_GENERATION_TIMEOUT_MS` keeps applying to Claude; an OpenAI-compatible provider has its own
-`timeoutMs`, 10 minutes by default.
+`RPI_ATTRIBUTION_MODEL` will accept provider ids, as `attributionModel` does.
 
 Research mode has no environment variable. That is deliberate: it takes the flag and the config key
 together.
@@ -185,6 +184,5 @@ together.
 ### Logs
 
 For a remote pipeline run, `stage_end` adds the profile, API version, index version, candidates per
-stage, packed count, budget and tokens used. For every run it adds the generation provider id and
-whether its endpoint is loopback, private or public. Paths, heading paths and tags from a remote
+stage, packed count, budget and tokens used. Paths, heading paths and tags from a remote
 index are content, like chunk text, and appear only in `stage_content`.
