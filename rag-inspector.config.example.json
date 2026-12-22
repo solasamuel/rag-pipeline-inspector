@@ -6,13 +6,18 @@
     {
       "id": "sample",
       "kind": "in-memory",
-      "options": { "path": "fixtures/sample.json" },
+      "options": {
+        "path": "fixtures/sample.json"
+      },
       "embeddingProvider": "fake:256"
     },
     {
       "id": "acme-chroma",
       "kind": "chroma",
-      "options": { "url": "http://localhost:8000", "collection": "docs" }
+      "options": {
+        "url": "http://localhost:8000",
+        "collection": "docs"
+      }
     },
     {
       "id": "acme-supabase",
@@ -27,7 +32,22 @@
     {
       "id": "local-docs",
       "kind": "file-directory",
-      "options": { "root": "./my-docs", "chunking": { "minChars": 100, "maxChars": 500 } }
+      "options": {
+        "root": "./my-docs",
+        "chunking": {
+          "minChars": 100,
+          "maxChars": 500
+        }
+      }
+    },
+    {
+      "id": "jalingo",
+      "kind": "remote-pipeline",
+      "options": {
+        "url": "https://envy.example-tailnet.ts.net",
+        "profile": "jalingo-v1",
+        "tokenEnv": "JALINGO_INSPECT_TOKEN"
+      }
     }
   ]
 }

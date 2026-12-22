@@ -1,7 +1,10 @@
 # Remote pipeline adapter
 
-> **Status:** planned for milestone M6 (EP-13). It is not in release 0.1.0. The design is in
-> [ARCHITECTURE.md](../ARCHITECTURE.md), §18 and §12.8.
+**Status:** new in milestone M6; not in release 0.1.0. Connecting, searching, the payload, the
+content egress rule and the error messages below work now. The budget slider, the per-stage views
+and the hybrid compare views in the UI come next (EP-14), and a local generation provider after that
+(EP-15); the sections that depend on them say so. The design is in
+[ARCHITECTURE.md](../ARCHITECTURE.md), §18 and §12.8.
 
 Attaches to a retrieval pipeline that runs somewhere else and exposes a read-only inspection API.
 The remote side embeds the query, ranks, fuses and packs; the inspector shows what each stage did.
@@ -74,14 +77,16 @@ certificate authority, start the inspector with `NODE_EXTRA_CA_CERTS=/path/to/ca
 The inspector calls only the `url` you configured. It does not follow redirects, and it stops
 reading a response at `maxResponseBytes`.
 
-If you run with local-only mode on, add the tailnet name to `privateHosts`. The inspector does not
-look a name up to decide whether it is private. See [configuration](../configuration.md).
+Add the tailnet name to `privateHosts` so the inspector treats it as private; it does not look a
+name up to decide. Local-only mode (planned, EP-15) will rely on this. See
+[configuration](../configuration.md).
 
 ## Embeddings
 
 None on the inspector's side. The remote pipeline embeds the query with the model its index was
 built with, so no embedding provider or key is needed, and the query is not sent to an embedding
-API. The UI shows "Query embedded by the remote pipeline".
+API. The adapter reports `queryEmbedding: "remote"` in its capabilities; the UI will say "Query
+embedded by the remote pipeline" (EP-14).
 
 ## Generation
 
@@ -90,12 +95,13 @@ chunks may go:
 
 | `generation`          | What happens                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------- |
-| `"private"` (default) | The chunks are sent to the generation provider only if it is on a loopback or private address, such as a [local model server](../providers/openai-compatible.md). With Claude as the provider, nothing is sent and Panel 3 says why. |
-| `"skip"`              | Retrieval and prompt only. Nothing is sent to any model.                                  |
+| `"private"` (default) | The chunks are sent to the generation provider only if it is on a loopback or private address, such as a [local model server](../providers/openai-compatible.md) (EP-15). With Claude as the provider, nothing is sent: the run stops after the prompt and the response records why (`skipped: provider_not_private`). |
+| `"skip"`              | Retrieval and prompt only. Nothing is sent to any model (`skipped: adapter_retrieval_only`). |
 | `"any"`               | The chunks are sent to whichever provider is configured, including Claude.               |
 
 Panel 2 always shows the prompt the inspector builds from the packed chunks. It is the inspector's
-prompt, not the one the remote assistant builds for its own model.
+prompt, not the one the remote assistant builds for its own model. Its chunks are in the order the
+pipeline packed them, unless the run names another ordering.
 
 ## What is accepted and what is rejected
 
@@ -105,8 +111,14 @@ There is no threshold and no Top K. The remote packer decides:
 - **Dropped** chunks are the rejected ones, each with a reason: over the budget, a duplicate,
   filtered, or another reason the API gives.
 
-The query bar shows **Budget (tokens)** instead of Top K and Threshold. Leave it empty to use the
-remote default (600 for JALINGO).
+Send `budgetTokens` with a query to choose the budget; leave it out to use the remote default (600
+for JALINGO). The budget the pipeline used is recorded in the run's request. A budget outside the
+range the pipeline declares is refused before anything is sent.
+
+The rest of this section describes the UI for budget runs, which comes with EP-14. Until then the
+threshold slider in Panel 1 re-partitions these runs by score, which does not match the packer.
+
+The query bar shows **Budget (tokens)** instead of Top K and Threshold.
 
 Moving the budget slider in Panel 1 re-packs the candidates already returned, without calling the
 API, and marks the result as a preview. Re-run to have the remote side pack at that budget. A larger
@@ -123,7 +135,8 @@ differ; each is labelled with its source.
 
 ## Scores
 
-Each chunk shows where it came from:
+Every chunk of a run carries where it came from (`provenance` in the payload); Panel 1 will show it
+(EP-14):
 
 | Stage   | Raw value shown                 | Notes                                                                                        |
 | ------- | ------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -141,6 +154,8 @@ A chunk in only one list is marked "Keyword only" or "Vector only". Those are of
 ones: an exact term the vector search missed, or a paraphrase the keyword search missed.
 
 ## Comparing
+
+Planned with the hybrid views (EP-14) and, for two models, the generation providers (EP-15).
 
 - **Two budgets:** in Compare, choose this adapter on both sides with different budgets. The view
   lists the chunks packed on one side only and the tokens used on each.
@@ -160,23 +175,94 @@ older than this adapter will refuse the file and name the version.
 
 ## Joining with other logs
 
-Set `traceHeader` to have the inspector send each run's id with the search call. If the generation
-provider sets the same header, the remote pipeline's log, a proxy in front of the model and the
-inspector's export can all be joined on that id.
+Set `traceHeader` to have the inspector send each run's id with the search call; the health check
+never carries it. Once generation providers can set the same header (EP-15), the remote pipeline's
+log, a proxy in front of the model and the inspector's export can all be joined on that id.
 
 ## Common errors
 
-The wording below is planned and will be checked against the code when the adapter is built.
+Each message is quoted as the inspector shows it; ‹angle-quoted› parts vary. Connection errors
+appear when the adapter connects (`ADAPTER_CONNECT_FAILED`) or when a run searches
+(`RETRIEVAL_FAILED`); the hint is shown underneath. A search is never retried automatically.
 
-- Tailscale not connected, or the remote machine is off → `Cannot reach the inspection API at
-  ‹host›` with the hint to check `tailscale status`.
-- Token variable not set → `‹VAR› is not set`. Set it in the shell that starts the inspector.
-- Wrong or rotated token → `The inspection API rejected the token in ‹VAR›`.
-- Certificate does not match the name → `TLS verification failed for ‹host›`. Issue a certificate
-  for the tailnet name; the inspector will not connect without one.
-- `The inspection API redirected; redirects are refused` → set `url` to the final address.
-- `Response exceeded ‹n› bytes` → raise `maxResponseBytes`, up to 8 MiB.
-- `Unexpected response from the inspection API: ‹paths›` → the API is newer or older than the
-  profile. Check `apiVersion` and the inspector's version.
+> ‹VAR› is not set
+
+> Set ‹VAR› in the environment that starts the inspector
+
+The variable `tokenEnv` names is empty in the shell that started the inspector. The same hint
+follows "‹VAR› must be at least ‹n› characters": the token is shorter than 16 characters, which is
+refused because it could not be masked in logs.
+
+> Cannot reach ‹host›
+
+> Is Tailscale connected on this machine? (`tailscale status`)
+
+The machine running the inspector is not on the tailnet, or the remote machine is off.
+
+> TLS verification failed for ‹host› (‹code›)
+
+> Serve the API with a certificate for this name (`tailscale cert`)
+
+The certificate does not match the name in `url`. There is no setting to skip the check; for a
+private authority, set `NODE_EXTRA_CA_CERTS`.
+
+> The inspection API rejected the token in ‹VAR›
+
+The API answered 401 or 403: the token is wrong or was rotated. Update the variable and restart.
+
+> No inspection API v‹n› at this URL; check `url` and `apiVersion`
+
+The API answered 404. Check the path prefix in `url`.
+
+> The inspection API reports version ‹version›; this adapter is pinned to major ‹n›
+
+The remote API's major version differs from `apiVersion`. A newer minor version is accepted.
+
+> ‹host› answered with a redirect (HTTP ‹status›); redirects are refused
+
+> Redirects are refused; set `url` to the final address
+
+> Response from ‹host› exceeded ‹n› bytes
+
+> Raise maxResponseBytes (now ‹n›) if the pipeline returns more candidates
+
+> The response does not match profile ‹profile› at ‹paths›
+
+> The API may be newer than profile ‹profile›; check apiVersion and the inspection API version
+
+At most three paths are named, never values. The same hint follows "is not JSON".
+
+> The inspection API must be called with include_text and return chunks{} with text, path and tokens for every fused chunk
+
+> No complete response from ‹host› within ‹n› ms
+
+> Raise timeoutMs (now ‹n› ms, at most timeouts.searchMs) or check the remote pipeline's load
+
+> The inspection API is rate limiting requests
+
+Shown as `RATE_LIMITED`, with the `Retry-After` delay when the API sends one.
+
+> budgetTokens must be between ‹min› and ‹max› for this pipeline; got ‹n›
+
+Warnings on a run that still succeeded:
+
+> The remote index changed since connect (‹old› → ‹new›); compare and history entries from before refer to the old index
+
+> Budget preview is approximate: ‹detail›
+
+The inspector's packer does not reproduce the remote packer for this run; the packed set shown is
+still the remote side's own.
 
 See also [troubleshooting](../troubleshooting.md).
+
+## Live check before a release
+
+Run against a research instance serving the seeded vault (never a personal one) over the tailnet:
+
+1. Configure the adapter, start the inspector, and connect: the API and index versions are shown.
+2. Run three queries at the default budget and one at 1200. Compare the packed ids and
+   `tokens_used` with the indexer's own log for the same queries; `pipeline.repack` is `exact`.
+3. Disconnect Tailscale and run again: the run fails with the `tailscale status` hint. Reconnect.
+4. Rotate the token and run again: it fails with the token hint until the variable is updated.
+5. Search the inspector's logs at info level and an export for the token and the host name: neither
+   is there.
