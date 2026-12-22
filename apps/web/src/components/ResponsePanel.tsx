@@ -3,6 +3,18 @@ import type { InspectionPayload } from "@rpi/shared";
 import { colourFor } from "../attribution-palette";
 import { AttributedText } from "./AttributedText";
 
+/** Why a run made no generation call, and how to change it (ARCHITECTURE §12.8.4). */
+const SKIPPED_NOTES = {
+  adapter_retrieval_only: {
+    title: "Generation is off for this adapter",
+    how: 'Its `generation` option is "skip", so the run stops after the prompt and nothing is sent to any model. To generate, set the option to "private" (a provider on a loopback or private address) or "any" in the adapter\'s configuration.',
+  },
+  provider_not_private: {
+    title: "The generation provider is not on a private address",
+    how: 'This adapter only sends its chunks to a provider on a loopback or private address, so nothing was sent to Claude. To generate with Claude, set its `generation` option to "any" in the adapter\'s configuration.',
+  },
+} as const;
+
 const STATUS_NOTES = {
   partial: "Attribution incomplete — Claude pass unavailable; showing direct quotes only",
   failed: "Attribution failed — the Claude pass was unavailable and no direct quotes were found",
@@ -93,6 +105,14 @@ export function ResponsePanel({
             <div className="stage-error" role="alert">
               <strong>{response.error.code}</strong> {response.error.message}
               {response.error.hint && <p className="hint">{response.error.hint}</p>}
+            </div>
+          )}
+          {response.skipped && (
+            <div className="skipped-note">
+              <p>
+                <strong>{SKIPPED_NOTES[response.skipped.reason].title}</strong>
+              </p>
+              <p>{SKIPPED_NOTES[response.skipped.reason].how}</p>
             </div>
           )}
           {running && !response.text && !response.error && <p className="empty">Generating…</p>}
