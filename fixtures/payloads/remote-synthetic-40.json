@@ -1,0 +1,2262 @@
+{
+  "schemaVersion": "2",
+  "id": "00000000-0000-4000-8000-000000000008",
+  "createdAt": "2027-01-04T09:30:08.000Z",
+  "query": "Synthetic query for performance cases",
+  "request": {
+    "adapterId": "remote-sample",
+    "topK": 5,
+    "threshold": 0.7,
+    "systemPromptTemplate": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n{{chunks}}\n</context>",
+    "model": "claude-sonnet-5-5",
+    "maxTokens": 1024,
+    "chunkOrdering": "pipeline",
+    "attribution": {
+      "enabled": true,
+      "llmPass": "auto"
+    },
+    "budgetTokens": 1500
+  },
+  "retrievedChunks": [
+    {
+      "id": "c-syn-016",
+      "text": "Chunk 16. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 1,
+      "rawScore": 0.024891774891774892,
+      "rawMetric": "rank_fusion",
+      "rank": 1,
+      "source": "synthetic/section-4.md",
+      "metadata": {
+        "path": "synthetic/section-4.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 16"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000010",
+        "tokens": 152
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 17,
+            "rawScore": -5.333333333333333
+          },
+          {
+            "stage": "vector",
+            "rank": 24,
+            "rawScore": 0.42083333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.024891774891774892,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.024891774891774892,
+          "rank": 1
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 152,
+          "order": 1,
+          "runningTotal": 152
+        }
+      }
+    },
+    {
+      "id": "c-syn-023",
+      "text": "Chunk 23. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 1,
+      "rawScore": 0.024891774891774892,
+      "rawMetric": "rank_fusion",
+      "rank": 2,
+      "source": "synthetic/section-11.md",
+      "metadata": {
+        "path": "synthetic/section-11.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 23"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000017",
+        "tokens": 91
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 24,
+            "rawScore": -2.416666666666666
+          },
+          {
+            "stage": "vector",
+            "rank": 17,
+            "rawScore": 0.5666666666666667
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.024891774891774892,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.024891774891774892,
+          "rank": 2
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 91,
+          "order": 2,
+          "runningTotal": 243
+        }
+      }
+    },
+    {
+      "id": "c-syn-017",
+      "text": "Chunk 17. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.9980339580877655,
+      "rawScore": 0.024868705591597158,
+      "rawMetric": "rank_fusion",
+      "rank": 3,
+      "source": "synthetic/section-5.md",
+      "metadata": {
+        "path": "synthetic/section-5.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 17"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000011",
+        "tokens": 189
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 18,
+            "rawScore": -4.916666666666667
+          },
+          {
+            "stage": "vector",
+            "rank": 23,
+            "rawScore": 0.4416666666666667
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.024868705591597158,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.024868705591597158,
+          "rank": 3
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 189,
+          "order": 3,
+          "runningTotal": 432
+        }
+      }
+    },
+    {
+      "id": "c-syn-022",
+      "text": "Chunk 22. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.9980339580877655,
+      "rawScore": 0.024868705591597158,
+      "rawMetric": "rank_fusion",
+      "rank": 4,
+      "source": "synthetic/section-10.md",
+      "metadata": {
+        "path": "synthetic/section-10.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 22"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000016",
+        "tokens": 54
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 23,
+            "rawScore": -2.833333333333334
+          },
+          {
+            "stage": "vector",
+            "rank": 18,
+            "rawScore": 0.5458333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.024868705591597158,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.024868705591597158,
+          "rank": 4
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 54,
+          "order": 4,
+          "runningTotal": 486
+        }
+      }
+    },
+    {
+      "id": "c-syn-018",
+      "text": "Chunk 18. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.9967252867809495,
+      "rawScore": 0.02485334979932078,
+      "rawMetric": "rank_fusion",
+      "rank": 5,
+      "source": "synthetic/section-6.md",
+      "metadata": {
+        "path": "synthetic/section-6.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 18"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000012",
+        "tokens": 66
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 19,
+            "rawScore": -4.5
+          },
+          {
+            "stage": "vector",
+            "rank": 22,
+            "rawScore": 0.4625
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.02485334979932078,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.02485334979932078,
+          "rank": 5
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 66,
+          "order": 5,
+          "runningTotal": 552
+        }
+      }
+    },
+    {
+      "id": "c-syn-021",
+      "text": "Chunk 21. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.9967252867809495,
+      "rawScore": 0.02485334979932078,
+      "rawMetric": "rank_fusion",
+      "rank": 6,
+      "source": "synthetic/section-9.md",
+      "metadata": {
+        "path": "synthetic/section-9.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 21"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000015",
+        "tokens": 177
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 22,
+            "rawScore": -3.25
+          },
+          {
+            "stage": "vector",
+            "rank": 19,
+            "rawScore": 0.525
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.02485334979932078,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.02485334979932078,
+          "rank": 6
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 177,
+          "order": 6,
+          "runningTotal": 729
+        }
+      }
+    },
+    {
+      "id": "c-syn-019",
+      "text": "Chunk 19. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.996071556993887,
+      "rawScore": 0.02484567901234568,
+      "rawMetric": "rank_fusion",
+      "rank": 7,
+      "source": "synthetic/section-7.md",
+      "metadata": {
+        "path": "synthetic/section-7.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 19"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000013",
+        "tokens": 103
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 20,
+            "rawScore": -4.083333333333333
+          },
+          {
+            "stage": "vector",
+            "rank": 21,
+            "rawScore": 0.48333333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.02484567901234568,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.02484567901234568,
+          "rank": 7
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 103,
+          "order": 7,
+          "runningTotal": 832
+        }
+      }
+    },
+    {
+      "id": "c-syn-020",
+      "text": "Chunk 20. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.996071556993887,
+      "rawScore": 0.02484567901234568,
+      "rawMetric": "rank_fusion",
+      "rank": 8,
+      "source": "synthetic/section-8.md",
+      "metadata": {
+        "path": "synthetic/section-8.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 20"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000014",
+        "tokens": 140
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 21,
+            "rawScore": -3.666666666666666
+          },
+          {
+            "stage": "vector",
+            "rank": 20,
+            "rawScore": 0.5041666666666667
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.02484567901234568,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.02484567901234568,
+          "rank": 8
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 140,
+          "order": 8,
+          "runningTotal": 972
+        }
+      }
+    },
+    {
+      "id": "c-syn-000",
+      "text": "Chunk 0. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r",
+      "score": 0.2757440713035175,
+      "rawScore": 0.01639344262295082,
+      "rawMetric": "rank_fusion",
+      "rank": 9,
+      "source": "synthetic/section-0.md",
+      "metadata": {
+        "path": "synthetic/section-0.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 0"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000000",
+        "tokens": 40
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 1,
+            "rawScore": -12
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.01639344262295082,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.01639344262295082,
+          "rank": 9
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 40,
+          "order": 9,
+          "runningTotal": 1012
+        }
+      }
+    },
+    {
+      "id": "c-syn-039",
+      "text": "Chunk 39. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.2757440713035175,
+      "rawScore": 0.01639344262295082,
+      "rawMetric": "rank_fusion",
+      "rank": 10,
+      "source": "synthetic/section-3.md",
+      "metadata": {
+        "path": "synthetic/section-3.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 39"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000027",
+        "tokens": 43
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 1,
+            "rawScore": 0.9
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.01639344262295082,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.01639344262295082,
+          "rank": 10
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 43,
+          "order": 10,
+          "runningTotal": 1055
+        }
+      }
+    },
+    {
+      "id": "c-syn-001",
+      "text": "Chunk 1. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r",
+      "score": 0.2532101471969934,
+      "rawScore": 0.016129032258064516,
+      "rawMetric": "rank_fusion",
+      "rank": 11,
+      "source": "synthetic/section-1.md",
+      "metadata": {
+        "path": "synthetic/section-1.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 1"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000001",
+        "tokens": 77
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 2,
+            "rawScore": -11.583333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.016129032258064516,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.016129032258064516,
+          "rank": 11
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 77,
+          "order": 11,
+          "runningTotal": 1132
+        }
+      }
+    },
+    {
+      "id": "c-syn-038",
+      "text": "Chunk 38. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.2532101471969934,
+      "rawScore": 0.016129032258064516,
+      "rawMetric": "rank_fusion",
+      "rank": 12,
+      "source": "synthetic/section-2.md",
+      "metadata": {
+        "path": "synthetic/section-2.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 38"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000026",
+        "tokens": 166
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 2,
+            "rawScore": 0.8791666666666667
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.016129032258064516,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.016129032258064516,
+          "rank": 12
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 166,
+          "order": 12,
+          "runningTotal": 1298
+        }
+      }
+    },
+    {
+      "id": "c-syn-002",
+      "text": "Chunk 2. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r",
+      "score": 0.23139158576051777,
+      "rawScore": 0.015873015873015872,
+      "rawMetric": "rank_fusion",
+      "rank": 13,
+      "source": "synthetic/section-2.md",
+      "metadata": {
+        "path": "synthetic/section-2.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 2"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000002",
+        "tokens": 114
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 3,
+            "rawScore": -11.166666666666666
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015873015873015872,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015873015873015872,
+          "rank": 13
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 114,
+          "order": 13,
+          "runningTotal": 1412
+        }
+      }
+    },
+    {
+      "id": "c-syn-037",
+      "text": "Chunk 37. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.23139158576051777,
+      "rawScore": 0.015873015873015872,
+      "rawMetric": "rank_fusion",
+      "rank": 14,
+      "source": "synthetic/section-1.md",
+      "metadata": {
+        "path": "synthetic/section-1.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 37"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000025",
+        "tokens": 129
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 3,
+            "rawScore": 0.8583333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015873015873015872,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015873015873015872,
+          "rank": 14
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 129,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-003",
+      "text": "Chunk 3. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r",
+      "score": 0.2102548543689321,
+      "rawScore": 0.015625,
+      "rawMetric": "rank_fusion",
+      "rank": 15,
+      "source": "synthetic/section-3.md",
+      "metadata": {
+        "path": "synthetic/section-3.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 3"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000003",
+        "tokens": 151
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 4,
+            "rawScore": -10.75
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015625,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015625,
+          "rank": 15
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 151,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-036",
+      "text": "Chunk 36. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.2102548543689321,
+      "rawScore": 0.015625,
+      "rawMetric": "rank_fusion",
+      "rank": 16,
+      "source": "synthetic/section-0.md",
+      "metadata": {
+        "path": "synthetic/section-0.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 36"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000024",
+        "tokens": 92
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 4,
+            "rawScore": 0.8375
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015625,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015625,
+          "rank": 16
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 92,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-004",
+      "text": "Chunk 4. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r",
+      "score": 0.18976848394324133,
+      "rawScore": 0.015384615384615385,
+      "rawMetric": "rank_fusion",
+      "rank": 17,
+      "source": "synthetic/section-4.md",
+      "metadata": {
+        "path": "synthetic/section-4.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 4"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000004",
+        "tokens": 188
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 5,
+            "rawScore": -10.333333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015384615384615385,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015384615384615385,
+          "rank": 17
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 188,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-035",
+      "text": "Chunk 35. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.18976848394324133,
+      "rawScore": 0.015384615384615385,
+      "rawMetric": "rank_fusion",
+      "rank": 18,
+      "source": "synthetic/section-11.md",
+      "metadata": {
+        "path": "synthetic/section-11.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 35"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000023",
+        "tokens": 55
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 5,
+            "rawScore": 0.8166666666666667
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015384615384615385,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015384615384615385,
+          "rank": 18
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 55,
+          "order": 14,
+          "runningTotal": 1467
+        }
+      }
+    },
+    {
+      "id": "c-syn-005",
+      "text": "Chunk 5. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r",
+      "score": 0.16990291262135931,
+      "rawScore": 0.015151515151515152,
+      "rawMetric": "rank_fusion",
+      "rank": 19,
+      "source": "synthetic/section-5.md",
+      "metadata": {
+        "path": "synthetic/section-5.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 5"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000005",
+        "tokens": 65
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 6,
+            "rawScore": -9.916666666666666
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015151515151515152,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015151515151515152,
+          "rank": 19
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 65,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-034",
+      "text": "Chunk 34. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.16990291262135931,
+      "rawScore": 0.015151515151515152,
+      "rawMetric": "rank_fusion",
+      "rank": 20,
+      "source": "synthetic/section-10.md",
+      "metadata": {
+        "path": "synthetic/section-10.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 34"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000022",
+        "tokens": 178
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 6,
+            "rawScore": 0.7958333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015151515151515152,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015151515151515152,
+          "rank": 20
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 178,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-006",
+      "text": "Chunk 6. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r",
+      "score": 0.15063034342848866,
+      "rawScore": 0.014925373134328358,
+      "rawMetric": "rank_fusion",
+      "rank": 21,
+      "source": "synthetic/section-6.md",
+      "metadata": {
+        "path": "synthetic/section-6.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 6"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000006",
+        "tokens": 102
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 7,
+            "rawScore": -9.5
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014925373134328358,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014925373134328358,
+          "rank": 21
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 102,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-033",
+      "text": "Chunk 33. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.15063034342848866,
+      "rawScore": 0.014925373134328358,
+      "rawMetric": "rank_fusion",
+      "rank": 22,
+      "source": "synthetic/section-9.md",
+      "metadata": {
+        "path": "synthetic/section-9.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 33"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000021",
+        "tokens": 141
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 7,
+            "rawScore": 0.775
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014925373134328358,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014925373134328358,
+          "rank": 22
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 141,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-007",
+      "text": "Chunk 7. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r",
+      "score": 0.1319246145059966,
+      "rawScore": 0.014705882352941176,
+      "rawMetric": "rank_fusion",
+      "rank": 23,
+      "source": "synthetic/section-7.md",
+      "metadata": {
+        "path": "synthetic/section-7.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 7"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000007",
+        "tokens": 139
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 8,
+            "rawScore": -9.083333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014705882352941176,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014705882352941176,
+          "rank": 23
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 139,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-032",
+      "text": "Chunk 32. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.1319246145059966,
+      "rawScore": 0.014705882352941176,
+      "rawMetric": "rank_fusion",
+      "rank": 24,
+      "source": "synthetic/section-8.md",
+      "metadata": {
+        "path": "synthetic/section-8.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 32"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000020",
+        "tokens": 104
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 8,
+            "rawScore": 0.7541666666666667
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014705882352941176,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014705882352941176,
+          "rank": 24
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 104,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-008",
+      "text": "Chunk 8. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r",
+      "score": 0.11376108062473625,
+      "rawScore": 0.014492753623188406,
+      "rawMetric": "rank_fusion",
+      "rank": 25,
+      "source": "synthetic/section-8.md",
+      "metadata": {
+        "path": "synthetic/section-8.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 8"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000008",
+        "tokens": 176
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 9,
+            "rawScore": -8.666666666666666
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014492753623188406,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014492753623188406,
+          "rank": 25
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 176,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-031",
+      "text": "Chunk 31. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.11376108062473625,
+      "rawScore": 0.014492753623188406,
+      "rawMetric": "rank_fusion",
+      "rank": 26,
+      "source": "synthetic/section-7.md",
+      "metadata": {
+        "path": "synthetic/section-7.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 31"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000001f",
+        "tokens": 67
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 9,
+            "rawScore": 0.7333333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014492753623188406,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014492753623188406,
+          "rank": 26
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 67,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-009",
+      "text": "Chunk 9. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r",
+      "score": 0.09611650485436894,
+      "rawScore": 0.014285714285714285,
+      "rawMetric": "rank_fusion",
+      "rank": 27,
+      "source": "synthetic/section-9.md",
+      "metadata": {
+        "path": "synthetic/section-9.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 9"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000009",
+        "tokens": 53
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 10,
+            "rawScore": -8.25
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014285714285714285,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014285714285714285,
+          "rank": 27
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 53,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-030",
+      "text": "Chunk 30. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.09611650485436894,
+      "rawScore": 0.014285714285714285,
+      "rawMetric": "rank_fusion",
+      "rank": 28,
+      "source": "synthetic/section-6.md",
+      "metadata": {
+        "path": "synthetic/section-6.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 30"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000001e",
+        "tokens": 190
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 10,
+            "rawScore": 0.7125
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014285714285714285,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014285714285714285,
+          "rank": 28
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 190,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-010",
+      "text": "Chunk 10. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.0789689593873924,
+      "rawScore": 0.014084507042253521,
+      "rawMetric": "rank_fusion",
+      "rank": 29,
+      "source": "synthetic/section-10.md",
+      "metadata": {
+        "path": "synthetic/section-10.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 10"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000000a",
+        "tokens": 90
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 11,
+            "rawScore": -7.833333333333333
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014084507042253521,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014084507042253521,
+          "rank": 29
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 90,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-029",
+      "text": "Chunk 29. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.0789689593873924,
+      "rawScore": 0.014084507042253521,
+      "rawMetric": "rank_fusion",
+      "rank": 30,
+      "source": "synthetic/section-5.md",
+      "metadata": {
+        "path": "synthetic/section-5.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 29"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000001d",
+        "tokens": 153
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 11,
+            "rawScore": 0.6916666666666667
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014084507042253521,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014084507042253521,
+          "rank": 30
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 153,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-011",
+      "text": "Chunk 11. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.062297734627831704,
+      "rawScore": 0.013888888888888888,
+      "rawMetric": "rank_fusion",
+      "rank": 31,
+      "source": "synthetic/section-11.md",
+      "metadata": {
+        "path": "synthetic/section-11.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 11"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000000b",
+        "tokens": 127
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 12,
+            "rawScore": -7.416666666666667
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.013888888888888888,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.013888888888888888,
+          "rank": 31
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 127,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-028",
+      "text": "Chunk 28. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.062297734627831704,
+      "rawScore": 0.013888888888888888,
+      "rawMetric": "rank_fusion",
+      "rank": 32,
+      "source": "synthetic/section-4.md",
+      "metadata": {
+        "path": "synthetic/section-4.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 28"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000001c",
+        "tokens": 116
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 12,
+            "rawScore": 0.6708333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.013888888888888888,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.013888888888888888,
+          "rank": 32
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 116,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-012",
+      "text": "Chunk 12. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.04608325575209469,
+      "rawScore": 0.0136986301369863,
+      "rawMetric": "rank_fusion",
+      "rank": 33,
+      "source": "synthetic/section-0.md",
+      "metadata": {
+        "path": "synthetic/section-0.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 12"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000000c",
+        "tokens": 164
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 13,
+            "rawScore": -7
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.0136986301369863,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.0136986301369863,
+          "rank": 33
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 164,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-027",
+      "text": "Chunk 27. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.04608325575209469,
+      "rawScore": 0.0136986301369863,
+      "rawMetric": "rank_fusion",
+      "rank": 34,
+      "source": "synthetic/section-3.md",
+      "metadata": {
+        "path": "synthetic/section-3.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 27"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000001b",
+        "tokens": 79
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 13,
+            "rawScore": 0.65
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.0136986301369863,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.0136986301369863,
+          "rank": 34
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 79,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-013",
+      "text": "Chunk 13. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.0303070060351615,
+      "rawScore": 0.013513513513513514,
+      "rawMetric": "rank_fusion",
+      "rank": 35,
+      "source": "synthetic/section-1.md",
+      "metadata": {
+        "path": "synthetic/section-1.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 13"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000000d",
+        "tokens": 41
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 14,
+            "rawScore": -6.583333333333333
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.013513513513513514,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.013513513513513514,
+          "rank": 35
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 41,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-026",
+      "text": "Chunk 26. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.0303070060351615,
+      "rawScore": 0.013513513513513514,
+      "rawMetric": "rank_fusion",
+      "rank": 36,
+      "source": "synthetic/section-2.md",
+      "metadata": {
+        "path": "synthetic/section-2.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 26"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000001a",
+        "tokens": 42
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 14,
+            "rawScore": 0.6291666666666667
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.013513513513513514,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.013513513513513514,
+          "rank": 36
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 42,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-014",
+      "text": "Chunk 14. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.014951456310679746,
+      "rawScore": 0.013333333333333334,
+      "rawMetric": "rank_fusion",
+      "rank": 37,
+      "source": "synthetic/section-2.md",
+      "metadata": {
+        "path": "synthetic/section-2.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 14"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000000e",
+        "tokens": 78
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 15,
+            "rawScore": -6.166666666666667
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.013333333333333334,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.013333333333333334,
+          "rank": 37
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 78,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-025",
+      "text": "Chunk 25. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0.014951456310679746,
+      "rawScore": 0.013333333333333334,
+      "rawMetric": "rank_fusion",
+      "rank": 38,
+      "source": "synthetic/section-1.md",
+      "metadata": {
+        "path": "synthetic/section-1.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 25"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000019",
+        "tokens": 165
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 15,
+            "rawScore": 0.6083333333333334
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.013333333333333334,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.013333333333333334,
+          "rank": 38
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 165,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-015",
+      "text": "Chunk 15. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0,
+      "rawScore": 0.013157894736842105,
+      "rawMetric": "rank_fusion",
+      "rank": 39,
+      "source": "synthetic/section-3.md",
+      "metadata": {
+        "path": "synthetic/section-3.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 15"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "000000000000000f",
+        "tokens": 115
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 16,
+            "rawScore": -5.75
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.013157894736842105,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.013157894736842105,
+          "rank": 39
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 115,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-syn-024",
+      "text": "Chunk 24. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+      "score": 0,
+      "rawScore": 0.013157894736842105,
+      "rawMetric": "rank_fusion",
+      "rank": 40,
+      "source": "synthetic/section-0.md",
+      "metadata": {
+        "path": "synthetic/section-0.md",
+        "headingPath": [
+          "Synthetic",
+          "Section 24"
+        ],
+        "tags": [
+          "synthetic"
+        ],
+        "hash": "0000000000000018",
+        "tokens": 128
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 16,
+            "rawScore": 0.5875
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.013157894736842105,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.013157894736842105,
+          "rank": 40
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 128,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    }
+  ],
+  "prompt": {
+    "systemPrompt": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: synthetic/section-4.md]\nChunk 16. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-11.md]\nChunk 23. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-5.md]\nChunk 17. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-10.md]\nChunk 22. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-6.md]\nChunk 18. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-9.md]\nChunk 21. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-7.md]\nChunk 19. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-8.md]\nChunk 20. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-0.md]\nChunk 0. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r\n\n[Source: synthetic/section-3.md]\nChunk 39. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-1.md]\nChunk 1. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r\n\n[Source: synthetic/section-2.md]\nChunk 38. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-2.md]\nChunk 2. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r\n\n[Source: synthetic/section-11.md]\nChunk 35. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n</context>",
+    "chunksBlock": "[Source: synthetic/section-4.md]\nChunk 16. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-11.md]\nChunk 23. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-5.md]\nChunk 17. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-10.md]\nChunk 22. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-6.md]\nChunk 18. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-9.md]\nChunk 21. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-7.md]\nChunk 19. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-8.md]\nChunk 20. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-0.md]\nChunk 0. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r\n\n[Source: synthetic/section-3.md]\nChunk 39. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-1.md]\nChunk 1. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r\n\n[Source: synthetic/section-2.md]\nChunk 38. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-2.md]\nChunk 2. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r\n\n[Source: synthetic/section-11.md]\nChunk 35. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers ",
+    "userQuery": "Synthetic query for performance cases",
+    "userMessage": "Synthetic query for performance cases",
+    "fullPrompt": "[SYSTEM]\nYou are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: synthetic/section-4.md]\nChunk 16. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-11.md]\nChunk 23. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-5.md]\nChunk 17. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-10.md]\nChunk 22. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-6.md]\nChunk 18. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-9.md]\nChunk 21. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-7.md]\nChunk 19. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-8.md]\nChunk 20. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-0.md]\nChunk 0. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r\n\n[Source: synthetic/section-3.md]\nChunk 39. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-1.md]\nChunk 1. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r\n\n[Source: synthetic/section-2.md]\nChunk 38. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n\n[Source: synthetic/section-2.md]\nChunk 2. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers r\n\n[Source: synthetic/section-11.md]\nChunk 35. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers record seeing, transparency and dome state before every exposure. Observers \n</context>\n\n[USER]\nSynthetic query for performance cases",
+    "sections": [
+      {
+        "kind": "system",
+        "start": 9,
+        "end": 158,
+        "tokenEstimate": 38
+      },
+      {
+        "kind": "chunks",
+        "start": 158,
+        "end": 6249,
+        "tokenEstimate": 1523
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-016",
+        "start": 158,
+        "end": 591,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-023",
+        "start": 593,
+        "end": 1027,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-017",
+        "start": 1029,
+        "end": 1462,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-022",
+        "start": 1464,
+        "end": 1898,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-018",
+        "start": 1900,
+        "end": 2333,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-021",
+        "start": 2335,
+        "end": 2768,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-019",
+        "start": 2770,
+        "end": 3203,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-020",
+        "start": 3205,
+        "end": 3638,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-000",
+        "start": 3640,
+        "end": 4073,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-039",
+        "start": 4075,
+        "end": 4508,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-001",
+        "start": 4510,
+        "end": 4943,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-038",
+        "start": 4945,
+        "end": 5378,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-002",
+        "start": 5380,
+        "end": 5813,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-syn-035",
+        "start": 5815,
+        "end": 6249,
+        "tokenEstimate": 109
+      },
+      {
+        "kind": "system",
+        "start": 6249,
+        "end": 6260,
+        "tokenEstimate": 3
+      },
+      {
+        "kind": "query",
+        "start": 6269,
+        "end": 6306,
+        "tokenEstimate": 10
+      }
+    ],
+    "tokenEstimate": 1573,
+    "tokenBreakdown": {
+      "system": 40,
+      "chunks": 1523,
+      "query": 10
+    },
+    "includedChunkIds": [
+      "c-syn-016",
+      "c-syn-023",
+      "c-syn-017",
+      "c-syn-022",
+      "c-syn-018",
+      "c-syn-021",
+      "c-syn-019",
+      "c-syn-020",
+      "c-syn-000",
+      "c-syn-039",
+      "c-syn-001",
+      "c-syn-038",
+      "c-syn-002",
+      "c-syn-035"
+    ]
+  },
+  "response": {
+    "text": "",
+    "model": "claude-sonnet-5-5",
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "stopReason": null,
+    "skipped": {
+      "reason": "provider_not_private"
+    },
+    "attribution": [],
+    "attributionStatus": "skipped"
+  },
+  "metadata": {
+    "adapterName": "Remote pipeline (jalingo-v1)",
+    "adapterKind": "remote-pipeline",
+    "nativeMetric": "rank_fusion",
+    "searchDurationMs": 0,
+    "generationDurationMs": 0,
+    "attributionDurationMs": 0,
+    "scoreHistogram": [
+      14,
+      10,
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      8
+    ],
+    "pipeline": {
+      "profile": "jalingo-v1",
+      "apiVersion": "1.1",
+      "indexVersion": "synthetic-40",
+      "queryEmbedding": "remote",
+      "embeddingModel": "seeded-scripted-vectors",
+      "stages": [
+        {
+          "id": "keyword",
+          "kind": "keyword",
+          "label": "Keyword (FTS5 BM25)",
+          "metric": "bm25",
+          "better": "lower",
+          "limit": 24,
+          "returned": 24
+        },
+        {
+          "id": "vector",
+          "kind": "vector",
+          "label": "Vector (cosine)",
+          "metric": "cosine_similarity",
+          "better": "higher",
+          "limit": 24,
+          "returned": 24
+        }
+      ],
+      "fusion": {
+        "method": "rrf",
+        "k": 60,
+        "boosts": [
+          "link"
+        ]
+      },
+      "selection": "budget",
+      "budget": {
+        "unit": "tokens",
+        "requested": 1500,
+        "used": 1467,
+        "min": 100,
+        "max": 4000,
+        "tokeniser": "seeded-fixed-counts"
+      },
+      "pack": {
+        "strategy": "greedy_skip",
+        "overheadTokens": 0
+      },
+      "repack": "exact",
+      "score": {
+        "kind": "rank_fusion",
+        "normalisation": "min_max",
+        "min": 0.013157894736842105,
+        "max": 0.024891774891774892
+      }
+    },
+    "warnings": []
+  }
+}

@@ -9,17 +9,23 @@ import { resolve } from "node:path";
 import { RemotePipelineAdapter, runInspection } from "../packages/core/src";
 import { resolveQueryRequest } from "../packages/shared/src";
 import type { InspectionPayload } from "../packages/shared/src";
-import { createFakeRemotePipeline, maliciousRemoteCorpus } from "../packages/testing/src";
+import {
+  createFakeRemotePipeline,
+  maliciousRemoteCorpus,
+  SYNTHETIC_QUERY,
+  syntheticRemoteCorpus,
+} from "../packages/testing/src";
+import type { SeededCorpus } from "../packages/testing/src";
 
 const TOKEN = "seeded-fixture-token-0123456789";
 const MODEL = "claude-sonnet-5-5";
 /** The server's default (config maxTokens). */
 const MAX_TOKENS = 1024;
 
-/** File name → query and budget; `malicious` serves the TD-MALICIOUS variant of the corpus. */
+/** File name → query, budget and, when not the seeded corpus, the corpus to serve. */
 export const REMOTE_PAYLOADS: Record<
   string,
-  { query: string; budgetTokens?: number; malicious?: boolean }
+  { query: string; budgetTokens?: number; corpus?: () => SeededCorpus }
 > = {
   "remote-flats-600": { query: "What exposure time should I use for flat fields?" },
   "remote-flats-1200": {
@@ -34,16 +40,19 @@ export const REMOTE_PAYLOADS: Record<
   "remote-malicious-200": {
     query: "When are the public observing nights?",
     budgetTokens: 200,
-    malicious: true,
+    corpus: maliciousRemoteCorpus,
+  },
+  // Forty fused candidates, for the slider's frame budget (TC-HYB-029).
+  "remote-synthetic-40": {
+    query: SYNTHETIC_QUERY,
+    budgetTokens: 1500,
+    corpus: () => syntheticRemoteCorpus(40),
   },
 };
 
 export async function buildRemotePayloads(): Promise<Record<string, InspectionPayload>> {
-  const connect = async (malicious: boolean) => {
-    const remote = createFakeRemotePipeline({
-      token: TOKEN,
-      ...(malicious ? { corpus: maliciousRemoteCorpus() } : {}),
-    });
+  const connect = async (corpus?: SeededCorpus) => {
+    const remote = createFakeRemotePipeline({ token: TOKEN, ...(corpus ? { corpus } : {}) });
     const adapter = new RemotePipelineAdapter({ token: TOKEN, fetch: remote.fetch });
     await adapter.connect({
       id: "remote-sample",
@@ -56,12 +65,12 @@ export async function buildRemotePayloads(): Promise<Record<string, InspectionPa
     });
     return adapter;
   };
-  const seeded = await connect(false);
+  const seeded = await connect();
   const out: Record<string, InspectionPayload> = {};
   let tick = 0;
-  for (const [name, { query, budgetTokens, malicious }] of Object.entries(REMOTE_PAYLOADS)) {
+  for (const [name, { query, budgetTokens, corpus }] of Object.entries(REMOTE_PAYLOADS)) {
     tick += 1;
-    const adapter = malicious ? await connect(true) : seeded;
+    const adapter = corpus ? await connect(corpus()) : seeded;
     const resolved = resolveQueryRequest(
       {
         query,
