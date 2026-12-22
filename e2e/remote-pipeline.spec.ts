@@ -24,6 +24,6 @@ test("TC-RMT-052 a configured remote pipeline is listed, connects and packs in t
   const chunks = page.getByRole("region", { name: /retrieved chunks/i });
   await expect(chunks.getByRole("slider", { name: "Budget (tokens)" })).toBeVisible();
   await expect(chunks.getByRole("article")).toHaveCount(6);
-  await expect(chunks.getByText("600 / 600 tokens")).toBeVisible();
+  await expect(chunks.getByText("600 / 600 tokens", { exact: true })).toBeVisible();
   expect([...hosts].every((host) => host === "127.0.0.1")).toBe(true);
 });

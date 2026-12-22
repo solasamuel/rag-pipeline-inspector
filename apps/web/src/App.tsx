@@ -54,6 +54,24 @@ export function App({ api }: { api: ApiClient }) {
     };
   }, [api]);
 
+  // Adapters connect lazily; one picked before its first run is connected now, so its
+  // capabilities (such as selecting by budget) shape the controls before the run.
+  const connectOnSelect = (id: string) => {
+    if (adapters.find((a) => a.id === id)?.status !== "unconnected") return;
+    const update = (next: AdapterSummary) =>
+      setAdapters((list) => list.map((a) => (a.id === id ? next : a)));
+    update({ ...adapters.find((a) => a.id === id)!, status: "connecting" });
+    api
+      .connectAdapter(id)
+      .then(update, (error: unknown) =>
+        setAdapters((list) =>
+          list.map((a) =>
+            a.id === id ? { ...a, status: "error", error: toRunError(error).message } : a,
+          ),
+        ),
+      );
+  };
+
   // One threshold for the query bar and the slider; the slider previews it client-side.
   const [thresholdInput, setThresholdInput] = useState<string>();
   const thresholdText = thresholdInput ?? String(defaults?.threshold ?? QUERY_DEFAULTS.threshold);
@@ -213,6 +231,7 @@ export function App({ api }: { api: ApiClient }) {
         {!comparing && (
           <QueryBar
             adapters={adapters}
+            onAdapterSelect={connectOnSelect}
             defaults={defaults}
             running={state.status === "running"}
             query={query}
@@ -300,6 +319,7 @@ export function App({ api }: { api: ApiClient }) {
           <CompareView
             api={api}
             adapters={adapters}
+            onAdapterSelect={connectOnSelect}
             defaults={defaults}
             initialQuery={query}
             initialTemplate={template}

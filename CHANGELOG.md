@@ -72,6 +72,9 @@ All notable changes to this project are documented here. The format follows
   shorter one; such pairs are labelled "overlaps". When either side is a rank fusion the compare
   view shows each side's rank and no scores, with a note naming each side's scale, and each side
   keeps its own histogram. Two runs with different index versions are said to be so.
+- Picking an adapter that has not connected yet, in the query bar or a compare side, connects it
+  so that its capabilities shape the controls before the first run; a failed connection is shown on
+  the adapter's option.
 
 ### Security
 
