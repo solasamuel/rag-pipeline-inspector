@@ -1388,7 +1388,7 @@ function packToBudget(
 | Older builds | Release 0.1.0 given a `"2"` file rejects it with its existing "unsupported export version" message — the behaviour `schemaVersion` was added for. |
 | Other files | A research export (§20.4) carries the same `schemaVersion` and `kind: "research-batch"`; the inspection importer rejects it by kind. |
 
-- `InspectionPayloadSchema` is a union of the version 1 schema (unchanged) and the version 2 schema. When `metadata.pipeline` is present, version 2 requires `provenance` on every chunk and checks invariants 3′, 4′ and 8. Pipeline data in a file marked `"1"` is rejected.
+- `InspectionPayloadSchema` is one object schema that reads both versions, so its inferred type is the `InspectionPayload` interface of §18.5. A file marked `"1"` may hold none of the version 2 members: pipeline data, a budget, a skipped response, provider data or a `rank_fusion` metric in it is rejected, naming the member. When `metadata.pipeline` is present, version 2 requires `provenance` on every chunk and checks invariants 3′ and 8, and that the packed chunks' tokens add up to `pipeline.budget.used`. That the total is within the budget is checked by the contract suite (4′), not by the schema: a remote packer that overshoots is reported with a warning (§18.3), and its payload must still load.
 - History stores version 2 entries under the same 10-entry / ~5 MB guard. A remote run carries the text of every candidate (about 40), not only the packed ones.
 - The export dialog adds, for remote runs: "This file contains note text, paths, tags and content hashes from the remote index." No file contains the URL, host name or token.
 

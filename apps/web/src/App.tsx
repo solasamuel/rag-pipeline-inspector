@@ -251,6 +251,7 @@ export function App({ api }: { api: ApiClient }) {
         {exporting && payload && (
           <ExportDialog
             query={payload.query}
+            remoteIndex={Boolean(payload.metadata.pipeline)}
             onDownload={() => {
               downloadInspection(payload);
               setExporting(false);

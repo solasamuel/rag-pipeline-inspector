@@ -1,6 +1,7 @@
 import {
   AdapterError,
   AppError,
+  SCHEMA_VERSION,
   ValidationError,
   buildHistogram,
   buildPrompt,
@@ -245,7 +246,7 @@ export async function runInspection(
   });
 
   return {
-    schemaVersion: "1",
+    schemaVersion: SCHEMA_VERSION,
     id,
     createdAt,
     query,

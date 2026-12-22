@@ -2,6 +2,7 @@ import type {
   AdapterCapabilities,
   AdapterConfig,
   AdapterKind,
+  RetrievalPipelineInfo,
   RetrievedChunk,
   SearchOptions,
 } from "@rpi/shared";
@@ -12,6 +13,8 @@ export interface SearchContext {
   /** Surfaces a non-fatal problem in the payload's warnings (deduplicated per run). */
   warn: (message: string) => void;
   signal?: AbortSignal;
+  /** How a retrieval pipeline reports what it did for this run; same pattern as warn. */
+  reportPipeline?: (info: RetrievalPipelineInfo) => void;
 }
 
 export interface VectorStoreAdapter {

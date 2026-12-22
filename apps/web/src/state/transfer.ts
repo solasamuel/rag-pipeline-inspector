@@ -1,4 +1,4 @@
-import { InspectionPayloadSchema } from "@rpi/shared";
+import { InspectionPayloadSchema, READABLE_SCHEMA_VERSIONS } from "@rpi/shared";
 import type { InspectionPayload } from "@rpi/shared";
 
 /** Exports are a few hundred KB; anything this large is not one. */
@@ -42,11 +42,25 @@ export async function parseInspectionFile(file: File): Promise<ImportResult> {
   } catch {
     return { ok: false, reason: "The file is not valid JSON." };
   }
-  const version = (data as { schemaVersion?: unknown } | null)?.schemaVersion;
-  if (version !== undefined && version !== "1") {
+  const { kind, schemaVersion: version } = (data ?? {}) as {
+    kind?: unknown;
+    schemaVersion?: unknown;
+  };
+  // Other files the inspector writes carry the same version number and say what they are.
+  if (kind !== undefined) {
     return {
       ok: false,
-      reason: `Unsupported export version ${JSON.stringify(version)}; this inspector reads version "1".`,
+      reason: `This is a ${JSON.stringify(kind)} file, not an inspection export.`,
+    };
+  }
+  if (
+    version !== undefined &&
+    !(READABLE_SCHEMA_VERSIONS as readonly unknown[]).includes(version)
+  ) {
+    const read = READABLE_SCHEMA_VERSIONS.map((v) => `"${v}"`).join(" and ");
+    return {
+      ok: false,
+      reason: `Unsupported export version ${JSON.stringify(version)}; this inspector reads versions ${read}.`,
     };
   }
   const parsed = InspectionPayloadSchema.safeParse(data);
