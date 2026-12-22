@@ -25,13 +25,8 @@
     {
       "id": "c-calib-overview",
       "path": "notes/calibration.md",
-      "headingPath": [
-        "Calibration",
-        "Overview"
-      ],
-      "tags": [
-        "calibration"
-      ],
+      "headingPath": ["Calibration", "Overview"],
+      "tags": ["calibration"],
       "tokens": 180,
       "text": "Every night starts with calibration frames, in this order: bias, darks, then flat fields. Take them before the dome opens so that stray light cannot reach the detector. Calibration frames are stored with the night's data under calib/ and are named by type and filter.",
       "hash": "61902335b75ef029",
@@ -40,14 +35,8 @@
     {
       "id": "c-calib-bias",
       "path": "notes/calibration.md",
-      "headingPath": [
-        "Calibration",
-        "Bias frames"
-      ],
-      "tags": [
-        "calibration",
-        "camera"
-      ],
+      "headingPath": ["Calibration", "Bias frames"],
+      "tags": ["calibration", "camera"],
       "tokens": 120,
       "text": "Take 21 bias frames at zero exposure with the shutter closed. Combine them with a median; a single bias frame is too noisy to subtract on its own.",
       "hash": "25d8fc8e739dd4ff",
@@ -56,14 +45,8 @@
     {
       "id": "c-calib-darks",
       "path": "notes/calibration.md",
-      "headingPath": [
-        "Calibration",
-        "Dark frames"
-      ],
-      "tags": [
-        "calibration",
-        "camera"
-      ],
+      "headingPath": ["Calibration", "Dark frames"],
+      "tags": ["calibration", "camera"],
       "tokens": 160,
       "text": "Dark frames must match the exposure time and detector temperature of the science frames. Take at least ten per exposure time, with the camera at its operating temperature of -100 °C.",
       "hash": "46a475ec916cfdf8",
@@ -72,15 +55,8 @@
     {
       "id": "c-calib-flats-exposure",
       "path": "notes/calibration.md",
-      "headingPath": [
-        "Calibration",
-        "Flat fields",
-        "Exposure times"
-      ],
-      "tags": [
-        "calibration",
-        "flats"
-      ],
+      "headingPath": ["Calibration", "Flat fields", "Exposure times"],
+      "tags": ["calibration", "flats"],
       "tokens": 443,
       "text": "Dome flat exposure times by filter, with the flat-field lamps at setting 3: B 12 seconds, V 8 seconds, R 8 seconds, I 5 seconds, H-alpha 40 seconds. Aim for a mean level of about 30,000 counts, half of full well. If the mean is below 15,000 counts, lengthen the exposure; above 45,000, shorten it. Take seven flats per filter and median-combine them. Check the first frame of each filter before taking the rest: a gradient across the frame means the screen is not evenly lit and the lamp angle needs adjusting.",
       "hash": "95eb30e4aa3d8f8a",
@@ -89,15 +65,8 @@
     {
       "id": "c-calib-flats-twilight",
       "path": "notes/calibration.md",
-      "headingPath": [
-        "Calibration",
-        "Flat fields",
-        "Twilight flats"
-      ],
-      "tags": [
-        "calibration",
-        "flats"
-      ],
+      "headingPath": ["Calibration", "Flat fields", "Twilight flats"],
+      "tags": ["calibration", "flats"],
       "tokens": 140,
       "text": "Twilight flats need a clear western sky. Start about 20 minutes after sunset in the bluest filter and move redward as the sky darkens, lengthening exposures to track the fading light.",
       "hash": "dd2fce527c8c5fd3",
@@ -106,15 +75,8 @@
     {
       "id": "c-calib-flats-lamps",
       "path": "notes/calibration.md",
-      "headingPath": [
-        "Calibration",
-        "Flat fields",
-        "Lamps"
-      ],
-      "tags": [
-        "calibration",
-        "flats"
-      ],
+      "headingPath": ["Calibration", "Flat fields", "Lamps"],
+      "tags": ["calibration", "flats"],
       "tokens": 95,
       "text": "The flat-field lamps are switched from the control room panel. Let them warm up for five minutes before the first exposure; the output drifts while they are cold.",
       "hash": "ca458973084421c5",
@@ -123,14 +85,8 @@
     {
       "id": "c-calib-archive-flats",
       "path": "archive/calibration-2019.md",
-      "headingPath": [
-        "Calibration (2019)",
-        "Flat fields"
-      ],
-      "tags": [
-        "archive",
-        "flats"
-      ],
+      "headingPath": ["Calibration (2019)", "Flat fields"],
+      "tags": ["archive", "flats"],
       "tokens": 210,
       "text": "Archived 2019 procedure: flats were taken with the old tungsten screen at 20 seconds in every filter. The screen was replaced in 2022; these times no longer apply.",
       "hash": "2490ce90b8e242d2",
@@ -139,14 +95,8 @@
     {
       "id": "c-camera-filters",
       "path": "instruments/camera.md",
-      "headingPath": [
-        "Camera",
-        "Filters"
-      ],
-      "tags": [
-        "camera",
-        "filters"
-      ],
+      "headingPath": ["Camera", "Filters"],
+      "tags": ["camera", "filters"],
       "tokens": 150,
       "text": "The filter wheel holds Johnson-Cousins B, V, R and I, and a 3 nm H-alpha filter. Always take flats in every filter used that night, because dust on each filter casts its own shadows.",
       "hash": "91f6cf3e6d57e5b9",
@@ -155,16 +105,8 @@
     {
       "id": "c-site-wind-limit",
       "path": "facilities/site.md",
-      "headingPath": [
-        "Site",
-        "Weather limits",
-        "Wind"
-      ],
-      "tags": [
-        "weather",
-        "dome",
-        "safety"
-      ],
+      "headingPath": ["Site", "Weather limits", "Wind"],
+      "tags": ["weather", "dome", "safety"],
       "tokens": 60,
       "text": "Close the dome when the sustained wind exceeds 15 m/s or gusts exceed 20 m/s.",
       "hash": "6094b35d69fb13ee",
@@ -173,13 +115,8 @@
     {
       "id": "c-site-overview",
       "path": "facilities/site.md",
-      "headingPath": [
-        "Site",
-        "Overview"
-      ],
-      "tags": [
-        "site"
-      ],
+      "headingPath": ["Site", "Overview"],
+      "tags": ["site"],
       "tokens": 85,
       "text": "Halden Ridge Observatory stands at 2,140 m on an exposed ridge. Weather changes quickly; the weather station on the north mast is the reference for every limit.",
       "hash": "5ad063c941ce8c4c",
@@ -188,13 +125,8 @@
     {
       "id": "c-site-dome-ops",
       "path": "facilities/site.md",
-      "headingPath": [
-        "Dome",
-        "Operation"
-      ],
-      "tags": [
-        "dome"
-      ],
+      "headingPath": ["Dome", "Operation"],
+      "tags": ["dome"],
       "tokens": 120,
       "text": "The dome is opened and closed from the control room. Never leave the dome open unattended, and check the weather display before opening it.",
       "hash": "b45f25c72ba86116",
@@ -203,13 +135,8 @@
     {
       "id": "c-site-dome-shutter",
       "path": "facilities/site.md",
-      "headingPath": [
-        "Dome",
-        "Shutter"
-      ],
-      "tags": [
-        "dome"
-      ],
+      "headingPath": ["Dome", "Shutter"],
+      "tags": ["dome"],
       "tokens": 110,
       "text": "The dome shutter takes 90 seconds to close fully. In rising wind, start closing early: the shutter motor stalls if the wind loads the leaf.",
       "hash": "0bfd4eb56e818759",
@@ -218,13 +145,8 @@
     {
       "id": "c-site-weather-station",
       "path": "facilities/site.md",
-      "headingPath": [
-        "Site",
-        "Weather station"
-      ],
-      "tags": [
-        "weather"
-      ],
+      "headingPath": ["Site", "Weather station"],
+      "tags": ["weather"],
       "tokens": 100,
       "text": "The weather station reports wind speed and gusts, humidity, temperature, dew point and cloud cover. Readings refresh every ten seconds on the control room display.",
       "hash": "649fcd0a756d6296",
@@ -233,15 +155,8 @@
     {
       "id": "c-site-humidity",
       "path": "facilities/site.md",
-      "headingPath": [
-        "Site",
-        "Weather limits",
-        "Humidity"
-      ],
-      "tags": [
-        "weather",
-        "safety"
-      ],
+      "headingPath": ["Site", "Weather limits", "Humidity"],
+      "tags": ["weather", "safety"],
       "tokens": 95,
       "text": "Close the dome when the relative humidity exceeds 85% or the dew point comes within 2 °C of the air temperature.",
       "hash": "7017afc822213c27",
@@ -250,14 +165,8 @@
     {
       "id": "c-site-closing-procedure",
       "path": "facilities/site.md",
-      "headingPath": [
-        "Dome",
-        "Closing procedure"
-      ],
-      "tags": [
-        "dome",
-        "safety"
-      ],
+      "headingPath": ["Dome", "Closing procedure"],
+      "tags": ["dome", "safety"],
       "tokens": 95,
       "text": "To close for weather: stop the exposure, park the telescope at zenith, close the mirror covers, then close the shutter and the dome slit. Log the time and the reason.",
       "hash": "412b19951d3abef3",
@@ -266,14 +175,8 @@
     {
       "id": "c-site-storm-safety",
       "path": "facilities/site.md",
-      "headingPath": [
-        "Site",
-        "Storms"
-      ],
-      "tags": [
-        "weather",
-        "safety"
-      ],
+      "headingPath": ["Site", "Storms"],
+      "tags": ["weather", "safety"],
       "tokens": 90,
       "text": "During a thunderstorm, close the dome, disconnect the telescope from mains and stay inside the control building.",
       "hash": "f3650e20a35de9ca",
@@ -282,13 +185,8 @@
     {
       "id": "c-site-access-road",
       "path": "facilities/access.md",
-      "headingPath": [
-        "Access",
-        "Road"
-      ],
-      "tags": [
-        "site"
-      ],
+      "headingPath": ["Access", "Road"],
+      "tags": ["site"],
       "tokens": 70,
       "text": "The access road is closed to cars when the wind exceeds 25 m/s; use the lower car park.",
       "hash": "2bf5bc19b8cc591e",
@@ -297,35 +195,18 @@
     {
       "id": "c-ops-duty-role",
       "path": "observing/operations.md",
-      "headingPath": [
-        "Operations",
-        "Duty astronomer",
-        "Role"
-      ],
-      "tags": [
-        "operations",
-        "duty"
-      ],
+      "headingPath": ["Operations", "Duty astronomer", "Role"],
+      "tags": ["operations", "duty"],
       "tokens": 120,
       "text": "The duty astronomer is responsible for the telescope and the dome for the night, decides when to close for weather, and is the first contact for every observer on site.",
       "hash": "059a779ea4034f7d",
-      "links": [
-        "c-ops-duty-roster",
-        "c-ops-emergency-contacts"
-      ]
+      "links": ["c-ops-duty-roster", "c-ops-emergency-contacts"]
     },
     {
       "id": "c-ops-duty-handover",
       "path": "observing/operations.md",
-      "headingPath": [
-        "Operations",
-        "Duty astronomer",
-        "Handover"
-      ],
-      "tags": [
-        "operations",
-        "duty"
-      ],
+      "headingPath": ["Operations", "Duty astronomer", "Handover"],
+      "tags": ["operations", "duty"],
       "tokens": 110,
       "text": "At 18:00 the outgoing duty astronomer hands over in person: open faults, weather outlook, and any planned maintenance.",
       "hash": "150b69f6aafe45e7",
@@ -334,15 +215,8 @@
     {
       "id": "c-ops-duty-checklist",
       "path": "observing/operations.md",
-      "headingPath": [
-        "Operations",
-        "Duty astronomer",
-        "Checklist"
-      ],
-      "tags": [
-        "operations",
-        "duty"
-      ],
+      "headingPath": ["Operations", "Duty astronomer", "Checklist"],
+      "tags": ["operations", "duty"],
       "tokens": 105,
       "text": "Duty checklist: weather display on, dome heaters off, calibration frames scheduled, night log open, emergency numbers checked.",
       "hash": "8ae3ad5dcf4a5d1f",
@@ -351,12 +225,8 @@
     {
       "id": "c-ops-night-log",
       "path": "observing/night-log.md",
-      "headingPath": [
-        "Night log"
-      ],
-      "tags": [
-        "operations"
-      ],
+      "headingPath": ["Night log"],
+      "tags": ["operations"],
       "tokens": 90,
       "text": "Every closure, fault and visitor goes in the night log with the time. The duty astronomer signs the log at the end of the night.",
       "hash": "99d1b0dfa003ef61",
@@ -365,13 +235,8 @@
     {
       "id": "c-ops-shift-hours",
       "path": "observing/operations.md",
-      "headingPath": [
-        "Operations",
-        "Shift hours"
-      ],
-      "tags": [
-        "operations"
-      ],
+      "headingPath": ["Operations", "Shift hours"],
+      "tags": ["operations"],
       "tokens": 100,
       "text": "A duty shift runs from 18:00 to 08:00. The duty astronomer may rest after 02:00 if no observing is scheduled, but must stay on site.",
       "hash": "e258568aba20bed4",
@@ -380,14 +245,8 @@
     {
       "id": "c-ops-emergency-contacts",
       "path": "observing/operations.md",
-      "headingPath": [
-        "Operations",
-        "Emergency contacts"
-      ],
-      "tags": [
-        "operations",
-        "safety"
-      ],
+      "headingPath": ["Operations", "Emergency contacts"],
+      "tags": ["operations", "safety"],
       "tokens": 80,
       "text": "Emergency contacts: mountain rescue 112, site manager extension 214, observatory director extension 201.",
       "hash": "977ccef5aba992d3",
@@ -396,14 +255,8 @@
     {
       "id": "c-ops-duty-roster",
       "path": "observing/operations.md",
-      "headingPath": [
-        "Operations",
-        "Duty roster"
-      ],
-      "tags": [
-        "operations",
-        "duty"
-      ],
+      "headingPath": ["Operations", "Duty roster"],
+      "tags": ["operations", "duty"],
       "tokens": 75,
       "text": "This month's duty roster is pinned in the control room and in the shared calendar. The duty phone is extension 300 and is always carried by the duty astronomer.",
       "hash": "85f656d88f4c97e4",
@@ -412,13 +265,8 @@
     {
       "id": "c-ops-observer-induction",
       "path": "observing/induction.md",
-      "headingPath": [
-        "Induction"
-      ],
-      "tags": [
-        "operations",
-        "training"
-      ],
+      "headingPath": ["Induction"],
+      "tags": ["operations", "training"],
       "tokens": 140,
       "text": "New observers complete a site induction with the duty astronomer on their first night: fire exits, dome controls, weather limits and the night log.",
       "hash": "efa7cdf00ef8cc84",
@@ -427,15 +275,8 @@
     {
       "id": "c-cam-dewar-fill",
       "path": "instruments/camera.md",
-      "headingPath": [
-        "Camera",
-        "Dewar",
-        "Filling"
-      ],
-      "tags": [
-        "camera",
-        "cryogenics"
-      ],
+      "headingPath": ["Camera", "Dewar", "Filling"],
+      "tags": ["camera", "cryogenics"],
       "tokens": 160,
       "text": "Fill the camera dewar with liquid nitrogen every 12 hours: wear the face shield and cryogenic gloves, connect the transfer hose, open the valve slowly and stop when liquid spills from the vent.",
       "hash": "c97182425a731310",
@@ -444,15 +285,8 @@
     {
       "id": "c-cam-dewar-fill-dup",
       "path": "archive/camera-dewar.md",
-      "headingPath": [
-        "Camera",
-        "Dewar",
-        "Filling (copy)"
-      ],
-      "tags": [
-        "archive",
-        "cryogenics"
-      ],
+      "headingPath": ["Camera", "Dewar", "Filling (copy)"],
+      "tags": ["archive", "cryogenics"],
       "tokens": 160,
       "text": "Fill the camera dewar with liquid nitrogen every 12 hours: wear the face shield and cryogenic gloves, connect the transfer hose, open the valve slowly and stop when liquid spills from the vent.",
       "hash": "c97182425a731310",
@@ -462,14 +296,8 @@
     {
       "id": "c-cryo-safety",
       "path": "safety/cryogenics.md",
-      "headingPath": [
-        "Cryogenics",
-        "Safety"
-      ],
-      "tags": [
-        "safety",
-        "cryogenics"
-      ],
+      "headingPath": ["Cryogenics", "Safety"],
+      "tags": ["safety", "cryogenics"],
       "tokens": 130,
       "text": "Liquid nitrogen displaces oxygen. Never fill a dewar alone in a closed room, and keep the oxygen monitor switched on.",
       "hash": "5360f14a38b6224b",
@@ -478,14 +306,8 @@
     {
       "id": "c-cam-cooling",
       "path": "instruments/camera.md",
-      "headingPath": [
-        "Camera",
-        "Cooling"
-      ],
-      "tags": [
-        "camera",
-        "cryogenics"
-      ],
+      "headingPath": ["Camera", "Cooling"],
+      "tags": ["camera", "cryogenics"],
       "tokens": 120,
       "text": "The detector runs at -100 °C. If the temperature rises above -95 °C, the dewar is nearly empty; stop exposures and refill.",
       "hash": "83d61153b74f5b34",
@@ -494,13 +316,8 @@
     {
       "id": "c-cam-readout",
       "path": "instruments/camera.md",
-      "headingPath": [
-        "Camera",
-        "Readout"
-      ],
-      "tags": [
-        "camera"
-      ],
+      "headingPath": ["Camera", "Readout"],
+      "tags": ["camera"],
       "tokens": 110,
       "text": "Full-frame readout takes 18 seconds in the slow, low-noise mode and 4 seconds in fast mode.",
       "hash": "c99280abcaf02d4f",
@@ -509,13 +326,8 @@
     {
       "id": "c-outreach-public-nights",
       "path": "outreach/public-nights.md",
-      "headingPath": [
-        "Public nights",
-        "Dates"
-      ],
-      "tags": [
-        "outreach"
-      ],
+      "headingPath": ["Public nights", "Dates"],
+      "tags": ["outreach"],
       "tokens": 140,
       "text": "Public observing nights are held on the first Friday of every month from April to October, starting one hour after sunset.",
       "hash": "042c4869c6c97be0",
@@ -524,13 +336,8 @@
     {
       "id": "c-outreach-booking",
       "path": "outreach/public-nights.md",
-      "headingPath": [
-        "Public nights",
-        "Booking"
-      ],
-      "tags": [
-        "outreach"
-      ],
+      "headingPath": ["Public nights", "Booking"],
+      "tags": ["outreach"],
       "tokens": 90,
       "text": "Places are free but must be booked through the observatory website; each night takes 40 visitors.",
       "hash": "d323672e1fe036ef",
@@ -539,13 +346,8 @@
     {
       "id": "c-outreach-accessibility",
       "path": "outreach/public-nights.md",
-      "headingPath": [
-        "Public nights",
-        "Accessibility"
-      ],
-      "tags": [
-        "outreach"
-      ],
+      "headingPath": ["Public nights", "Accessibility"],
+      "tags": ["outreach"],
       "tokens": 80,
       "text": "The visitor centre and the small telescope dome are step-free. Ask when booking if you need help on the path.",
       "hash": "fafe96680aee3627",
@@ -554,13 +356,8 @@
     {
       "id": "c-ref-hubble",
       "path": "reference/cosmology.md",
-      "headingPath": [
-        "Cosmology",
-        "Hubble constant"
-      ],
-      "tags": [
-        "reference"
-      ],
+      "headingPath": ["Cosmology", "Hubble constant"],
+      "tags": ["reference"],
       "tokens": 90,
       "text": "The observatory adopts a Hubble constant of 67.4 km/s per megaparsec, from Planck 2018.",
       "hash": "81a505078c459bf6",
@@ -569,13 +366,8 @@
     {
       "id": "c-ref-stars",
       "path": "reference/stars.md",
-      "headingPath": [
-        "Stars",
-        "Spectral classes"
-      ],
-      "tags": [
-        "reference"
-      ],
+      "headingPath": ["Stars", "Spectral classes"],
+      "tags": ["reference"],
       "tokens": 80,
       "text": "A star's spectral class, from O through M, follows its surface temperature, from hottest to coolest.",
       "hash": "41a3aef15fdfe6cd",
@@ -584,14 +376,8 @@
     {
       "id": "c-spectro-calib",
       "path": "instruments/spectrograph.md",
-      "headingPath": [
-        "Spectrograph",
-        "Calibration"
-      ],
-      "tags": [
-        "spectrograph",
-        "calibration"
-      ],
+      "headingPath": ["Spectrograph", "Calibration"],
+      "tags": ["spectrograph", "calibration"],
       "tokens": 150,
       "text": "Take a thorium-argon arc before and after each science spectrum; the spectrograph flexes as the telescope moves.",
       "hash": "9f6137a37c2536b8",
@@ -600,13 +386,8 @@
     {
       "id": "c-telescope-pointing",
       "path": "instruments/telescope.md",
-      "headingPath": [
-        "Telescope",
-        "Pointing"
-      ],
-      "tags": [
-        "telescope"
-      ],
+      "headingPath": ["Telescope", "Pointing"],
+      "tags": ["telescope"],
       "tokens": 110,
       "text": "Run a pointing model after any work on the mount: 40 stars spread over the sky are enough.",
       "hash": "fa857574ff5a6e8b",
@@ -615,13 +396,8 @@
     {
       "id": "c-data-photometry",
       "path": "data/photometry.md",
-      "headingPath": [
-        "Photometry",
-        "Reduction"
-      ],
-      "tags": [
-        "data"
-      ],
+      "headingPath": ["Photometry", "Reduction"],
+      "tags": ["data"],
       "tokens": 120,
       "text": "Reduce photometry by subtracting the master bias and dark, dividing by the master flat of the same filter, then measuring with apertures of twice the seeing.",
       "hash": "909846da1ea712a0",
@@ -630,12 +406,8 @@
     {
       "id": "c-proposals",
       "path": "observing/proposals.md",
-      "headingPath": [
-        "Proposals"
-      ],
-      "tags": [
-        "observing"
-      ],
+      "headingPath": ["Proposals"],
+      "tags": ["observing"],
       "tokens": 100,
       "text": "Observing proposals are due on 1 March and 1 September and are reviewed by the time allocation committee.",
       "hash": "d5c4e680f0603974",
@@ -644,13 +416,8 @@
     {
       "id": "c-solar-safety",
       "path": "safety/solar.md",
-      "headingPath": [
-        "Solar observing",
-        "Safety"
-      ],
-      "tags": [
-        "safety"
-      ],
+      "headingPath": ["Solar observing", "Safety"],
+      "tags": ["safety"],
       "tokens": 90,
       "text": "Never point the main telescope near the Sun. Solar observing uses the dedicated solar telescope with its full-aperture filter.",
       "hash": "ab90f9029697c6dd",
@@ -662,332 +429,113 @@
       "query": "What exposure time should I use for flat fields?",
       "scenario": "budget-cutoff",
       "keyword": [
-        [
-          "c-calib-overview",
-          -8.12
-        ],
-        [
-          "c-calib-flats-exposure",
-          -7.95
-        ],
-        [
-          "c-camera-filters",
-          -7.31
-        ],
-        [
-          "c-calib-bias",
-          -6.02
-        ],
-        [
-          "c-calib-flats-twilight",
-          -5.88
-        ],
-        [
-          "c-calib-darks",
-          -5.11
-        ],
-        [
-          "c-calib-flats-lamps",
-          -4.73
-        ],
-        [
-          "c-cam-cooling",
-          -2.05
-        ]
+        ["c-calib-overview", -8.12],
+        ["c-calib-flats-exposure", -7.95],
+        ["c-camera-filters", -7.31],
+        ["c-calib-bias", -6.02],
+        ["c-calib-flats-twilight", -5.88],
+        ["c-calib-darks", -5.11],
+        ["c-calib-flats-lamps", -4.73],
+        ["c-cam-cooling", -2.05]
       ],
       "vector": [
-        [
-          "c-camera-filters",
-          0.74
-        ],
-        [
-          "c-calib-overview",
-          0.72
-        ],
-        [
-          "c-calib-flats-twilight",
-          0.71
-        ],
-        [
-          "c-calib-flats-exposure",
-          0.7
-        ],
-        [
-          "c-calib-darks",
-          0.66
-        ],
-        [
-          "c-calib-bias",
-          0.64
-        ],
-        [
-          "c-calib-archive-flats",
-          0.63
-        ],
-        [
-          "c-spectro-calib",
-          0.52
-        ],
-        [
-          "c-data-photometry",
-          0.49
-        ]
+        ["c-camera-filters", 0.74],
+        ["c-calib-overview", 0.72],
+        ["c-calib-flats-twilight", 0.71],
+        ["c-calib-flats-exposure", 0.7],
+        ["c-calib-darks", 0.66],
+        ["c-calib-bias", 0.64],
+        ["c-calib-archive-flats", 0.63],
+        ["c-spectro-calib", 0.52],
+        ["c-data-photometry", 0.49]
       ]
     },
     {
       "query": "What is the dome's wind limit?",
       "scenario": "keyword-only",
       "keyword": [
-        [
-          "c-site-wind-limit",
-          -9.4
-        ],
-        [
-          "c-site-dome-ops",
-          -6.1
-        ],
-        [
-          "c-site-dome-shutter",
-          -5.9
-        ],
-        [
-          "c-site-weather-station",
-          -5.2
-        ],
-        [
-          "c-site-closing-procedure",
-          -4.8
-        ],
-        [
-          "c-site-storm-safety",
-          -4.1
-        ],
-        [
-          "c-site-overview",
-          -3.1
-        ],
-        [
-          "c-site-access-road",
-          -2.9
-        ]
+        ["c-site-wind-limit", -9.4],
+        ["c-site-dome-ops", -6.1],
+        ["c-site-dome-shutter", -5.9],
+        ["c-site-weather-station", -5.2],
+        ["c-site-closing-procedure", -4.8],
+        ["c-site-storm-safety", -4.1],
+        ["c-site-overview", -3.1],
+        ["c-site-access-road", -2.9]
       ],
       "vector": [
-        [
-          "c-site-dome-ops",
-          0.68
-        ],
-        [
-          "c-site-dome-shutter",
-          0.66
-        ],
-        [
-          "c-site-weather-station",
-          0.65
-        ],
-        [
-          "c-site-closing-procedure",
-          0.61
-        ],
-        [
-          "c-site-storm-safety",
-          0.58
-        ],
-        [
-          "c-site-overview",
-          0.55
-        ],
-        [
-          "c-site-humidity",
-          0.54
-        ],
-        [
-          "c-ref-stars",
-          -0.2
-        ]
+        ["c-site-dome-ops", 0.68],
+        ["c-site-dome-shutter", 0.66],
+        ["c-site-weather-station", 0.65],
+        ["c-site-closing-procedure", 0.61],
+        ["c-site-storm-safety", 0.58],
+        ["c-site-overview", 0.55],
+        ["c-site-humidity", 0.54],
+        ["c-ref-stars", -0.2]
       ]
     },
     {
       "query": "Who is the duty astronomer and how do I reach them?",
       "scenario": "link-boost",
       "keyword": [
-        [
-          "c-ops-duty-role",
-          -8.8
-        ],
-        [
-          "c-ops-duty-handover",
-          -7.4
-        ],
-        [
-          "c-ops-night-log",
-          -6.6
-        ],
-        [
-          "c-ops-duty-checklist",
-          -6.2
-        ],
-        [
-          "c-ops-shift-hours",
-          -5.5
-        ],
-        [
-          "c-ops-observer-induction",
-          -4.9
-        ],
-        [
-          "c-proposals",
-          -3.0
-        ],
-        [
-          "c-telescope-pointing",
-          -2.7
-        ],
-        [
-          "c-site-access-road",
-          -2.2
-        ]
+        ["c-ops-duty-role", -8.8],
+        ["c-ops-duty-handover", -7.4],
+        ["c-ops-night-log", -6.6],
+        ["c-ops-duty-checklist", -6.2],
+        ["c-ops-shift-hours", -5.5],
+        ["c-ops-observer-induction", -4.9],
+        ["c-proposals", -3.0],
+        ["c-telescope-pointing", -2.7],
+        ["c-site-access-road", -2.2]
       ],
       "vector": [
-        [
-          "c-ops-duty-role",
-          0.81
-        ],
-        [
-          "c-ops-duty-checklist",
-          0.77
-        ],
-        [
-          "c-ops-duty-handover",
-          0.76
-        ],
-        [
-          "c-ops-shift-hours",
-          0.73
-        ],
-        [
-          "c-ops-night-log",
-          0.7
-        ],
-        [
-          "c-ops-emergency-contacts",
-          0.69
-        ],
-        [
-          "c-site-dome-ops",
-          0.6
-        ],
-        [
-          "c-ref-stars",
-          0.58
-        ],
-        [
-          "c-ref-hubble",
-          0.57
-        ],
-        [
-          "c-outreach-booking",
-          0.56
-        ],
-        [
-          "c-cam-readout",
-          0.55
-        ],
-        [
-          "c-data-photometry",
-          0.54
-        ],
-        [
-          "c-solar-safety",
-          0.53
-        ],
-        [
-          "c-site-humidity",
-          0.52
-        ],
-        [
-          "c-ops-duty-roster",
-          0.51
-        ]
+        ["c-ops-duty-role", 0.81],
+        ["c-ops-duty-checklist", 0.77],
+        ["c-ops-duty-handover", 0.76],
+        ["c-ops-shift-hours", 0.73],
+        ["c-ops-night-log", 0.7],
+        ["c-ops-emergency-contacts", 0.69],
+        ["c-site-dome-ops", 0.6],
+        ["c-ref-stars", 0.58],
+        ["c-ref-hubble", 0.57],
+        ["c-outreach-booking", 0.56],
+        ["c-cam-readout", 0.55],
+        ["c-data-photometry", 0.54],
+        ["c-solar-safety", 0.53],
+        ["c-site-humidity", 0.52],
+        ["c-ops-duty-roster", 0.51]
       ]
     },
     {
       "query": "How do I fill the camera dewar with liquid nitrogen?",
       "scenario": "duplicate-drop",
       "keyword": [
-        [
-          "c-cam-dewar-fill",
-          -9.9
-        ],
-        [
-          "c-cam-dewar-fill-dup",
-          -9.9
-        ],
-        [
-          "c-cryo-safety",
-          -7.0
-        ],
-        [
-          "c-cam-cooling",
-          -5.6
-        ],
-        [
-          "c-solar-safety",
-          -2.4
-        ]
+        ["c-cam-dewar-fill", -9.9],
+        ["c-cam-dewar-fill-dup", -9.9],
+        ["c-cryo-safety", -7.0],
+        ["c-cam-cooling", -5.6],
+        ["c-solar-safety", -2.4]
       ],
       "vector": [
-        [
-          "c-cam-dewar-fill",
-          0.83
-        ],
-        [
-          "c-cam-dewar-fill-dup",
-          0.83
-        ],
-        [
-          "c-cryo-safety",
-          0.75
-        ],
-        [
-          "c-cam-cooling",
-          0.7
-        ],
-        [
-          "c-cam-readout",
-          0.57
-        ]
+        ["c-cam-dewar-fill", 0.83],
+        ["c-cam-dewar-fill-dup", 0.83],
+        ["c-cryo-safety", 0.75],
+        ["c-cam-cooling", 0.7],
+        ["c-cam-readout", 0.57]
       ]
     },
     {
       "query": "When are the public observing nights?",
       "scenario": "everything-fits",
       "keyword": [
-        [
-          "c-outreach-public-nights",
-          -8.0
-        ],
-        [
-          "c-outreach-booking",
-          -5.2
-        ],
-        [
-          "c-outreach-accessibility",
-          -3.9
-        ]
+        ["c-outreach-public-nights", -8.0],
+        ["c-outreach-booking", -5.2],
+        ["c-outreach-accessibility", -3.9]
       ],
       "vector": [
-        [
-          "c-outreach-public-nights",
-          0.79
-        ],
-        [
-          "c-outreach-booking",
-          0.68
-        ],
-        [
-          "c-outreach-accessibility",
-          0.61
-        ]
+        ["c-outreach-public-nights", 0.79],
+        ["c-outreach-booking", 0.68],
+        ["c-outreach-accessibility", 0.61]
       ]
     }
   ]

@@ -20,6 +20,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm docs:check
+      # No canary, Bearer value, real tailnet name or off-manifest path in remote fixtures (TC-RMT-051).
+      - run: pnpm fixtures:scan
       - run: pnpm test:coverage
 
   audit:

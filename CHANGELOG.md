@@ -25,6 +25,11 @@ All notable changes to this project are documented here. The format follows
   shared packer (`packToBudget`) re-packs a run's candidates to a token budget under the rule the
   remote pipeline declares. With scores included in the prompt, a fused score is written as
   `fused`, not `score`.
+- For contributors: a seeded remote-pipeline corpus (`fixtures/remote-pipeline/`), a reference
+  pipeline and a fake remote pipeline in `@rpi/testing`, so remote-pipeline tests run offline.
+  `pnpm fixtures:remote` records responses from a seeded research instance and refuses to write a
+  token, a real host or a path outside the seeded vault; `pnpm fixtures:scan` checks the committed
+  fixtures and runs in CI.
 
 ### Security
 
