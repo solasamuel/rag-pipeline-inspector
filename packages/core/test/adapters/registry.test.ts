@@ -70,3 +70,39 @@ describe("TC-ADP-005 registry connects lazily once and retries after failure", (
     });
   });
 });
+
+describe("TC-RMT-001 the registry lists the capabilities an adapter declares", () => {
+  it("includes selection, queryEmbedding, budget and stages for the adapter that sets them only", async () => {
+    const budget = { unit: "tokens" as const, default: 600, min: 100, max: 4000 };
+    const remote: VectorStoreAdapter = {
+      ...stubAdapter(async () => {}),
+      name: "Remote pipeline (stub)",
+      kind: "remote-pipeline",
+      capabilities: () => ({
+        nativeMetric: "rank_fusion",
+        supportsRejected: true,
+        maxTopK: 50,
+        queryEmbedding: "remote",
+        selection: "budget",
+        budget,
+        stages: [],
+      }),
+    };
+    const registry = new AdapterRegistry(
+      [...configs, { id: "r", kind: "remote-pipeline", options: {} }],
+      { "in-memory": () => stubAdapter(async () => {}), "remote-pipeline": () => remote },
+    );
+    await registry.get("a");
+    await registry.get("r");
+    const [plain, , listed] = registry.list();
+    expect(listed).toMatchObject({
+      kind: "remote-pipeline",
+      capabilities: { selection: "budget", queryEmbedding: "remote", budget, stages: [] },
+    });
+    expect(Object.keys(plain!.capabilities!)).toEqual([
+      "nativeMetric",
+      "supportsRejected",
+      "maxTopK",
+    ]);
+  });
+});

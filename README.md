@@ -59,15 +59,16 @@ queries are listed in [fixtures/README.md](fixtures/README.md).
 Copy [rag-inspector.config.example.json](rag-inspector.config.example.json) to
 `rag-inspector.config.json` in the directory you start from, and add an adapter for your store:
 
-| Store                            | Guide                                                              |
-| -------------------------------- | ------------------------------------------------------------------ |
-| JSON file of pre-embedded chunks | [docs/adapters/in-memory.md](docs/adapters/in-memory.md)           |
-| Chroma                           | [docs/adapters/chroma.md](docs/adapters/chroma.md)                 |
-| Supabase (pgvector)              | [docs/adapters/supabase.md](docs/adapters/supabase.md)             |
-| A folder of `.txt` / `.md` files | [docs/adapters/file-directory.md](docs/adapters/file-directory.md) |
+| Store                                                           | Guide                                                                |
+| --------------------------------------------------------------- | -------------------------------------------------------------------- |
+| JSON file of pre-embedded chunks                                | [docs/adapters/in-memory.md](docs/adapters/in-memory.md)             |
+| Chroma                                                          | [docs/adapters/chroma.md](docs/adapters/chroma.md)                   |
+| Supabase (pgvector)                                             | [docs/adapters/supabase.md](docs/adapters/supabase.md)               |
+| A folder of `.txt` / `.md` files                                | [docs/adapters/file-directory.md](docs/adapters/file-directory.md)   |
+| A remote retrieval pipeline (hybrid search with a token budget) | [docs/adapters/remote-pipeline.md](docs/adapters/remote-pipeline.md) |
 
 The query must be embedded with **the same model your store was built with**, or scores are
-meaningless. Set `embeddingProvider` on the adapter (for example `voyage:voyage-3.5` or
+meaningless (a remote pipeline embeds the query itself, so this does not apply to it). Set `embeddingProvider` on the adapter (for example `voyage:voyage-3.5` or
 `openai:text-embedding-3-small`) and the matching API key. Every setting, file key and environment
 variable is listed in [docs/configuration.md](docs/configuration.md).
 

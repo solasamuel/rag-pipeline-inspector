@@ -31,7 +31,7 @@ describe("TC-HIS-007 import rejects invalid files with a reason", () => {
     );
     expect(result).toEqual({
       ok: false,
-      reason: 'Unsupported export version "0"; this inspector reads version "1".',
+      reason: 'Unsupported export version "0"; this inspector reads versions "1" and "2".',
     });
   });
 

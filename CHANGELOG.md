@@ -6,6 +6,57 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Adapters can declare who embeds the query and what rule selects chunks (`queryEmbedding`,
+  `selection`, `budget`, `stages` in their capabilities), and a query can carry `budgetTokens` for
+  an adapter that selects by budget. Sending `budgetTokens` to a threshold-selecting adapter is a
+  `400 VALIDATION_ERROR`. The four existing adapters are unchanged.
+- Inspection payloads, exports and history entries are now written as schema version `"2"`:
+  version `"1"` plus optional members for stage provenance, pipeline information, a skipped
+  response and the generation provider. Version `"1"` files and history entries still load and are
+  never rewritten. Release 0.1.0 refuses a version `"2"` file and names the version.
+- A `pipeline` chunk ordering: the order a budget-selecting pipeline packed the chunks in.
+- `privateHosts` and `insecureHttpHosts` settings (`RPI_PRIVATE_HOSTS`,
+  `RPI_INSECURE_HTTP_HOSTS`), and the configuration of a `remote-pipeline` adapter, whose token is
+  read from the environment variable its `tokenEnv` option names. `GET /adapters` reports
+  `tokenSet` for it.
+- A fused ranking gets a relative 0–1 score by min–max within the run (`normaliseFused`), and a
+  shared packer (`packToBudget`) re-packs a run's candidates to a token budget under the rule the
+  remote pipeline declares. With scores included in the prompt, a fused score is written as
+  `fused`, not `score`.
+- A `remote-pipeline` adapter with the `jalingo-v1` profile. It checks the inspection API's health
+  and version at connect, sends `{ query, budget, include_text: true }`, and maps every fused
+  candidate to a chunk with its stage ranks and raw scores, its fusion arithmetic and the pack
+  decision: packed chunks are accepted, dropped chunks rejected with a reason. Responses are
+  cross-checked: contradictions that would make the payload wrong fail the run, the rest add a
+  warning. Failures name a cause and a hint; searches are never retried.
+- Remote runs end to end: no embedding on the inspector's side, `budgetTokens` passed through and the
+  budget used echoed into the request, `metadata.pipeline` in the payload and the stream's retrieval
+  event, pack order as the default injection order, and retrieval log fields that are counts, ids
+  and codes only. When the adapter sets `traceHeader`, the search call carries the run id.
+- The content egress rule for remote pipelines (`generation`): by default (`private`) a run whose
+  generation provider is public, such as Claude, stops after the prompt and nothing is sent to it;
+  `skip` always stops there; `any` sends the packed chunks.
+- Test mode serves every configured `remote-pipeline` adapter from a seeded in-process fake.
+- For contributors: a seeded remote-pipeline corpus (`fixtures/remote-pipeline/`), a reference
+  pipeline and a fake remote pipeline in `@rpi/testing`, so remote-pipeline tests run offline.
+  `pnpm fixtures:remote` records responses from a seeded research instance and refuses to write a
+  token, a real host or a path outside the seeded vault; `pnpm fixtures:scan` checks the committed
+  fixtures and runs in CI.
+
+### Security
+
+- Calls to addresses you configure go through one outbound request policy: only the configured
+  origin, no redirects, a capped response body, `https:` unless the host is loopback, fixed
+  headers and no environment proxy. The embedding client now follows it. This tightens one case:
+  a plain-`http:` `OPENAI_BASE_URL` on a host that is not loopback is refused unless the host is
+  listed in `insecureHttpHosts`, and then every run carries a warning.
+- A request from a page on another site is refused: an `Origin` that is neither the inspector's own
+  nor in `corsOrigins` gets `403 ORIGIN_NOT_ALLOWED`, and a `POST` whose body is not sent as
+  `application/json` gets `415`. Before this, a page on any site could make the browser start a run
+  against the local server, although it could not read the result.
+
 ### Changed
 
 - The bundled sample store is now the knowledge base of Halden Ridge Observatory, a fictional

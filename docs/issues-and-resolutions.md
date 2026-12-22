@@ -73,6 +73,36 @@ documents of release 0.1.0.
 - **Resolution:** a pending edit is applied as soon as focus leaves the editor.
 - **Guarded by:** a regression test in the template editor tests.
 
+### A page on another site could start a run (M6)
+
+- **Found by:** reading `apps/server/src/app.ts` for the M6 design.
+- **Cause:** `POST` routes parsed the body with `c.req.json()` whatever its `Content-Type`, and no
+  middleware checked `Origin`. A page on any site could make the browser send a `text/plain`
+  `POST /query` to `127.0.0.1:3333`. The `Host` allowlist passed it, because this is not DNS
+  rebinding, and CORS only stops the page reading the reply, so the query still ran and used the
+  configured keys.
+- **Resolution:** a request whose `Origin` is neither the server's own nor in `corsOrigins` gets
+  `403 ORIGIN_NOT_ALLOWED`, and a `POST` whose body is not declared as `application/json` gets
+  `415`, both before any route runs (FT-13.10, decision D-25). A `POST` with no body, such as
+  `/adapters/:id/connect`, needs no `Content-Type`.
+- **Guarded by:** TC-RMT-058 and TC-RMT-059 in `apps/server/test/security.test.ts`.
+
+### An option named `tokenEnv` would have been masked, and a short credential would not (M6)
+
+- **Found by:** reading `apps/server/src/redact.ts` for the M6 design.
+- **Cause:** the key pattern `/key|secret|token|password|connection/i` matches `tokenEnv`, so
+  `GET /adapters` would have masked the variable's *name*, and `secretsOf()` would have scrubbed
+  that name from every response and log line. `secretsOf()` also ignores values shorter than 8
+  characters, so a short credential would not have been masked at all. Release 0.1.0 had no such
+  option, so nothing was wrong in it.
+- **Resolution:** option keys ending in `Env` are names, not secrets (TK-13.04.03). Credentials
+  added in M6 are read from the environment only and must be at least 16 characters; a shorter one
+  is refused at startup with a warning that names the variable, never the value (TK-13.04.02,
+  decision D-21). Resolved tokens are in `secretsOf()`, so the scrubber masks them everywhere.
+- **Guarded by:** `apps/server/test/redact.test.ts` and TC-RMT-016 to TC-RMT-019 in
+  `apps/server/test/remote-config.test.ts`. TC-RMT-020, the end-to-end scan for the token through
+  the adapter, is added with the adapter.
+
 ## Test and tooling issues
 
 ### TC-ATT-005 failed about one run in four
@@ -160,22 +190,6 @@ Corrected in version 1.1 of [ARCHITECTURE.md](ARCHITECTURE.md):
 - **Development build speed:** the slider is slow on the dev server with about 70 accepted chunks.
   This is fine in production, but chunk cards could be memoised if it gets in the way.
 - **Launch content:** the article and community posts (FT-12.03) are not written.
-- **A cross-site `POST` reaches the pipeline:** found by reading `apps/server/src/app.ts` for the
-  M6 design. `POST` routes parse the body with `c.req.json()` whatever its `Content-Type`, and no
-  middleware checks `Origin`. A page on any site can therefore make the browser send a `text/plain`
-  `POST /query` to `127.0.0.1:3333`. The `Host` allowlist passes it, because this is not DNS
-  rebinding, and CORS only stops the page reading the reply, so the query still runs and uses the
-  configured keys. Not fixed in the code. Planned fix: require `Content-Type: application/json` and
-  refuse a foreign `Origin` before any route (FT-13.10, decision D-25); to be guarded by TC-RMT-058
-  and TC-RMT-059.
-- **An option named `tokenEnv` would be masked as if it were a secret:** found by reading
-  `apps/server/src/redact.ts` for the M6 design. The key pattern `/key|secret|token|password|connection/i`
-  matches `tokenEnv`, so `GET /adapters` would mask the variable's *name*, and `secretsOf()` would
-  scrub that name from every response and log line. `secretsOf()` also ignores values shorter than
-  8 characters, so a short credential would not be masked at all. Nothing in release 0.1.0 uses such
-  an option, so nothing is wrong today; it blocks the remote pipeline adapter. Not fixed in the
-  code. Planned fix: TK-13.04.03, with a 16-character minimum for new credentials (decision D-21);
-  to be guarded by TC-RMT-019 and TC-RMT-020.
 - **Focus ring width is stated two ways:** FT-09.06 in the backlog says "2px focus rings at 3:1";
   the CHANGELOG and ARCHITECTURE.md §12.6 say 3 px. The backlog entry for a shipped epic was left as
   written; the code should be checked and the two brought into line.

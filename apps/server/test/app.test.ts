@@ -66,7 +66,7 @@ describe("TC-API-004 POST /query happy path", () => {
     );
     expect(res.status).toBe(200);
     const payload = InspectionPayloadSchema.parse(await readJson(res));
-    expect(payload.schemaVersion).toBe("1");
+    expect(payload.schemaVersion).toBe("2");
     expect(payload.retrievedChunks.length).toBeGreaterThan(0);
     expect(payload.retrievedChunks[0]!.source).toBe("instruments/spectrograph.md");
     const scores = payload.retrievedChunks.map((c) => c.score);
@@ -435,5 +435,32 @@ describe("TC-PRM-021 POST /tokens/count returns Claude's exact input token count
     const { app } = testApp();
     const body = await readJson(await app.request("/tokens/count", postJson(prompt)));
     expect(body.inputTokens).toBeGreaterThan(0);
+  });
+});
+
+describe("TC-RMT-003 budgetTokens is validated and refused for threshold-selecting adapters", () => {
+  const query = { query: "What value of the Hubble constant should I use?", adapterId: "sample" };
+
+  it.each([0, 1.5, 40_000])("400 naming budgetTokens for %s", async (budgetTokens) => {
+    const res = await testApp().app.request("/query", postJson({ ...query, budgetTokens }));
+    expect(res.status).toBe(400);
+    const { error } = await readJson(res);
+    expect(error.code).toBe("VALIDATION_ERROR");
+    expect(JSON.stringify(error.details)).toContain("budgetTokens");
+  });
+
+  it("400 saying the adapter selects by threshold, on both endpoints", async () => {
+    for (const path of ["/query", "/query/stream"]) {
+      const res = await testApp().app.request(path, postJson({ ...query, budgetTokens: 600 }));
+      const text = await res.text();
+      expect(text).toContain("VALIDATION_ERROR");
+      expect(text).toMatch(/budgetTokens.*sample.*selects by threshold/);
+      if (path === "/query") expect(res.status).toBe(400);
+    }
+  });
+
+  it("a run without a budget echoes none", async () => {
+    const res = await testApp().app.request("/query", postJson(query));
+    expect((await readJson(res)).request).not.toHaveProperty("budgetTokens");
   });
 });

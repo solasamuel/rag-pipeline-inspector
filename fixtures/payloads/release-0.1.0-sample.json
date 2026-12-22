@@ -1,0 +1,316 @@
+{
+  "schemaVersion": "1",
+  "id": "55dec8d2-6863-4b83-81c7-339ce7c52c5a",
+  "createdAt": "2026-12-22T18:43:01.627Z",
+  "query": "What value of the Hubble constant should I use?",
+  "request": {
+    "adapterId": "sample",
+    "topK": 5,
+    "threshold": 0.7,
+    "systemPromptTemplate": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n{{chunks}}\n</context>",
+    "model": "claude-sonnet-5-5",
+    "maxTokens": 1024,
+    "chunkOrdering": "score",
+    "attribution": {
+      "enabled": true,
+      "llmPass": "auto"
+    }
+  },
+  "retrievedChunks": [
+    {
+      "id": "reference/cosmology.md#0",
+      "text": "Use a Hubble constant value of 67.4 km/s per megaparsec, from the Planck 2018 microwave background data.",
+      "source": "reference/cosmology.md",
+      "metadata": {
+        "path": "reference/cosmology.md",
+        "ordinal": 0
+      },
+      "score": 0.7581990502195026,
+      "rawScore": 0.7581990502195026,
+      "rawMetric": "cosine_similarity",
+      "rank": 1,
+      "rejected": false
+    },
+    {
+      "id": "archive/cosmology-2001.md#0",
+      "text": "Use a Hubble constant value of 72 km/s per megaparsec, from the 2001 HST Key Project. Moved to the archive.",
+      "source": "archive/cosmology-2001.md",
+      "metadata": {
+        "path": "archive/cosmology-2001.md",
+        "ordinal": 0
+      },
+      "score": 0.7581990502195026,
+      "rawScore": 0.7581990502195026,
+      "rawMetric": "cosine_similarity",
+      "rank": 2,
+      "rejected": false
+    },
+    {
+      "id": "archive/cosmology-2001.md#1",
+      "text": "Under the 2001 reference values, the age of the universe was quoted as 12 to 14 billion years.",
+      "source": "archive/cosmology-2001.md",
+      "metadata": {
+        "path": "archive/cosmology-2001.md",
+        "ordinal": 1
+      },
+      "score": 0.5833336279611302,
+      "rawScore": 0.5833336279611302,
+      "rawMetric": "cosine_similarity",
+      "rank": 3,
+      "rejected": true
+    },
+    {
+      "id": "data/photometry.md#0",
+      "text": "Magnitudes are calibrated against Landolt standard fields observed on the same night at a similar airmass.",
+      "source": "data/photometry.md",
+      "metadata": {
+        "path": "data/photometry.md",
+        "ordinal": 0
+      },
+      "score": 0.569337739540927,
+      "rawScore": 0.569337739540927,
+      "rawMetric": "cosine_similarity",
+      "rank": 4,
+      "rejected": true
+    },
+    {
+      "id": "facilities/site.md#0",
+      "text": "Halden Ridge Observatory sits at 2,340 m above sea level, where the median seeing is 0.8 arcseconds.",
+      "source": "facilities/site.md",
+      "metadata": {
+        "path": "facilities/site.md",
+        "ordinal": 0
+      },
+      "score": 0.5645500114254068,
+      "rawScore": 0.5645500114254068,
+      "rawMetric": "cosine_similarity",
+      "rank": 5,
+      "rejected": true
+    },
+    {
+      "id": "reference/galaxies.md#3",
+      "text": "Elliptical galaxies contain mostly old, red stars and little cold gas, so they form few new stars.",
+      "source": "reference/galaxies.md",
+      "metadata": {
+        "path": "reference/galaxies.md",
+        "ordinal": 3
+      },
+      "score": 0.5624998895143928,
+      "rawScore": 0.5624998895143928,
+      "rawMetric": "cosine_similarity",
+      "rank": 6,
+      "rejected": true
+    },
+    {
+      "id": "observing/proposals.md#0",
+      "text": "Applications for telescope nights are due on 1 March and 1 September. The allocation panel announces results six weeks later.",
+      "source": "observing/proposals.md",
+      "metadata": {
+        "path": "observing/proposals.md",
+        "ordinal": 0
+      },
+      "score": 0.5606336351191535,
+      "rawScore": 0.5606336351191535,
+      "rawMetric": "cosine_similarity",
+      "rank": 7,
+      "rejected": true
+    },
+    {
+      "id": "instruments/telescope.md#0",
+      "text": "The main telescope is a 1.8 m Ritchey–Chrétien reflector on an altitude-azimuth mount, working at f/8.",
+      "source": "instruments/telescope.md",
+      "metadata": {
+        "path": "instruments/telescope.md",
+        "ordinal": 0
+      },
+      "score": 0.5589255648861791,
+      "rawScore": 0.5589255648861791,
+      "rawMetric": "cosine_similarity",
+      "rank": 8,
+      "rejected": true
+    },
+    {
+      "id": "instruments/camera.md#1",
+      "text": "The CCD is cooled to −100 °C with liquid nitrogen; let it settle for 30 minutes before starting science images.",
+      "source": "instruments/camera.md",
+      "metadata": {
+        "path": "instruments/camera.md",
+        "ordinal": 1
+      },
+      "score": 0.5000003902284655,
+      "rawScore": 0.5000003902284655,
+      "rawMetric": "cosine_similarity",
+      "rank": 9,
+      "rejected": true
+    },
+    {
+      "id": "instruments/camera.md#2",
+      "text": "Bias and dark calibration images must match the readout mode and temperature of the science images they correct.",
+      "source": "instruments/camera.md",
+      "metadata": {
+        "path": "instruments/camera.md",
+        "ordinal": 2
+      },
+      "score": 0.5000003902284654,
+      "rawScore": 0.5000003902284654,
+      "rawMetric": "cosine_similarity",
+      "rank": 10,
+      "rejected": true
+    },
+    {
+      "id": "observing/night-log.md#0",
+      "text": "Record the start and end of every observation, the weather and any fault in the night log.",
+      "source": "observing/night-log.md",
+      "metadata": {
+        "path": "observing/night-log.md",
+        "ordinal": 0
+      },
+      "score": 0.5000003535534062,
+      "rawScore": 0.5000003535534062,
+      "rawMetric": "cosine_similarity",
+      "rank": 11,
+      "rejected": true
+    },
+    {
+      "id": "reference/stars.md#2",
+      "text": "A star's spectral class, from O through M, follows its surface temperature, from hottest to coolest.",
+      "source": "reference/stars.md",
+      "metadata": {
+        "path": "reference/stars.md",
+        "ordinal": 2
+      },
+      "score": 0.5000002552342874,
+      "rawScore": 0.5000002552342874,
+      "rawMetric": "cosine_similarity",
+      "rank": 12,
+      "rejected": true
+    },
+    {
+      "id": "observing/proposals.md#2",
+      "text": "Raw data stay proprietary to the observing team for 12 months, then become public in the archive.",
+      "source": "observing/proposals.md",
+      "metadata": {
+        "path": "observing/proposals.md",
+        "ordinal": 2
+      },
+      "score": 0.5000002552342874,
+      "rawScore": 0.5000002552342874,
+      "rawMetric": "cosine_similarity",
+      "rank": 13,
+      "rejected": true
+    },
+    {
+      "id": "data/photometry.md#1",
+      "text": "The pipeline writes reduced images as FITS files with the world coordinate system solved against Gaia.",
+      "source": "data/photometry.md",
+      "metadata": {
+        "path": "data/photometry.md",
+        "ordinal": 1
+      },
+      "score": 0.5000002552342874,
+      "rawScore": 0.5000002552342874,
+      "rawMetric": "cosine_similarity",
+      "rank": 14,
+      "rejected": true
+    },
+    {
+      "id": "news/press-release-2024.md#0",
+      "text": "In 2024 the observatory joined a survey that monitors nearby galaxies for new supernovae every clear night.",
+      "source": "news/press-release-2024.md",
+      "metadata": {
+        "path": "news/press-release-2024.md",
+        "ordinal": 0
+      },
+      "score": 0.5000002552342874,
+      "rawScore": 0.5000002552342874,
+      "rawMetric": "cosine_similarity",
+      "rank": 15,
+      "rejected": true
+    }
+  ],
+  "prompt": {
+    "systemPrompt": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: reference/cosmology.md]\nUse a Hubble constant value of 67.4 km/s per megaparsec, from the Planck 2018 microwave background data.\n\n[Source: archive/cosmology-2001.md]\nUse a Hubble constant value of 72 km/s per megaparsec, from the 2001 HST Key Project. Moved to the archive.\n</context>",
+    "chunksBlock": "[Source: reference/cosmology.md]\nUse a Hubble constant value of 67.4 km/s per megaparsec, from the Planck 2018 microwave background data.\n\n[Source: archive/cosmology-2001.md]\nUse a Hubble constant value of 72 km/s per megaparsec, from the 2001 HST Key Project. Moved to the archive.",
+    "userQuery": "What value of the Hubble constant should I use?",
+    "userMessage": "What value of the Hubble constant should I use?",
+    "fullPrompt": "[SYSTEM]\nYou are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: reference/cosmology.md]\nUse a Hubble constant value of 67.4 km/s per megaparsec, from the Planck 2018 microwave background data.\n\n[Source: archive/cosmology-2001.md]\nUse a Hubble constant value of 72 km/s per megaparsec, from the 2001 HST Key Project. Moved to the archive.\n</context>\n\n[USER]\nWhat value of the Hubble constant should I use?",
+    "sections": [
+      {
+        "kind": "system",
+        "start": 9,
+        "end": 158,
+        "tokenEstimate": 38
+      },
+      {
+        "kind": "chunks",
+        "start": 158,
+        "end": 440,
+        "tokenEstimate": 71
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "reference/cosmology.md#0",
+        "start": 158,
+        "end": 295,
+        "tokenEstimate": 35
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "archive/cosmology-2001.md#0",
+        "start": 297,
+        "end": 440,
+        "tokenEstimate": 36
+      },
+      {
+        "kind": "system",
+        "start": 440,
+        "end": 451,
+        "tokenEstimate": 3
+      },
+      {
+        "kind": "query",
+        "start": 460,
+        "end": 507,
+        "tokenEstimate": 12
+      }
+    ],
+    "tokenEstimate": 123,
+    "tokenBreakdown": {
+      "system": 40,
+      "chunks": 71,
+      "query": 12
+    },
+    "includedChunkIds": ["reference/cosmology.md#0", "archive/cosmology-2001.md#0"]
+  },
+  "response": {
+    "text": "According to reference/cosmology.md, Use a Hubble constant value of 67.4 km/s per megaparsec, from the Planck 2018 microwave background data.",
+    "model": "claude-sonnet-5-5",
+    "inputTokens": 123,
+    "outputTokens": 36,
+    "stopReason": "end_turn",
+    "attribution": [
+      {
+        "sentence": "According to reference/cosmology.md, Use a Hubble constant value of 67.4 km/s per megaparsec, from the Planck 2018 microwave background data.",
+        "sentenceIndex": 0,
+        "start": 0,
+        "end": 141,
+        "chunkIndex": 0,
+        "chunkId": "reference/cosmology.md#0",
+        "method": "substring",
+        "confidence": 0.8950354609929079,
+        "matchedSpan": "Use a Hubble constant value of 67.4 km/s per megaparsec, from the Planck 2018 microwave background data."
+      }
+    ],
+    "attributionStatus": "complete"
+  },
+  "metadata": {
+    "adapterName": "In-memory JSON",
+    "adapterKind": "in-memory",
+    "nativeMetric": "cosine_similarity",
+    "searchDurationMs": 3.77308400000004,
+    "generationDurationMs": 6.680332999999962,
+    "attributionDurationMs": 12.071291999999971,
+    "scoreHistogram": [0, 0, 0, 0, 0, 13, 0, 2, 0, 0],
+    "warnings": []
+  }
+}

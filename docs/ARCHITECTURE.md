@@ -457,7 +457,7 @@ Error envelope (all non-2xx):
 
 Error codes: `VALIDATION_ERROR`, `ADAPTER_NOT_FOUND`, `ADAPTER_CONNECT_FAILED`, `RETRIEVAL_FAILED`, `EMBEDDING_FAILED`, `EMBEDDING_DIMENSION_MISMATCH`, `GENERATION_FAILED`, `UPSTREAM_TIMEOUT`, `RATE_LIMITED`, `HOST_NOT_ALLOWED` (403, `Host` header not on the allowlist), `NOT_FOUND` (404, no such route or file), `INTERNAL_ERROR`.
 
-M6 adds two codes: `ORIGIN_NOT_ALLOWED` (403, an `Origin` header that is neither same-origin nor in `corsOrigins`) and `LOCAL_ONLY_VIOLATION` (403, a request that would send content to a public endpoint under local-only mode, §12.8.3). `POST` routes also require `Content-Type: application/json`; anything else is `415 VALIDATION_ERROR` before the body is parsed (§12.2, D-25). Remote pipelines add no codes and no routes (D-26).
+M6 adds two codes: `ORIGIN_NOT_ALLOWED` (403, an `Origin` header that is neither same-origin nor in `corsOrigins`) and `LOCAL_ONLY_VIOLATION` (403, a request that would send content to a public endpoint under local-only mode, §12.8.3). `POST` routes also require `Content-Type: application/json`; anything else is `415 VALIDATION_ERROR` before the body is parsed (§12.2, D-25). A `POST` with no body, such as `/adapters/:id/connect`, needs no `Content-Type`. Remote pipelines add no codes and no routes (D-26).
 
 Research mode (§20, optional) adds routes under `/research/*`. They are registered only when research mode is on and are `404 NOT_FOUND` otherwise.
 
@@ -723,7 +723,7 @@ This is a local tool that handles **customer data and credentials**; treat it ac
 
 Added in M6. None of these relaxes a rule above.
 
-- **Inbound.** `POST` routes require `Content-Type: application/json`, and a request whose `Origin` is neither same-origin nor in `corsOrigins` is refused before any route runs, so a page on another site cannot make the browser trigger a run (D-25). Release 0.1.0 does neither; this is an open issue in [issues-and-resolutions.md](./issues-and-resolutions.md). The checks cover every route, including any added later.
+- **Inbound.** `POST` routes require `Content-Type: application/json`, and a request whose `Origin` is neither same-origin nor in `corsOrigins` is refused before any route runs, so a page on another site cannot make the browser trigger a run (D-25). Release 0.1.0 does neither; see [issues-and-resolutions.md](./issues-and-resolutions.md). The checks cover every route, including any added later.
 - **Outbound.** Calls to operator-configured addresses — remote pipelines, embedding endpoints, model servers — follow one outbound request policy: configured origin only, no redirects, capped responses, HTTPS off loopback (§12.8.2).
 - **Local-only mode** refuses every public endpoint, by one definition (§12.8.3).
 - **Remote pipelines are private by default.** Their chunks go to a generation provider only when it is on a loopback or private address; nothing is sent to Claude unless the operator opts in (§12.8.4, D-24).
@@ -1079,9 +1079,12 @@ interface RemotePipelineProfile {
   readonly id: string;                         // "jalingo-v1"
   readonly apiMajor: string;                   // "1"
   readonly paths: { health: string; search: string };   // constants, never built from input
+  apiVersionOf(json: unknown): string | undefined;      // read before the schema, so a new major is named
   buildSearchBody(query: string, budgetTokens: number | undefined): unknown;
   parseHealth(json: unknown): RemoteHealth;             // zod; throws on mismatch
-  parseSearch(json: unknown): RemotePipelineResult;     // zod; neutral form below
+  parseSearch(json: unknown, warn: (message: string) => void): RemotePipelineResult;
+                                                        // zod; neutral form below; throws on the "fail"
+                                                        // checks, warns on unknown reasons and undecided chunks
 }
 
 interface RemoteHealth {
@@ -1092,6 +1095,7 @@ interface RemoteHealth {
   pack: PackRule;
   budget: { unit: "tokens"; default: number; min: number; max: number };
   embeddingModel?: string;
+  tokeniser?: string;
   corpus?: { kind: string; id: string };   // "seeded-test" for a research instance (§20.1)
 }
 
@@ -1101,6 +1105,7 @@ interface RemotePipelineResult {
   query: string;
   budgetTokens: number;
   tokensUsed: number;
+  stageCounts: Record<string, number>;         // candidates per stage list, as returned
   candidates: RemoteCandidate[];               // one per fused chunk, in fused order
 }
 
@@ -1204,6 +1209,12 @@ interface SearchContext {
   warn: (message: string) => void;
   signal?: AbortSignal;
   reportPipeline?: (info: RetrievalPipelineInfo) => void;   // same pattern as warn
+  traceId?: string;                            // the run's id, sent as the adapter's trace header (§12.8.5)
+}
+
+interface VectorStoreAdapter {
+  // … §6.1 members unchanged …
+  readonly contentEgress?: "private" | "skip" | "any";   // the adapter's `generation` option (§12.8.4)
 }
 
 interface StageDescriptor {
@@ -1388,7 +1399,7 @@ function packToBudget(
 | Older builds | Release 0.1.0 given a `"2"` file rejects it with its existing "unsupported export version" message — the behaviour `schemaVersion` was added for. |
 | Other files | A research export (§20.4) carries the same `schemaVersion` and `kind: "research-batch"`; the inspection importer rejects it by kind. |
 
-- `InspectionPayloadSchema` is a union of the version 1 schema (unchanged) and the version 2 schema. When `metadata.pipeline` is present, version 2 requires `provenance` on every chunk and checks invariants 3′, 4′ and 8. Pipeline data in a file marked `"1"` is rejected.
+- `InspectionPayloadSchema` is one object schema that reads both versions, so its inferred type is the `InspectionPayload` interface of §18.5. A file marked `"1"` may hold none of the version 2 members: pipeline data, a budget, a skipped response, provider data or a `rank_fusion` metric in it is rejected, naming the member. When `metadata.pipeline` is present, version 2 requires `provenance` on every chunk and checks invariants 3′ and 8, and that the packed chunks' tokens do not exceed `pipeline.budget.used` (the remote side's figure, which includes any per-chunk overhead). That the total is within the budget is checked by the contract suite (4′), not by the schema: a remote packer that overshoots is reported with a warning (§18.3), and its payload must still load.
 - History stores version 2 entries under the same 10-entry / ~5 MB guard. A remote run carries the text of every candidate (about 40), not only the packed ones.
 - The export dialog adds, for remote runs: "This file contains note text, paths, tags and content hashes from the remote index." No file contains the URL, host name or token.
 
@@ -1429,7 +1440,7 @@ function packToBudget(
 
 - From the environment only (§18.2; §12.8.2, rule 8); never in the config file, `AdapterConfig.options`, `/adapters`, payloads, exports, stream events or logs. `/adapters` returns `tokenEnv` (the variable's name) and `tokenSet: true | false`.
 - `secretsOf()` includes every resolved adapter token, so the existing scrubber masks it in every log line, JSON response and SSE event, including when the remote side echoes it in an error body.
-- `redact.ts` must treat option keys ending in `Env` as names, not secrets. Today its key pattern matches `tokenEnv`, so the variable's name would be masked and scrubbed; this is recorded as an open issue in [issues-and-resolutions.md](./issues-and-resolutions.md) and fixed by TK-13.04.03.
+- `redact.ts` must treat option keys ending in `Env` as names, not secrets. Release 0.1.0's key pattern matches `tokenEnv`, so the variable's name would have been masked and scrubbed ([issues-and-resolutions.md](./issues-and-resolutions.md), TK-13.04.03).
 
 **Data.**
 
@@ -1469,6 +1480,7 @@ No new error codes. The remote base URL's host may appear in messages (it is the
 - **Recorded responses** (`TD-REMOTE-RECORDED`, `fixtures/remote-pipeline/jalingo-v1/*.json`): health and search responses recorded from a real instance at budgets 300, 600 and 1200, used to prove that the profile's schema, the mapping and `packToBudget` match the real Go implementation and not only the TypeScript reference. They are recorded **only from the seeded research vault, never from a personal vault**; `scripts/record-remote-fixtures.ts` replaces the host name, refuses to write a file that contains the token, and checks every path against the seeded vault's manifest.
 - The contract suite, parameterised by selection rule, runs against `RemotePipelineAdapter` backed by the fake.
 - The fake records request headers, so tests can assert the trace header and the absence of any other optional header (§12.8.2).
+- **Test mode** (`RPI_TEST_MODE=1`) serves every configured `remote-pipeline` adapter in-process from the fake over the seeded corpus, as it replaces embeddings with `fake:256`: no token is needed and no request leaves the process. Playwright runs the app in test mode with a config file that adds a `remote-pipeline` adapter, rather than starting a separate listener in a global setup.
 
 ### 18.15 Accessibility
 

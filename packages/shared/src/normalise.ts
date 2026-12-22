@@ -41,6 +41,36 @@ export function normaliseScore(
   }
 }
 
+/**
+ * Maps the final fused scores of one run onto [0, 1] by min–max (ARCHITECTURE §18.6, D-19).
+ * A fused score is not a similarity: the result is relative to this candidate set, the best
+ * candidate always 1 and the last always 0. Order and ties are preserved. Equal values, and a
+ * single candidate, map to 1. A non-finite value maps to 0 and is left out of the range.
+ */
+export function normaliseFused(
+  finals: readonly number[],
+  { onWarning }: Pick<NormaliseOptions, "onWarning"> = {},
+): { scores: number[]; min: number; max: number } {
+  const finite = finals.filter(Number.isFinite);
+  if (finite.length < finals.length) {
+    onWarning?.("The pipeline returned a non-finite fused score; treated as 0");
+  }
+  if (finite.length === 0) return { scores: finals.map(() => 0), min: 0, max: 0 };
+  let min = finite[0]!;
+  let max = finite[0]!;
+  for (const value of finite) {
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
+  const range = max - min;
+  const scores = finals.map((value) => {
+    if (!Number.isFinite(value)) return 0;
+    if (value === max || range === 0 || !Number.isFinite(range)) return value === max ? 1 : 0;
+    return Math.min(1, Math.max(0, (value - min) / range));
+  });
+  return { scores, min, max };
+}
+
 /** Collects warnings once each, in first-seen order. */
 export function createWarningCollector() {
   const seen = new Set<string>();

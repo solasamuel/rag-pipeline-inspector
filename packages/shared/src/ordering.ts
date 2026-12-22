@@ -14,6 +14,13 @@ export function orderChunks<T extends RetrievedChunk>(
   switch (ordering) {
     case "score":
       return byScore;
+    case "pipeline":
+      // Stable: chunks without a pack position keep their score order, after the packed ones.
+      return byScore.sort(
+        (a, b) =>
+          (a.provenance?.pack.order ?? Number.POSITIVE_INFINITY) -
+          (b.provenance?.pack.order ?? Number.POSITIVE_INFINITY),
+      );
     case "reverse_score":
       return byScore.reverse();
     case "document":
