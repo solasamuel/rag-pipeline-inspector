@@ -310,7 +310,6 @@ describe("TC-LGN-010 only the fixed header set is sent", () => {
       [
         "accept",
         "authorization",
-        "content-length",
         "content-type",
         "user-agent",
         "x-jalingo-trace-id",

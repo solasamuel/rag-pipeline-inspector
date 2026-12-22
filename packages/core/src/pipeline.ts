@@ -285,6 +285,7 @@ export async function runInspection(
         model: request.model,
         maxTokens: request.maxTokens,
         onDelta: (text) => onEvent({ event: "delta", data: { text } }),
+        traceId: id,
         ...(signal ? { signal } : {}),
       });
     } catch (cause) {

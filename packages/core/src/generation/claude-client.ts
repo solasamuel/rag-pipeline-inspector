@@ -23,6 +23,8 @@ export interface GenerateInput {
   temperature?: number;
   signal?: AbortSignal;
   onDelta?: (text: string) => void;
+  /** The run's id, for providers configured with a trace header (§12.8.5). Claude ignores it. */
+  traceId?: string;
 }
 
 export interface GenerateResult {
