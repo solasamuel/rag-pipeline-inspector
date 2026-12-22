@@ -16,6 +16,16 @@ export function describeAdapterContract(name: string, setup: () => Promise<Vecto
       adapter = await setup();
     });
 
+    it("TC-RMT-002 a threshold-selecting adapter declares none of the pipeline capabilities", () => {
+      const capabilities = adapter.capabilities();
+      if (capabilities.selection === "budget") return;
+      for (const key of Object.keys(capabilities)) {
+        expect(["nativeMetric", "supportsRejected", "maxTopK", "embeddingDimensions"]).toContain(
+          key,
+        );
+      }
+    });
+
     it("TC-ADP-001 sorts by score descending with 1-based ranks", async () => {
       const results = await search(5, 0.5);
       expect(results.length).toBeGreaterThan(1);
