@@ -25,6 +25,12 @@ All notable changes to this project are documented here. The format follows
   shared packer (`packToBudget`) re-packs a run's candidates to a token budget under the rule the
   remote pipeline declares. With scores included in the prompt, a fused score is written as
   `fused`, not `score`.
+- A `remote-pipeline` adapter with the `jalingo-v1` profile. It checks the inspection API's health
+  and version at connect, sends `{ query, budget, include_text: true }`, and maps every fused
+  candidate to a chunk with its stage ranks and raw scores, its fusion arithmetic and the pack
+  decision: packed chunks are accepted, dropped chunks rejected with a reason. Responses are
+  cross-checked: contradictions that would make the payload wrong fail the run, the rest add a
+  warning. Failures name a cause and a hint; searches are never retried.
 - For contributors: a seeded remote-pipeline corpus (`fixtures/remote-pipeline/`), a reference
   pipeline and a fake remote pipeline in `@rpi/testing`, so remote-pipeline tests run offline.
   `pnpm fixtures:remote` records responses from a seeded research instance and refuses to write a
