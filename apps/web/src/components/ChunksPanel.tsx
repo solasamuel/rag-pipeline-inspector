@@ -1,26 +1,44 @@
-import { useState } from "react";
-import { selectChunks } from "@rpi/shared";
-import type { ChunkSelection, InspectionPayload, RetrievedChunk } from "@rpi/shared";
+import { useEffect, useRef, useState } from "react";
+import { contextWindowFor, selectByBudget, selectChunks } from "@rpi/shared";
+import type { BudgetPreview, ChunkSelection, InspectionPayload, RetrievedChunk } from "@rpi/shared";
+import { BUDGET_STEP, BudgetSlider } from "./BudgetSlider";
+import { PackingMeter } from "./PackingMeter";
 import { colourFor } from "../attribution-palette";
+import { Abbr, fusedRawLine, MetricName, ProvenanceTable, StageBadges } from "./Provenance";
 import { RejectedSection } from "./RejectedSection";
+import type { PackerDropContext } from "./RejectedSection";
 import { ScoreBar } from "./ScoreBar";
-import { ScoreHistogram } from "./ScoreHistogram";
+import { DecisionHistogram, ScoreHistogram } from "./ScoreHistogram";
+import { StageTable } from "./StageTable";
 import { ThresholdSlider } from "./ThresholdSlider";
 
 const PREVIEW_CHARS = 100;
 
 const formatValue = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
 
+/**
+ * A pipeline's heading path and tags are lists of strings: shown as written, so that what the
+ * remote side sent is what the user reads (JSON would escape quotes and backslashes).
+ */
+const formatPipelineValue = (value: unknown) =>
+  Array.isArray(value) && value.every((item) => typeof item === "string")
+    ? value.join(" · ")
+    : formatValue(value);
+
 function ChunkCard({
   chunk,
   injectedIndex,
   highlighted,
+  packer,
 }: {
   chunk: RetrievedChunk;
   /** Position in the executed prompt; matches the response's attribution badges. */
   injectedIndex: number;
   highlighted: boolean;
+  /** Budget runs: the stages and the budget the provenance is read against. */
+  packer?: PackerDropContext | undefined;
 }) {
+  const provenance = packer ? chunk.provenance : undefined;
   const [expanded, setExpanded] = useState(false);
   const preview =
     chunk.text.length > PREVIEW_CHARS ? `${chunk.text.slice(0, PREVIEW_CHARS)}…` : chunk.text;
@@ -42,20 +60,41 @@ function ChunkCard({
           </span>
         )}
         <span className="source">{chunk.source}</span>
-        <ScoreBar score={chunk.score} />
+        {provenance && packer && (
+          <>
+            <span className="decision">Packed</span>
+            <StageBadges chunk={chunk} stages={packer.stages} />
+          </>
+        )}
+        <ScoreBar score={chunk.score} kind={chunk.rawMetric} />
       </header>
+      {provenance && packer && (
+        <>
+          <p className="raw-score fused-note">
+            <span>rank fusion — not a similarity</span>
+            <span>{fusedRawLine(provenance)}</span>
+          </p>
+          <ProvenanceTable
+            chunk={chunk}
+            stages={packer.stages}
+            budgetTokens={packer.budgetTokens}
+          />
+        </>
+      )}
       {expanded ? (
         <div className="chunk-details">
           <p className="chunk-text">{chunk.text}</p>
-          <p className="raw-score">
-            raw {chunk.rawScore.toFixed(3)} ({chunk.rawMetric})
-          </p>
+          {!provenance && (
+            <p className="raw-score">
+              raw {chunk.rawScore.toFixed(3)} ({chunk.rawMetric})
+            </p>
+          )}
           {Object.keys(chunk.metadata).length > 0 && (
             <dl className="metadata">
               {Object.entries(chunk.metadata).map(([key, value]) => (
                 <div key={key}>
                   <dt>{key}</dt>
-                  <dd>{formatValue(value)}</dd>
+                  <dd>{provenance ? formatPipelineValue(value) : formatValue(value)}</dd>
                 </div>
               ))}
             </dl>
@@ -76,13 +115,36 @@ function ChunkCard({
   );
 }
 
+/** Chunks as the client previews them; `budget` is set for a run that selected by budget. */
+export type PanelSelection = ChunkSelection & { budget?: BudgetPreview | undefined };
+
+const APPROXIMATE_PREFIX = "Budget preview is approximate: ";
+
+/** The executed partition, as the server returned it. */
+function executedSelection(payload: InspectionPayload): PanelSelection {
+  const { pipeline } = payload.metadata;
+  const budgetTokens = payload.request.budgetTokens;
+  if (pipeline && budgetTokens !== undefined) {
+    const { chunks, accepted, rejected, cappedByTopK, ...budget } = selectByBudget(
+      payload.retrievedChunks,
+      budgetTokens,
+      pipeline.pack,
+      { executed: true },
+    );
+    return { chunks, accepted, rejected, cappedByTopK, budget: { ...budget, executed: true } };
+  }
+  return selectChunks(payload.retrievedChunks, payload.request);
+}
+
 export interface ChunksPanelProps {
   payload?: InspectionPayload | undefined;
-  /** Chunks re-partitioned at the client threshold; defaults to the executed partition. */
-  selection?: ChunkSelection | undefined;
+  /** Chunks re-partitioned at the client threshold or budget; defaults to the executed partition. */
+  selection?: PanelSelection | undefined;
   /** Client threshold; defaults to the executed threshold. */
   threshold?: number | undefined;
   onThresholdChange?: ((threshold: number) => void) | undefined;
+  /** Budget-selecting runs: moving the budget slider. */
+  onBudgetChange?: ((budgetTokens: number) => void) | undefined;
   /** Chunk behind the hovered or focused response sentence. */
   highlightedChunkId?: string | undefined;
 }
@@ -92,24 +154,29 @@ export function ChunksPanel({
   selection,
   threshold,
   onThresholdChange,
+  onBudgetChange,
   highlightedChunkId,
 }: ChunksPanelProps) {
+  const shown = payload && (selection ?? executedSelection(payload));
   return (
     <section className="panel" aria-labelledby="chunks-title">
       <h2 id="chunks-title">
-        Retrieved chunks{" "}
-        {payload && (
-          <span className="count">
-            {(selection ?? selectChunks(payload.retrievedChunks, payload.request)).accepted.length}
-          </span>
-        )}
+        Retrieved chunks {shown && <span className="count">{shown.accepted.length}</span>}
       </h2>
-      {!payload ? (
+      {!payload || !shown ? (
         <p className="empty">Run a query to see retrieved chunks.</p>
+      ) : shown.budget ? (
+        <BudgetBody
+          payload={payload}
+          selection={shown}
+          budget={shown.budget}
+          onBudgetChange={onBudgetChange}
+          highlightedChunkId={highlightedChunkId}
+        />
       ) : (
         <PanelBody
           payload={payload}
-          selection={selection ?? selectChunks(payload.retrievedChunks, payload.request)}
+          selection={shown}
           threshold={threshold ?? payload.request.threshold}
           onThresholdChange={onThresholdChange}
           highlightedChunkId={highlightedChunkId}
@@ -172,6 +239,152 @@ function PanelBody({
         />
       ))}
       <RejectedSection rejected={rejected} />
+    </>
+  );
+}
+
+/** Panel 1 for a run where a remote packer chose the chunks by token budget (ARCHITECTURE §18.9). */
+function BudgetBody({
+  payload,
+  selection: { accepted, rejected },
+  budget,
+  onBudgetChange,
+  highlightedChunkId,
+}: {
+  payload: InspectionPayload;
+  selection: PanelSelection;
+  budget: BudgetPreview;
+  onBudgetChange?: ((budgetTokens: number) => void) | undefined;
+  highlightedChunkId?: string | undefined;
+}) {
+  const pipeline = payload.metadata.pipeline!;
+  const executedBudget = payload.request.budgetTokens!;
+  // Beyond the tokens of every re-packable candidate nothing can change.
+  const max = Math.max(
+    Math.min(pipeline.budget.max, Math.ceil(budget.repackableTokens / BUDGET_STEP) * BUDGET_STEP),
+    executedBudget,
+    pipeline.budget.min,
+  );
+  const approximateReason = payload.metadata.warnings
+    .find((w) => w.startsWith(APPROXIMATE_PREFIX))
+    ?.slice(APPROXIMATE_PREFIX.length);
+  const window = contextWindowFor(payload.request.model);
+  const lists = pipeline.stages.map((stage) => `${stage.limit} ${stage.id}`).join(" + ");
+  const packer: PackerDropContext = {
+    stages: pipeline.stages,
+    budgetTokens: budget.budgetTokens,
+    nextInLine: budget.nextInLine,
+  };
+  const valueText = budgetValueText(budget.budgetTokens, accepted.length, budget.tokensUsed);
+  return (
+    <>
+      <p className="pipeline-line">
+        <Hybrid pipeline={pipeline} />
+      </p>
+      <BudgetAnnouncer budgetTokens={budget.budgetTokens} text={valueText} />
+      <div className="retrieval-controls">
+        <DecisionHistogram
+          decisions={[
+            ...accepted.map((chunk) => ({ score: chunk.score, packed: true })),
+            ...rejected.map((chunk) => ({ score: chunk.score, packed: false })),
+          ]}
+        />
+        {onBudgetChange && (
+          <BudgetSlider
+            value={budget.budgetTokens}
+            min={pipeline.budget.min}
+            max={max}
+            packedCount={accepted.length}
+            tokensUsed={budget.tokensUsed}
+            onChange={onBudgetChange}
+          />
+        )}
+        <PackingMeter packed={accepted} budget={budget} />
+      </div>
+      {pipeline.repack === "approximate" && !budget.executed && (
+        <p className="hint-note">
+          approximate — the client packer does not reproduce the remote packer for this run
+          {approximateReason ? `: ${approximateReason}` : ""}. Re-run to have the remote pipeline
+          pack at this budget.
+        </p>
+      )}
+      {budget.everyCandidatePacked && (
+        <p className="hint-note">
+          Every candidate the pipeline returned is packed. The candidate lists are fixed by the
+          remote pipeline ({lists}), so a larger budget cannot add chunks.
+        </p>
+      )}
+      {budget.budgetTokens + payload.request.maxTokens > window && (
+        <p className="hint-note">
+          Advisory: a budget of {budget.budgetTokens} tokens plus a max output of{" "}
+          {payload.request.maxTokens} tokens is more than the model&apos;s context window of{" "}
+          {window} tokens. The budget is counted with the remote pipeline&apos;s tokeniser and the
+          window with the model&apos;s, so the figures come from different tokenisers.
+        </p>
+      )}
+      {accepted.length === 0 && <p className="empty">No chunk fits the budget.</p>}
+      {accepted.map((chunk: RetrievedChunk) => (
+        <ChunkCard
+          key={chunk.id}
+          chunk={chunk}
+          injectedIndex={payload.prompt.includedChunkIds.indexOf(chunk.id)}
+          highlighted={chunk.id === highlightedChunkId}
+          packer={packer}
+        />
+      ))}
+      <RejectedSection rejected={rejected} packer={packer} />
+      <StageTable
+        candidates={[...accepted, ...rejected]}
+        stages={pipeline.stages}
+        tokensUsed={budget.tokensUsed}
+        budgetTokens={budget.budgetTokens}
+      />
+    </>
+  );
+}
+
+const ANNOUNCE_AFTER_MS = 500;
+
+/** The slider's value text, also announced once the value settles. */
+const budgetValueText = (budgetTokens: number, packed: number, used: number) =>
+  `Budget ${budgetTokens} tokens, ${packed} chunk${packed === 1 ? "" : "s"} packed, ${used} tokens used`;
+
+/**
+ * A polite live region that speaks the re-pack summary once per settled budget, not once per key
+ * press (WCAG 4.1.3). Silent until the budget first changes.
+ */
+function BudgetAnnouncer({ budgetTokens, text }: { budgetTokens: number; text: string }) {
+  const [spoken, setSpoken] = useState("");
+  const initial = useRef(budgetTokens);
+  useEffect(() => {
+    if (budgetTokens === initial.current && spoken === "") return;
+    const timer = setTimeout(() => setSpoken(text), ANNOUNCE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [budgetTokens, text, spoken]);
+  return (
+    <p className="visually-hidden" aria-live="polite">
+      {spoken}
+    </p>
+  );
+}
+
+type PipelineInfo = NonNullable<InspectionPayload["metadata"]["pipeline"]>;
+
+/** One line naming the stages and the fusion; the first place Panel 1 uses BM25 and RRF. */
+function Hybrid({ pipeline }: { pipeline: PipelineInfo }) {
+  const boosts = pipeline.fusion.boosts.map((name) => `${name} boost`).join(" and ");
+  return (
+    <>
+      Hybrid retrieval:{" "}
+      {pipeline.stages.map((stage, i) => (
+        <span key={stage.id}>
+          {i > 0 && (i === pipeline.stages.length - 1 ? " and " : ", ")}a {stage.kind} list (
+          <MetricName stage={stage} />, top {stage.limit})
+        </span>
+      ))}
+      , fused by <Abbr>RRF</Abbr>
+      {pipeline.fusion.k !== undefined ? ` (k = ${pipeline.fusion.k})` : ""}
+      {boosts ? ` with a ${boosts}` : ""}, then packed into the budget.
     </>
   );
 }

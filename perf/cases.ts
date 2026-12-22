@@ -8,7 +8,13 @@ import {
   EmbeddingCache,
   FakeEmbeddingProvider,
   FileDirectoryAdapter,
+  RemotePipelineAdapter,
 } from "../packages/core/src";
+import {
+  createFakeRemotePipeline,
+  SYNTHETIC_QUERY,
+  syntheticRemoteCorpus,
+} from "../packages/testing/src";
 import type { EmbeddingProvider } from "../packages/core/src";
 import { createApp } from "../apps/server/src/app";
 import { loadConfig } from "../apps/server/src/config";
@@ -32,6 +38,41 @@ function seeded(seed: number) {
 }
 
 const REPO = new URL("..", import.meta.url).pathname;
+
+const REMOTE_TOKEN = "perf-remote-pipeline-token";
+
+/**
+ * A remote adapter over the synthetic corpus whose search response is produced once and then
+ * replayed, so the timed work is validating and mapping it: parse, schema, cross-check,
+ * normaliseFused and the conformance re-pack (ARCHITECTURE §18).
+ */
+async function remoteMapping(candidates: number, textChars: number) {
+  const remote = createFakeRemotePipeline({
+    token: REMOTE_TOKEN,
+    corpus: syntheticRemoteCorpus(candidates, textChars),
+  });
+  const replies = new Map<string, string>();
+  const replay = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (!url.endsWith("/search")) return remote.fetch(input, init);
+    if (!replies.has(url)) replies.set(url, await (await remote.fetch(input, init)).text());
+    return new Response(replies.get(url), { headers: { "content-type": "application/json" } });
+  }) as typeof globalThis.fetch;
+  const adapter = new RemotePipelineAdapter({ token: REMOTE_TOKEN, fetch: replay });
+  await adapter.connect({
+    id: "remote-perf",
+    kind: "remote-pipeline",
+    options: { url: "https://remote-perf.invalid", profile: "jalingo-v1", tokenEnv: "RPI_PERF" },
+  });
+  const search = () =>
+    adapter.search(
+      SYNTHETIC_QUERY,
+      { topK: 5, threshold: 0, includeRejected: true, budgetTokens: 2000 },
+      { reportPipeline: () => {} },
+    );
+  const size = (await search(), [...replies.values()][0]!.length);
+  return { search, size };
+}
 
 export const PERF_CASES: PerfCase[] = [
   {
@@ -115,6 +156,72 @@ export const PERF_CASES: PerfCase[] = [
       const body = JSON.stringify({
         query: "What value of the Hubble constant should I use?",
         adapterId: "sample",
+      });
+      return async () => {
+        const res = await app.request("/query", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body,
+        });
+        if (res.status !== 200) throw new Error(`/query returned ${res.status}`);
+        await res.json();
+      };
+    },
+  },
+  {
+    id: "TC-HYB-030/40",
+    title: "Validate and map a remote pipeline response, 40 candidates",
+    budgetMs: 5,
+    iterations: 50,
+    warmup: 5,
+    setup: async () => (await remoteMapping(40, 400)).search,
+  },
+  {
+    id: "TC-HYB-030/200",
+    title: "Validate and map a remote pipeline response, 200 candidates (about 1 MiB)",
+    budgetMs: 25,
+    iterations: 30,
+    warmup: 3,
+    setup: async () => {
+      const { search, size } = await remoteMapping(200, 5000);
+      if (size < 1_000_000) throw new Error(`response is ${size} bytes, not about 1 MiB`);
+      return search;
+    },
+  },
+  {
+    id: "TC-HYB-030/query",
+    title: "/query server overhead on a remote pipeline served in-process",
+    budgetMs: 100,
+    iterations: 50,
+    warmup: 5,
+    setup: async () => {
+      const file = JSON.stringify({
+        adapters: [
+          {
+            id: "remote-sample",
+            kind: "remote-pipeline",
+            options: {
+              url: "https://remote-sample.invalid",
+              profile: "jalingo-v1",
+              tokenEnv: "RPI_PERF_REMOTE_TOKEN",
+            },
+          },
+        ],
+      });
+      const { config } = loadConfig({
+        argv: [],
+        env: {
+          RPI_TEST_MODE: "1",
+          RPI_CONFIG: "perf.config.json",
+          RPI_PERF_REMOTE_TOKEN: "perf-placeholder-not-a-secret",
+        },
+        cwd: REPO,
+        readFile: () => file,
+      });
+      const app = createApp({ config, ...createRuntime(config, () => {}) });
+      const body = JSON.stringify({
+        query: "What exposure time should I use for flat fields?",
+        adapterId: "remote-sample",
       });
       return async () => {
         const res = await app.request("/query", {

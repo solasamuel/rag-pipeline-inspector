@@ -1,0 +1,779 @@
+{
+  "schemaVersion": "2",
+  "id": "00000000-0000-4000-8000-000000000002",
+  "createdAt": "2027-01-04T09:30:02.000Z",
+  "query": "What exposure time should I use for flat fields?",
+  "request": {
+    "adapterId": "remote-sample",
+    "topK": 5,
+    "threshold": 0.7,
+    "systemPromptTemplate": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n{{chunks}}\n</context>",
+    "model": "claude-sonnet-5-5",
+    "maxTokens": 1024,
+    "chunkOrdering": "pipeline",
+    "attribution": {
+      "enabled": true,
+      "llmPass": "auto"
+    },
+    "budgetTokens": 1200
+  },
+  "retrievedChunks": [
+    {
+      "id": "c-calib-overview",
+      "text": "Every night starts with calibration frames, in this order: bias, darks, then flat fields. Take them before the dome opens so that stray light cannot reach the detector. Calibration frames are stored with the night's data under calib/ and are named by type and filter.",
+      "score": 1,
+      "rawScore": 0.03252247488101534,
+      "rawMetric": "rank_fusion",
+      "rank": 1,
+      "source": "notes/calibration.md",
+      "metadata": {
+        "path": "notes/calibration.md",
+        "headingPath": [
+          "Calibration",
+          "Overview"
+        ],
+        "tags": [
+          "calibration"
+        ],
+        "hash": "61902335b75ef029",
+        "tokens": 180
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 1,
+            "rawScore": -8.12
+          },
+          {
+            "stage": "vector",
+            "rank": 2,
+            "rawScore": 0.72
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.03252247488101534,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.03252247488101534,
+          "rank": 1
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 180,
+          "order": 1,
+          "runningTotal": 180
+        }
+      }
+    },
+    {
+      "id": "c-camera-filters",
+      "text": "The filter wheel holds Johnson-Cousins B, V, R and I, and a 3 nm H-alpha filter. Always take flats in every filter used that night, because dust on each filter casts its own shadows.",
+      "score": 0.9858003137493042,
+      "rawScore": 0.032266458495966696,
+      "rawMetric": "rank_fusion",
+      "rank": 2,
+      "source": "instruments/camera.md",
+      "metadata": {
+        "path": "instruments/camera.md",
+        "headingPath": [
+          "Camera",
+          "Filters"
+        ],
+        "tags": [
+          "camera",
+          "filters"
+        ],
+        "hash": "91f6cf3e6d57e5b9",
+        "tokens": 150
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 3,
+            "rawScore": -7.31
+          },
+          {
+            "stage": "vector",
+            "rank": 1,
+            "rawScore": 0.74
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.032266458495966696,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.032266458495966696,
+          "rank": 2
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 150,
+          "order": 2,
+          "runningTotal": 330
+        }
+      }
+    },
+    {
+      "id": "c-calib-flats-exposure",
+      "text": "Dome flat exposure times by filter, with the flat-field lamps at setting 3: B 12 seconds, V 8 seconds, R 8 seconds, I 5 seconds, H-alpha 40 seconds. Aim for a mean level of about 30,000 counts, half of full well. If the mean is below 15,000 counts, lengthen the exposure; above 45,000, shorten it. Take seven flats per filter and median-combine them. Check the first frame of each filter before taking the rest: a gradient across the frame means the screen is not evenly lit and the lamp angle needs adjusting.",
+      "score": 0.9573791179596172,
+      "rawScore": 0.031754032258064516,
+      "rawMetric": "rank_fusion",
+      "rank": 3,
+      "source": "notes/calibration.md",
+      "metadata": {
+        "path": "notes/calibration.md",
+        "headingPath": [
+          "Calibration",
+          "Flat fields",
+          "Exposure times"
+        ],
+        "tags": [
+          "calibration",
+          "flats"
+        ],
+        "hash": "95eb30e4aa3d8f8a",
+        "tokens": 443
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 2,
+            "rawScore": -7.95
+          },
+          {
+            "stage": "vector",
+            "rank": 4,
+            "rawScore": 0.7
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.031754032258064516,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.031754032258064516,
+          "rank": 3
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 443,
+          "order": 3,
+          "runningTotal": 773
+        }
+      }
+    },
+    {
+      "id": "c-calib-flats-twilight",
+      "text": "Twilight flats need a clear western sky. Start about 20 minutes after sunset in the bluest filter and move redward as the sky darkens, lengthening exposures to track the fading light.",
+      "score": 0.9298467455321864,
+      "rawScore": 0.03125763125763126,
+      "rawMetric": "rank_fusion",
+      "rank": 4,
+      "source": "notes/calibration.md",
+      "metadata": {
+        "path": "notes/calibration.md",
+        "headingPath": [
+          "Calibration",
+          "Flat fields",
+          "Twilight flats"
+        ],
+        "tags": [
+          "calibration",
+          "flats"
+        ],
+        "hash": "dd2fce527c8c5fd3",
+        "tokens": 140
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 5,
+            "rawScore": -5.88
+          },
+          {
+            "stage": "vector",
+            "rank": 3,
+            "rawScore": 0.71
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.03125763125763126,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.03125763125763126,
+          "rank": 4
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 140,
+          "order": 4,
+          "runningTotal": 913
+        }
+      }
+    },
+    {
+      "id": "c-calib-bias",
+      "text": "Take 21 bias frames at zero exposure with the shutter closed. Combine them with a median; a single bias frame is too noisy to subtract on its own.",
+      "score": 0.9031621340933241,
+      "rawScore": 0.030776515151515152,
+      "rawMetric": "rank_fusion",
+      "rank": 5,
+      "source": "notes/calibration.md",
+      "metadata": {
+        "path": "notes/calibration.md",
+        "headingPath": [
+          "Calibration",
+          "Bias frames"
+        ],
+        "tags": [
+          "calibration",
+          "camera"
+        ],
+        "hash": "25d8fc8e739dd4ff",
+        "tokens": 120
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 4,
+            "rawScore": -6.02
+          },
+          {
+            "stage": "vector",
+            "rank": 6,
+            "rawScore": 0.64
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.030776515151515152,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.030776515151515152,
+          "rank": 5
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 120,
+          "order": 5,
+          "runningTotal": 1033
+        }
+      }
+    },
+    {
+      "id": "c-calib-darks",
+      "text": "Dark frames must match the exposure time and detector temperature of the science frames. Take at least ten per exposure time, with the camera at its operating temperature of -100 °C.",
+      "score": 0.8898294479165891,
+      "rawScore": 0.030536130536130537,
+      "rawMetric": "rank_fusion",
+      "rank": 6,
+      "source": "notes/calibration.md",
+      "metadata": {
+        "path": "notes/calibration.md",
+        "headingPath": [
+          "Calibration",
+          "Dark frames"
+        ],
+        "tags": [
+          "calibration",
+          "camera"
+        ],
+        "hash": "46a475ec916cfdf8",
+        "tokens": 160
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 6,
+            "rawScore": -5.11
+          },
+          {
+            "stage": "vector",
+            "rank": 5,
+            "rawScore": 0.66
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.030536130536130537,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.030536130536130537,
+          "rank": 6
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 160,
+          "order": 6,
+          "runningTotal": 1193
+        }
+      }
+    },
+    {
+      "id": "c-calib-archive-flats",
+      "text": "Archived 2019 procedure: flats were taken with the old tungsten screen at 20 seconds in every filter. The screen was replaced in 2022; these times no longer apply.",
+      "score": 0.023994797531999908,
+      "rawScore": 0.014925373134328358,
+      "rawMetric": "rank_fusion",
+      "rank": 7,
+      "source": "archive/calibration-2019.md",
+      "metadata": {
+        "path": "archive/calibration-2019.md",
+        "headingPath": [
+          "Calibration (2019)",
+          "Flat fields"
+        ],
+        "tags": [
+          "archive",
+          "flats"
+        ],
+        "hash": "2490ce90b8e242d2",
+        "tokens": 210
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 7,
+            "rawScore": 0.63
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014925373134328358,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014925373134328358,
+          "rank": 7
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 210,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-calib-flats-lamps",
+      "text": "The flat-field lamps are switched from the control room panel. Let them warm up for five minutes before the first exposure; the output drifts while they are cold.",
+      "score": 0.023994797531999908,
+      "rawScore": 0.014925373134328358,
+      "rawMetric": "rank_fusion",
+      "rank": 8,
+      "source": "notes/calibration.md",
+      "metadata": {
+        "path": "notes/calibration.md",
+        "headingPath": [
+          "Calibration",
+          "Flat fields",
+          "Lamps"
+        ],
+        "tags": [
+          "calibration",
+          "flats"
+        ],
+        "hash": "ca458973084421c5",
+        "tokens": 95
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 7,
+            "rawScore": -4.73
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014925373134328358,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014925373134328358,
+          "rank": 8
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 95,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-cam-cooling",
+      "text": "The detector runs at -100 °C. If the temperature rises above -95 °C, the dewar is nearly empty; stop exposures and refill.",
+      "score": 0.011820966431205828,
+      "rawScore": 0.014705882352941176,
+      "rawMetric": "rank_fusion",
+      "rank": 9,
+      "source": "instruments/camera.md",
+      "metadata": {
+        "path": "instruments/camera.md",
+        "headingPath": [
+          "Camera",
+          "Cooling"
+        ],
+        "tags": [
+          "camera",
+          "cryogenics"
+        ],
+        "hash": "83d61153b74f5b34",
+        "tokens": 120
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 8,
+            "rawScore": -2.05
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014705882352941176,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014705882352941176,
+          "rank": 9
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 120,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-spectro-calib",
+      "text": "Take a thorium-argon arc before and after each science spectrum; the spectrograph flexes as the telescope moves.",
+      "score": 0.011820966431205828,
+      "rawScore": 0.014705882352941176,
+      "rawMetric": "rank_fusion",
+      "rank": 10,
+      "source": "instruments/spectrograph.md",
+      "metadata": {
+        "path": "instruments/spectrograph.md",
+        "headingPath": [
+          "Spectrograph",
+          "Calibration"
+        ],
+        "tags": [
+          "spectrograph",
+          "calibration"
+        ],
+        "hash": "9f6137a37c2536b8",
+        "tokens": 150
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 8,
+            "rawScore": 0.52
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014705882352941176,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014705882352941176,
+          "rank": 10
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 150,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-data-photometry",
+      "text": "Reduce photometry by subtracting the master bias and dark, dividing by the master flat of the same filter, then measuring with apertures of twice the seeing.",
+      "score": 0,
+      "rawScore": 0.014492753623188406,
+      "rawMetric": "rank_fusion",
+      "rank": 11,
+      "source": "data/photometry.md",
+      "metadata": {
+        "path": "data/photometry.md",
+        "headingPath": [
+          "Photometry",
+          "Reduction"
+        ],
+        "tags": [
+          "data"
+        ],
+        "hash": "909846da1ea712a0",
+        "tokens": 120
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 9,
+            "rawScore": 0.49
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014492753623188406,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014492753623188406,
+          "rank": 11
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 120,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    }
+  ],
+  "prompt": {
+    "systemPrompt": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: notes/calibration.md]\nEvery night starts with calibration frames, in this order: bias, darks, then flat fields. Take them before the dome opens so that stray light cannot reach the detector. Calibration frames are stored with the night's data under calib/ and are named by type and filter.\n\n[Source: instruments/camera.md]\nThe filter wheel holds Johnson-Cousins B, V, R and I, and a 3 nm H-alpha filter. Always take flats in every filter used that night, because dust on each filter casts its own shadows.\n\n[Source: notes/calibration.md]\nDome flat exposure times by filter, with the flat-field lamps at setting 3: B 12 seconds, V 8 seconds, R 8 seconds, I 5 seconds, H-alpha 40 seconds. Aim for a mean level of about 30,000 counts, half of full well. If the mean is below 15,000 counts, lengthen the exposure; above 45,000, shorten it. Take seven flats per filter and median-combine them. Check the first frame of each filter before taking the rest: a gradient across the frame means the screen is not evenly lit and the lamp angle needs adjusting.\n\n[Source: notes/calibration.md]\nTwilight flats need a clear western sky. Start about 20 minutes after sunset in the bluest filter and move redward as the sky darkens, lengthening exposures to track the fading light.\n\n[Source: notes/calibration.md]\nTake 21 bias frames at zero exposure with the shutter closed. Combine them with a median; a single bias frame is too noisy to subtract on its own.\n\n[Source: notes/calibration.md]\nDark frames must match the exposure time and detector temperature of the science frames. Take at least ten per exposure time, with the camera at its operating temperature of -100 °C.\n</context>",
+    "chunksBlock": "[Source: notes/calibration.md]\nEvery night starts with calibration frames, in this order: bias, darks, then flat fields. Take them before the dome opens so that stray light cannot reach the detector. Calibration frames are stored with the night's data under calib/ and are named by type and filter.\n\n[Source: instruments/camera.md]\nThe filter wheel holds Johnson-Cousins B, V, R and I, and a 3 nm H-alpha filter. Always take flats in every filter used that night, because dust on each filter casts its own shadows.\n\n[Source: notes/calibration.md]\nDome flat exposure times by filter, with the flat-field lamps at setting 3: B 12 seconds, V 8 seconds, R 8 seconds, I 5 seconds, H-alpha 40 seconds. Aim for a mean level of about 30,000 counts, half of full well. If the mean is below 15,000 counts, lengthen the exposure; above 45,000, shorten it. Take seven flats per filter and median-combine them. Check the first frame of each filter before taking the rest: a gradient across the frame means the screen is not evenly lit and the lamp angle needs adjusting.\n\n[Source: notes/calibration.md]\nTwilight flats need a clear western sky. Start about 20 minutes after sunset in the bluest filter and move redward as the sky darkens, lengthening exposures to track the fading light.\n\n[Source: notes/calibration.md]\nTake 21 bias frames at zero exposure with the shutter closed. Combine them with a median; a single bias frame is too noisy to subtract on its own.\n\n[Source: notes/calibration.md]\nDark frames must match the exposure time and detector temperature of the science frames. Take at least ten per exposure time, with the camera at its operating temperature of -100 °C.",
+    "userQuery": "What exposure time should I use for flat fields?",
+    "userMessage": "What exposure time should I use for flat fields?",
+    "fullPrompt": "[SYSTEM]\nYou are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: notes/calibration.md]\nEvery night starts with calibration frames, in this order: bias, darks, then flat fields. Take them before the dome opens so that stray light cannot reach the detector. Calibration frames are stored with the night's data under calib/ and are named by type and filter.\n\n[Source: instruments/camera.md]\nThe filter wheel holds Johnson-Cousins B, V, R and I, and a 3 nm H-alpha filter. Always take flats in every filter used that night, because dust on each filter casts its own shadows.\n\n[Source: notes/calibration.md]\nDome flat exposure times by filter, with the flat-field lamps at setting 3: B 12 seconds, V 8 seconds, R 8 seconds, I 5 seconds, H-alpha 40 seconds. Aim for a mean level of about 30,000 counts, half of full well. If the mean is below 15,000 counts, lengthen the exposure; above 45,000, shorten it. Take seven flats per filter and median-combine them. Check the first frame of each filter before taking the rest: a gradient across the frame means the screen is not evenly lit and the lamp angle needs adjusting.\n\n[Source: notes/calibration.md]\nTwilight flats need a clear western sky. Start about 20 minutes after sunset in the bluest filter and move redward as the sky darkens, lengthening exposures to track the fading light.\n\n[Source: notes/calibration.md]\nTake 21 bias frames at zero exposure with the shutter closed. Combine them with a median; a single bias frame is too noisy to subtract on its own.\n\n[Source: notes/calibration.md]\nDark frames must match the exposure time and detector temperature of the science frames. Take at least ten per exposure time, with the camera at its operating temperature of -100 °C.\n</context>\n\n[USER]\nWhat exposure time should I use for flat fields?",
+    "sections": [
+      {
+        "kind": "system",
+        "start": 9,
+        "end": 158,
+        "tokenEstimate": 38
+      },
+      {
+        "kind": "chunks",
+        "start": 158,
+        "end": 1825,
+        "tokenEstimate": 417
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-calib-overview",
+        "start": 158,
+        "end": 456,
+        "tokenEstimate": 75
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-camera-filters",
+        "start": 458,
+        "end": 672,
+        "tokenEstimate": 54
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-calib-flats-exposure",
+        "start": 674,
+        "end": 1215,
+        "tokenEstimate": 136
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-calib-flats-twilight",
+        "start": 1217,
+        "end": 1431,
+        "tokenEstimate": 54
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-calib-bias",
+        "start": 1433,
+        "end": 1610,
+        "tokenEstimate": 45
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-calib-darks",
+        "start": 1612,
+        "end": 1825,
+        "tokenEstimate": 54
+      },
+      {
+        "kind": "system",
+        "start": 1825,
+        "end": 1836,
+        "tokenEstimate": 3
+      },
+      {
+        "kind": "query",
+        "start": 1845,
+        "end": 1893,
+        "tokenEstimate": 12
+      }
+    ],
+    "tokenEstimate": 469,
+    "tokenBreakdown": {
+      "system": 40,
+      "chunks": 417,
+      "query": 12
+    },
+    "includedChunkIds": [
+      "c-calib-overview",
+      "c-camera-filters",
+      "c-calib-flats-exposure",
+      "c-calib-flats-twilight",
+      "c-calib-bias",
+      "c-calib-darks"
+    ]
+  },
+  "response": {
+    "text": "",
+    "model": "claude-sonnet-5-5",
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "stopReason": null,
+    "skipped": {
+      "reason": "provider_not_private"
+    },
+    "attribution": [],
+    "attributionStatus": "skipped"
+  },
+  "metadata": {
+    "adapterName": "Remote pipeline (jalingo-v1)",
+    "adapterKind": "remote-pipeline",
+    "nativeMetric": "rank_fusion",
+    "searchDurationMs": 0,
+    "generationDurationMs": 0,
+    "attributionDurationMs": 0,
+    "scoreHistogram": [
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      5
+    ],
+    "pipeline": {
+      "profile": "jalingo-v1",
+      "apiVersion": "1.1",
+      "indexVersion": "seeded-2027-01-04T09:12:44Z-a1",
+      "queryEmbedding": "remote",
+      "embeddingModel": "seeded-scripted-vectors",
+      "stages": [
+        {
+          "id": "keyword",
+          "kind": "keyword",
+          "label": "Keyword (FTS5 BM25)",
+          "metric": "bm25",
+          "better": "lower",
+          "limit": 20,
+          "returned": 8
+        },
+        {
+          "id": "vector",
+          "kind": "vector",
+          "label": "Vector (cosine)",
+          "metric": "cosine_similarity",
+          "better": "higher",
+          "limit": 20,
+          "returned": 9
+        }
+      ],
+      "fusion": {
+        "method": "rrf",
+        "k": 60,
+        "boosts": [
+          "link"
+        ]
+      },
+      "selection": "budget",
+      "budget": {
+        "unit": "tokens",
+        "requested": 1200,
+        "used": 1193,
+        "min": 100,
+        "max": 4000,
+        "tokeniser": "seeded-fixed-counts"
+      },
+      "pack": {
+        "strategy": "greedy_skip",
+        "overheadTokens": 0
+      },
+      "repack": "exact",
+      "score": {
+        "kind": "rank_fusion",
+        "normalisation": "min_max",
+        "min": 0.014492753623188406,
+        "max": 0.03252247488101534
+      }
+    },
+    "warnings": []
+  }
+}

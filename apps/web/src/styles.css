@@ -406,6 +406,45 @@ button.danger {
   font-variant-numeric: tabular-nums;
   min-width: 2.5rem;
 }
+.budget-slider {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+.budget-slider input {
+  flex: 1;
+}
+.budget-slider output {
+  font-variant-numeric: tabular-nums;
+  min-width: 3rem;
+}
+.packing-meter {
+  margin: 0.4rem 0 0;
+}
+.packing-meter-bar {
+  display: block;
+  width: 100%;
+  height: 1.25rem;
+  border: 1px solid var(--muted);
+}
+.packing-segment {
+  fill: var(--accent);
+}
+.packing-next {
+  fill: none;
+  stroke: var(--error);
+  stroke-width: 1;
+  stroke-dasharray: 2 1;
+  vector-effect: non-scaling-stroke;
+}
+.packing-total,
+.packing-next-text {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.2rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
 .hint-note {
   font-size: 0.8rem;
   color: var(--warn);
@@ -859,6 +898,11 @@ mark.conflict {
   margin: 0;
   font-weight: 600;
 }
+.compare-note {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--warn);
+}
 .compare-result {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -994,4 +1038,210 @@ li[data-only="true"] .compare-badge {
 abbr[title] {
   text-decoration: underline dotted;
   cursor: help;
+}
+
+/* Budget runs: provenance, stage table and dropped section (ARCHITECTURE §18.9). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.score-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.stage-badges {
+  font-size: 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  padding: 0 0.45rem;
+  white-space: nowrap;
+}
+.fused-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+.provenance summary,
+.stage-table summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.provenance-table,
+.stage-table table {
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.provenance-table th,
+.provenance-table td,
+.stage-table th,
+.stage-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.2rem 0.5rem;
+  text-align: left;
+}
+.stage-table {
+  margin-top: 0.75rem;
+}
+.stage-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.25rem 0;
+}
+.stage-table-scroll {
+  overflow-x: auto;
+}
+.stage-summary {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.3rem 0;
+}
+.sort-button {
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+th[aria-sort="ascending"] .sort-button::after {
+  content: " ▲";
+}
+th[aria-sort="descending"] .sort-button::after {
+  content: " ▼";
+}
+.chunk-id {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.drop-group {
+  font-size: 0.85rem;
+  margin: 0.6rem 0 0.2rem;
+}
+.drop-tokens {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.next-in-line {
+  border-left: 3px dashed var(--error);
+  padding-left: 0.5rem;
+}
+.next-in-line-note {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--error);
+  margin: 0.2rem 0;
+}
+
+/* Histogram decision mode: packed solid, mixed hatched, dropped outlined (not colour alone). */
+.bar-packed {
+  fill: var(--accent);
+}
+.bar-mixed {
+  fill: url(#bar-mixed-hatch);
+  stroke: var(--accent);
+  stroke-width: 0.4;
+  vector-effect: non-scaling-stroke;
+}
+.bar-mixed-ground {
+  fill: var(--panel);
+}
+.bar-mixed-line {
+  stroke: var(--accent);
+  stroke-width: 0.6;
+}
+.bar-dropped {
+  fill: var(--panel);
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 1;
+  vector-effect: non-scaling-stroke;
+}
+.bar-empty {
+  fill: none;
+}
+.field-help {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.2rem 0;
+}
+.skipped-note {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.skipped-note p {
+  margin: 0.2rem 0;
+}
+.decision {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pipeline-line {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0 0 0.4rem;
+}
+
+/*
+ * Stage table reflow (WCAG 1.4.10, TC-HYB-025): when its container is narrower than the eleven
+ * columns need, which includes 320 CSS px and 200 % text, each chunk becomes a stacked block of
+ * labelled values and the sort buttons wrap above them. Nothing scrolls sideways.
+ */
+.stage-table {
+  container-type: inline-size;
+}
+@container (max-width: 60em) {
+  .stage-table table,
+  .stage-table caption,
+  .stage-table thead,
+  .stage-table tbody,
+  .stage-table tr,
+  .stage-table th,
+  .stage-table td {
+    display: block;
+  }
+  .stage-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.25rem;
+  }
+  .stage-table thead th {
+    border: 0;
+    padding: 0;
+  }
+  .stage-table tbody tr {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.3rem 0.5rem;
+    margin-top: 0.5rem;
+  }
+  .stage-table tbody th,
+  .stage-table tbody td {
+    border: 0;
+    padding: 0.1rem 0;
+    overflow-wrap: anywhere;
+  }
+  .stage-table tbody td::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+  }
+  .stage-table-scroll {
+    overflow-x: visible;
+  }
 }

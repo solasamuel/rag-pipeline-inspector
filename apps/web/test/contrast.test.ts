@@ -58,3 +58,12 @@ describe("TC-UI-023 colour tokens meet WCAG AAA contrast (1.4.6)", () => {
     expect(literalText).toEqual([]);
   });
 });
+
+describe("TC-HYB-023 graphics of the hybrid views meet 3:1 (1.4.11)", () => {
+  // Packed segments and bars (accent), hatched mixed bars (accent on panel), dropped outlines
+  // (muted) and the next-in-line outline (error) are drawn on the panel background.
+  it.each(["accent", "muted", "error"])("--%s is at least 3:1 against the panel", (name) => {
+    expect(contrast(token(name), token("panel"))).toBeGreaterThanOrEqual(3);
+    expect(contrast(token(name), token("rejected-bg"))).toBeGreaterThanOrEqual(3);
+  });
+});

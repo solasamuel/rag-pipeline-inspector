@@ -1381,6 +1381,8 @@ function packToBudget(
 | Panel 2 | prompt | prompt + note "Built by the inspector from the packed chunks" |
 | Panel 3 | response | When generation was skipped (§12.8.4): "Generation is off for this adapter" or "The generation provider is not on a private address", with how to change it |
 
+**Capabilities before the first run.** Adapters still connect lazily (§3). Picking one that has not connected, in the query bar or on a compare side, makes the UI call `POST /adapters/:id/connect`, so its selection rule and budget range shape the controls before the first run; a failed connection is shown on the adapter's option.
+
 **Compare view.** A compare side is one object — adapter, selection (threshold and Top K, or budget) and generation provider — shared with §19.5, which covers comparing two providers. Two retrieval cases are first-class:
 
 - *Same remote adapter, two budgets.* Both sides hold the same candidates (the compare view checks `indexVersion` and says so when they differ). The diff lists chunks packed on one side only, with token totals per side.
@@ -1489,7 +1491,7 @@ The WCAG 2.2 AAA commitment (§12.6, FT-09.06) covers every new state: remote su
 - The budget slider is a native range input with `aria-valuetext`; the re-pack summary is announced through a polite live region once the value settles, not on every step.
 - Packed / dropped, "next in line", "in both lists / keyword only / vector only" and histogram bar states are carried by text and pattern, never by colour alone. New colour tokens meet 7:1 for text and 3:1 for graphical objects.
 - The provenance and stage tables are real tables with captions, header cells with `scope`, and sort buttons exposing `aria-sort`; sort buttons and the slider thumb are at least 44 × 44 px with the 3 px focus ring.
-- Below 640 CSS px, and at 200 % text, the stage table reflows to one stacked list per chunk; nothing scrolls horizontally.
+- The stage table reflows to one stacked list per chunk whenever its container is narrower than 60 em — in the three-panel desktop layout, below 640 CSS px and at 200 % text; only a wide single panel shows it as a grid. Nothing scrolls horizontally.
 - BM25 and RRF are expanded on first use and defined in the glossary with field help beside the controls; "Budget", "Packed", "Dropped", "Link boost" and "Hybrid retrieval" are glossary terms.
 - No new motion; the packing meter does not animate when reduced motion is requested.
 

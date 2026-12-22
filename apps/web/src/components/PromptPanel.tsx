@@ -156,6 +156,9 @@ export function PromptPanel({
       ) : (
         <>
           {driftBanner}
+          {payload.metadata.pipeline && (
+            <p className="field-help">Built by the inspector from the packed chunks</p>
+          )}
           <div className="panel-toolbar">
             <TokenBreakdown
               estimate={prompt.tokenEstimate}

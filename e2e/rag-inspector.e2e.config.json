@@ -1,0 +1,24 @@
+{
+  "adapters": [
+    {
+      "id": "sample",
+      "kind": "in-memory",
+      "options": { "path": "../fixtures/sample.json" },
+      "embeddingProvider": "fake:256"
+    },
+    {
+      "id": "remote-sample",
+      "kind": "remote-pipeline",
+      "options": {
+        "url": "https://remote-sample.invalid",
+        "profile": "jalingo-v1",
+        "tokenEnv": "RPI_E2E_REMOTE_TOKEN"
+      }
+    },
+    {
+      "id": "halden-notes",
+      "kind": "file-directory",
+      "options": { "root": "../fixtures/remote-pipeline/notes" }
+    }
+  ]
+}

@@ -44,6 +44,44 @@ All notable changes to this project are documented here. The format follows
   `pnpm fixtures:remote` records responses from a seeded research instance and refuses to write a
   token, a real host or a path outside the seeded vault; `pnpm fixtures:scan` checks the committed
   fixtures and runs in CI.
+- For a run from a budget-selecting pipeline, Panel 1 shows a budget slider (steps of 50 tokens,
+  200 with Shift or Page Up/Down) and a packing meter with one segment per packed chunk and the
+  next chunk in line. Moving the budget re-packs the run's candidates with the shared packer and
+  rebuilds the prompt; a re-pack the client cannot reproduce exactly is labelled approximate with
+  its reason. The drift banner names a changed budget ("budget 900 instead of 600") and a threshold
+  change no longer counts as drift for a budget run. Panel 1 says when every candidate is packed and
+  when budget plus maximum output tokens exceeds the model's context window.
+- Chunk cards of a budget run carry stage badges ("Keyword #1 · Vector #2", "Vector only"), a
+  score bar labelled "Relative fused score" with "rank fusion — not a similarity" and the raw
+  final, RRF and link boost beside it, and a provenance table: each stage's rank and raw score
+  with its direction, the fusion sum, and the tokens, pack position and running total. A
+  collapsed stage table lists every candidate against every stage, sortable by each column, under
+  a summary line of counts. The collapsed section is "Dropped by the packer (n)", grouped by
+  reason in fused rank order, with the next chunk in line and its shortfall marked.
+- For a budget-selecting adapter the query bar shows **Budget (tokens)** in place of Top K and
+  Threshold, says why, and says "Query embedded by the remote pipeline"; an empty budget leaves
+  `budgetTokens` out so the remote default applies. Runs from the query bar on such an adapter use
+  pack order unless another ordering is picked. The histogram of a budget run shows relative fused
+  scores with bars marked packed, mixed or dropped (by pattern as well as colour) and no threshold
+  marker. Panel 2 notes that the prompt is built by the inspector from the packed chunks; Panel 3
+  says why a skipped run made no answer and how to change it, and "Count exactly" is disabled for
+  it, because counting would send the chunks to Claude.
+- Compare sides for a budget-selecting adapter take a budget instead of Top K and Threshold, and
+  show tokens used per side. `diffChunkSets` gains a third pairing after id and text, `overlap`:
+  the same source path and one text contains the other, or they share at least 60 % of the
+  shorter one; such pairs are labelled "overlaps". When either side is a rank fusion the compare
+  view shows each side's rank and no scores, with a note naming each side's scale, and each side
+  keeps its own histogram. Two runs with different index versions are said to be so.
+- Picking an adapter that has not connected yet, in the query bar or a compare side, connects it
+  so that its capabilities shape the controls before the first run; a failed connection is shown on
+  the adapter's option.
+- Accessibility of the hybrid views: packed and dropped chunks say so in text ("Packed",
+  "Dropped — over budget"), Panel 1 opens a budget run with one line naming the stages and the
+  fusion with BM25 and RRF expanded, the glossary defines BM25, RRF, link boost, budget, packed,
+  dropped, hybrid retrieval and relative fused score, and the Budget field points at its
+  definition. The re-pack summary is announced once the budget settles, not on every key press.
+  The stage table becomes one stacked block of labelled values per chunk when its panel is too
+  narrow for its columns, including at 320 CSS px and at 200 % text.
 
 ### Security
 

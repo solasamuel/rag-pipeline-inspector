@@ -6916,12 +6916,12 @@
       "steps": [
         "Focus the slider; press ArrowRight, Shift+ArrowRight, PageDown, Home, End",
         "Read aria-valuetext and the label",
-        "Load a payload whose candidates total 1 430 tokens"
+        "Load a payload whose candidates total 1 888 tokens"
       ],
       "expected": [
         "Steps of 50, 200, −200; Home and End go to the range ends",
-        "aria-valuetext reads 'Budget 650 tokens, 4 chunks packed, 561 tokens used' (values per state); label is 'Budget (tokens)'",
-        "Range maximum is 1 450, not budget.max"
+        "aria-valuetext reads 'Budget 650 tokens, 4 chunks packed, 590 tokens used' (values per state); label is 'Budget (tokens)'",
+        "Range maximum is 1 900, not budget.max"
       ]
     },
     {
@@ -7085,7 +7085,7 @@
         "Expand the provenance table of each"
       ],
       "expected": [
-        "Badges read 'Keyword #3 · Vector #11', 'Keyword only', 'Vector only'",
+        "Badges read 'Keyword #2 · Vector #3', 'Keyword only', 'Vector only'",
         "Keyword row shows rank and BM25 with 'lower is better'; vector row shows rank and cosine",
         "An absent stage reads 'not in vector top 20', not a blank cell"
       ]
@@ -7137,13 +7137,13 @@
         "TD-REMOTE-CORPUS"
       ],
       "steps": [
-        "Render the stage table for the calibration payload",
+        "Render the stage table for the flat-field payload",
         "Activate the Keyword rank, BM25, Vector rank and Tokens headers in turn, twice each"
       ],
       "expected": [
         "One row per fused candidate; default order is fused rank",
         "aria-sort moves to the active column and toggles ascending/descending; chunks absent from a list sort last in both directions",
-        "Summary reads '20 keyword · 20 vector · 31 fused (9 in both) · 4 packed · 561 / 600 tokens' for this payload"
+        "Summary reads '8 keyword · 9 vector · 11 fused (6 in both) · 4 packed · 590 / 600 tokens' for this payload"
       ]
     },
     {
@@ -7166,7 +7166,7 @@
         "TD-REMOTE-CORPUS"
       ],
       "steps": [
-        "Render the section for the Hubble payload (one duplicate, several over budget)",
+        "Render the section for the dewar payload (one duplicate, one over budget at 600; more over budget at 300)",
         "Move the budget so the first over-budget chunk fits"
       ],
       "expected": [
@@ -7306,12 +7306,14 @@
         "TD-REMOTE-CORPUS"
       ],
       "steps": [
-        "Open Compare; left: remote adapter, budget 600; right: same adapter, budget 1200; run"
+        "Open Compare; left: remote adapter, budget 600; right: same adapter, budget 1200; run",
+        "Run again with the right side's payload reporting a different index_version"
       ],
       "expected": [
         "Each side's request carries its budgetTokens",
         "Chunks packed only on the right are highlighted and listed; shared count shown",
-        "Tokens used per side are shown: '561 / 600' and '1 148 / 1200'"
+        "Tokens used per side are shown: '590 / 600' and '1193 / 1200'",
+        "A notice states that the two sides used different index versions, naming both"
       ]
     },
     {
@@ -7390,12 +7392,10 @@
         "TD-DOCS"
       ],
       "steps": [
-        "In test mode, open Compare; left: fake remote adapter; right: file-directory adapter over the same notes; run the flat-field query",
-        "Re-seed the fake with a different index_version and compare two remote runs from history"
+        "In test mode, open Compare; left: fake remote adapter; right: file-directory adapter over the same notes; run the flat-field query"
       ],
       "expected": [
-        "Two requests in parallel; overlap pairs labelled 'overlaps'; the scale note is shown",
-        "A notice states that the two runs used different index versions"
+        "Two requests in parallel; overlap pairs labelled 'overlaps'; the scale note is shown"
       ]
     },
     {
@@ -7467,7 +7467,7 @@
       },
       "steps": [
         "Render packed and dropped chunks, meter segments, histogram bars and stage badges with colour styles removed",
-        "Run the contrast test over the new colour tokens in light and dark themes"
+        "Run the contrast test over the new colour tokens in the light theme (the app has no dark theme)"
       ],
       "expected": [
         "Each state is still identifiable by text or pattern ('Packed', 'Dropped — over budget', 'next in line', 'Keyword only')",
@@ -7549,7 +7549,7 @@
       ],
       "expected": [
         "Glossary defines BM25, RRF, link boost, budget, packed, dropped, hybrid retrieval and relative fused score; first occurrences carry the expansion",
-        "One announcement after the value settles ('Budget 850 tokens, 5 chunks packed, 774 tokens used'), not five",
+        "One announcement after the value settles ('Budget 850 tokens, 3 chunks packed, 773 tokens used'), not five",
         "No transition or animation runs on the meter or lists"
       ]
     },

@@ -7,6 +7,8 @@ import { TermHelp } from "./Glossary";
 
 export interface QueryBarProps {
   adapters: AdapterSummary[];
+  /** Called when the user picks an adapter, so an unconnected one can be connected. */
+  onAdapterSelect?: ((adapterId: string) => void) | undefined;
   defaults: ServerDefaults | undefined;
   running: boolean;
   query: string;
@@ -20,6 +22,7 @@ export interface QueryBarProps {
 
 export function QueryBar({
   adapters,
+  onAdapterSelect,
   defaults,
   running,
   query,
@@ -33,8 +36,12 @@ export function QueryBar({
   // Unset until the user changes them, so server defaults and adapter list apply when they load.
   const [selectedAdapter, setSelectedAdapter] = useState<string>();
   const [topKInput, setTopK] = useState<string>();
+  // Empty means the remote pipeline's default; the request then has no budgetTokens.
+  const [budgetInput, setBudget] = useState("");
 
   const adapterId = selectedAdapter ?? adapters.find((a) => a.status !== "error")?.id ?? "";
+  const capabilities = adapters.find((a) => a.id === adapterId)?.capabilities;
+  const byBudget = capabilities?.selection === "budget";
   const topK = topKInput ?? String(defaults?.topK ?? QUERY_DEFAULTS.topK);
 
   const canRun = query.trim().length > 0 && adapterId !== "";
@@ -42,6 +49,15 @@ export function QueryBar({
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     if (!canRun) return;
+    if (byBudget) {
+      const budgetTokens = budgetInput.trim() === "" ? undefined : Number(budgetInput);
+      onRun({
+        query: query.trim(),
+        adapterId,
+        ...(budgetTokens !== undefined ? { budgetTokens } : {}),
+      });
+      return;
+    }
     onRun({ query: query.trim(), adapterId, topK: Number(topK), threshold: Number(threshold) });
   };
 
@@ -66,7 +82,10 @@ export function QueryBar({
         <select
           aria-label="Adapter"
           value={adapterId}
-          onChange={(e) => setSelectedAdapter(e.target.value)}
+          onChange={(e) => {
+            setSelectedAdapter(e.target.value);
+            onAdapterSelect?.(e.target.value);
+          }}
         >
           {adapters.map((a) => (
             <option
@@ -80,33 +99,64 @@ export function QueryBar({
           ))}
         </select>
       </label>
-      <label>
-        Top K
-        <TermHelp id={`${helpId}-topk`} term="Top K" />
-        <input
-          aria-label="Top K"
-          aria-describedby={`${helpId}-topk`}
-          type="number"
-          min={1}
-          max={50}
-          value={topK}
-          onChange={(e) => setTopK(e.target.value)}
-        />
-      </label>
-      <label>
-        Threshold
-        <TermHelp id={`${helpId}-threshold`} term="Threshold" />
-        <input
-          aria-label="Threshold"
-          aria-describedby={`${helpId}-threshold`}
-          type="number"
-          min={0}
-          max={1}
-          step={0.05}
-          value={threshold}
-          onChange={(e) => onThresholdChange(e.target.value)}
-        />
-      </label>
+      {byBudget ? (
+        <>
+          <label>
+            Budget (tokens)
+            <TermHelp id={`${helpId}-budget-term`} term="Budget" />
+            <input
+              aria-label="Budget (tokens)"
+              aria-describedby={`${helpId}-budget-term ${helpId}-budget`}
+              type="number"
+              min={capabilities?.budget?.min}
+              max={capabilities?.budget?.max}
+              step={50}
+              placeholder={capabilities?.budget ? String(capabilities.budget.default) : undefined}
+              value={budgetInput}
+              onChange={(e) => setBudget(e.target.value)}
+            />
+          </label>
+          <p id={`${helpId}-budget`} className="field-help">
+            This pipeline selects chunks by token budget, so Top K and Threshold do not apply: its
+            packer fills the budget with chunks in fused rank order.
+            {capabilities?.budget &&
+              ` ${capabilities.budget.min}–${capabilities.budget.max} tokens; empty uses the pipeline's default of ${capabilities.budget.default} tokens.`}
+          </p>
+          {capabilities?.queryEmbedding === "remote" && (
+            <p className="field-help">Query embedded by the remote pipeline</p>
+          )}
+        </>
+      ) : (
+        <>
+          <label>
+            Top K
+            <TermHelp id={`${helpId}-topk`} term="Top K" />
+            <input
+              aria-label="Top K"
+              aria-describedby={`${helpId}-topk`}
+              type="number"
+              min={1}
+              max={50}
+              value={topK}
+              onChange={(e) => setTopK(e.target.value)}
+            />
+          </label>
+          <label>
+            Threshold
+            <TermHelp id={`${helpId}-threshold`} term="Threshold" />
+            <input
+              aria-label="Threshold"
+              aria-describedby={`${helpId}-threshold`}
+              type="number"
+              min={0}
+              max={1}
+              step={0.05}
+              value={threshold}
+              onChange={(e) => onThresholdChange(e.target.value)}
+            />
+          </label>
+        </>
+      )}
       <button type="submit" disabled={!canRun || running}>
         Run
       </button>
