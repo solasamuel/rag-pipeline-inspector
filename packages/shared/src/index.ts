@@ -6,6 +6,7 @@ export type * from "./types";
 export * from "./prompt-builder";
 export * from "./tokens";
 export * from "./partition";
+export * from "./pack";
 export * from "./preview";
 export * from "./histogram";
 export * from "./normalise";

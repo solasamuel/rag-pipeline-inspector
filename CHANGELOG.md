@@ -17,6 +17,10 @@ All notable changes to this project are documented here. The format follows
   response and the generation provider. Version `"1"` files and history entries still load and are
   never rewritten. Release 0.1.0 refuses a version `"2"` file and names the version.
 - A `pipeline` chunk ordering: the order a budget-selecting pipeline packed the chunks in.
+- A fused ranking gets a relative 0–1 score by min–max within the run (`normaliseFused`), and a
+  shared packer (`packToBudget`) re-packs a run's candidates to a token budget under the rule the
+  remote pipeline declares. With scores included in the prompt, a fused score is written as
+  `fused`, not `score`.
 
 ### Security
 

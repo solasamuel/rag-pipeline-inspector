@@ -381,17 +381,22 @@ function checkPipelineRun(payload: Payload, issue: Issue) {
     const step = entry.runningTotal - previous;
     if (!located && step !== entry.tokens && step !== entry.tokens + pipeline.pack.overheadTokens) {
       located = true;
-      if (totalOf(packed) !== pipeline.budget.used) {
+      if (totalOf(packed) > pipeline.budget.used) {
         issue(
           at(entry.index, "provenance", "pack", "tokens"),
-          "Tokens of the packed chunks must add up to pipeline.budget.used",
+          "Tokens of the packed chunks must not exceed pipeline.budget.used",
         );
       }
     }
     previous = entry.runningTotal;
   });
-  if (total !== pipeline.budget.used && !located) {
-    issue(["metadata", "pipeline", "budget", "used"], "Must equal the tokens of the packed chunks");
+  // `used` is the remote side's figure and may include per-chunk overhead; it can never be less
+  // than the tokens of the chunks it packed.
+  if (total > pipeline.budget.used && !located) {
+    issue(
+      ["metadata", "pipeline", "budget", "used"],
+      "Must be at least the tokens of the packed chunks",
+    );
   }
 }
 

@@ -311,7 +311,8 @@ describe("TC-RMT-015 the re-pack conformance check marks runs exact or approxima
     const result = repackConformance(padded, 600, rule);
     expect(result.repack).toBe("approximate");
     expect(result.detail).toMatch(/running totals/);
-    expect(repackConformance(padded, 600, skip(10)).repack).toBe("exact");
+    // With the overhead declared the same totals are exact, at a budget they fit in (610 used).
+    expect(repackConformance(padded, 630, skip(10)).repack).toBe("exact");
   });
 
   it("exact under greedy_stop only when the remote side stopped at the first chunk that did not fit", () => {
