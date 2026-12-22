@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // E2E runs on its own ports so it never collides with `pnpm dev` (3333/5173).
@@ -23,11 +24,16 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Test mode: fake embeddings and a deterministic offline Claude transport.
+      // Test mode: fake embeddings and a deterministic offline Claude transport. The config adds a
+      // remote pipeline, served in-process by the seeded fake, and a file-directory adapter over
+      // the same notes; the bundled sample stays first and is the default.
       command: "pnpm --filter @rpi/server start",
       url: `http://127.0.0.1:${API_PORT}/health`,
       env: {
         RPI_TEST_MODE: "1",
+        RPI_CONFIG: resolve(import.meta.dirname, "e2e/rag-inspector.e2e.config.json"),
+        // Test mode's fake accepts its own token; this only marks the variable as set.
+        RPI_E2E_REMOTE_TOKEN: "e2e-placeholder-not-a-secret",
         RPI_PORT: String(API_PORT),
         RPI_CORS_ORIGINS: `${WEB_URL},${PREVIEW_URL}`,
       },

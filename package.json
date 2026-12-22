@@ -25,7 +25,8 @@
     "fixtures:sample": "tsx scripts/build-sample.ts",
     "fixtures:remote": "tsx scripts/record-remote-fixtures.ts",
     "fixtures:scan": "tsx scripts/scan-fixtures.ts fixtures/remote-pipeline",
-    "fixtures:payloads": "tsx scripts/build-remote-payloads.ts"
+    "fixtures:payloads": "tsx scripts/build-remote-payloads.ts",
+    "fixtures:notes": "tsx scripts/build-remote-notes.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
