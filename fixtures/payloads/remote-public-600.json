@@ -1,0 +1,336 @@
+{
+  "schemaVersion": "2",
+  "id": "00000000-0000-4000-8000-000000000005",
+  "createdAt": "2027-01-04T09:30:05.000Z",
+  "query": "When are the public observing nights?",
+  "request": {
+    "adapterId": "remote-sample",
+    "topK": 5,
+    "threshold": 0.7,
+    "systemPromptTemplate": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n{{chunks}}\n</context>",
+    "model": "claude-sonnet-5-5",
+    "maxTokens": 1024,
+    "chunkOrdering": "pipeline",
+    "attribution": {
+      "enabled": true,
+      "llmPass": "auto"
+    },
+    "budgetTokens": 600
+  },
+  "retrievedChunks": [
+    {
+      "id": "c-outreach-public-nights",
+      "text": "Public observing nights are held on the first Friday of every month from April to October, starting one hour after sunset.",
+      "score": 1,
+      "rawScore": 0.03278688524590164,
+      "rawMetric": "rank_fusion",
+      "rank": 1,
+      "source": "outreach/public-nights.md",
+      "metadata": {
+        "path": "outreach/public-nights.md",
+        "headingPath": [
+          "Public nights",
+          "Dates"
+        ],
+        "tags": [
+          "outreach"
+        ],
+        "hash": "042c4869c6c97be0",
+        "tokens": 140
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 1,
+            "rawScore": -8
+          },
+          {
+            "stage": "vector",
+            "rank": 1,
+            "rawScore": 0.79
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.03278688524590164,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.03278688524590164,
+          "rank": 1
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 140,
+          "order": 1,
+          "runningTotal": 140
+        }
+      }
+    },
+    {
+      "id": "c-outreach-booking",
+      "text": "Places are free but must be booked through the observatory website; each night takes 40 visitors.",
+      "score": 0.4919354838709669,
+      "rawScore": 0.03225806451612903,
+      "rawMetric": "rank_fusion",
+      "rank": 2,
+      "source": "outreach/public-nights.md",
+      "metadata": {
+        "path": "outreach/public-nights.md",
+        "headingPath": [
+          "Public nights",
+          "Booking"
+        ],
+        "tags": [
+          "outreach"
+        ],
+        "hash": "d323672e1fe036ef",
+        "tokens": 90
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 2,
+            "rawScore": -5.2
+          },
+          {
+            "stage": "vector",
+            "rank": 2,
+            "rawScore": 0.68
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.03225806451612903,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.03225806451612903,
+          "rank": 2
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 90,
+          "order": 2,
+          "runningTotal": 230
+        }
+      }
+    },
+    {
+      "id": "c-outreach-accessibility",
+      "text": "The visitor centre and the small telescope dome are step-free. Ask when booking if you need help on the path.",
+      "score": 0,
+      "rawScore": 0.031746031746031744,
+      "rawMetric": "rank_fusion",
+      "rank": 3,
+      "source": "outreach/public-nights.md",
+      "metadata": {
+        "path": "outreach/public-nights.md",
+        "headingPath": [
+          "Public nights",
+          "Accessibility"
+        ],
+        "tags": [
+          "outreach"
+        ],
+        "hash": "fafe96680aee3627",
+        "tokens": 80
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 3,
+            "rawScore": -3.9
+          },
+          {
+            "stage": "vector",
+            "rank": 3,
+            "rawScore": 0.61
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.031746031746031744,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.031746031746031744,
+          "rank": 3
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 80,
+          "order": 3,
+          "runningTotal": 310
+        }
+      }
+    }
+  ],
+  "prompt": {
+    "systemPrompt": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: outreach/public-nights.md]\nPublic observing nights are held on the first Friday of every month from April to October, starting one hour after sunset.\n\n[Source: outreach/public-nights.md]\nPlaces are free but must be booked through the observatory website; each night takes 40 visitors.\n\n[Source: outreach/public-nights.md]\nThe visitor centre and the small telescope dome are step-free. Ask when booking if you need help on the path.\n</context>",
+    "chunksBlock": "[Source: outreach/public-nights.md]\nPublic observing nights are held on the first Friday of every month from April to October, starting one hour after sunset.\n\n[Source: outreach/public-nights.md]\nPlaces are free but must be booked through the observatory website; each night takes 40 visitors.\n\n[Source: outreach/public-nights.md]\nThe visitor centre and the small telescope dome are step-free. Ask when booking if you need help on the path.",
+    "userQuery": "When are the public observing nights?",
+    "userMessage": "When are the public observing nights?",
+    "fullPrompt": "[SYSTEM]\nYou are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: outreach/public-nights.md]\nPublic observing nights are held on the first Friday of every month from April to October, starting one hour after sunset.\n\n[Source: outreach/public-nights.md]\nPlaces are free but must be booked through the observatory website; each night takes 40 visitors.\n\n[Source: outreach/public-nights.md]\nThe visitor centre and the small telescope dome are step-free. Ask when booking if you need help on the path.\n</context>\n\n[USER]\nWhen are the public observing nights?",
+    "sections": [
+      {
+        "kind": "system",
+        "start": 9,
+        "end": 158,
+        "tokenEstimate": 38
+      },
+      {
+        "kind": "chunks",
+        "start": 158,
+        "end": 598,
+        "tokenEstimate": 110
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-outreach-public-nights",
+        "start": 158,
+        "end": 316,
+        "tokenEstimate": 40
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-outreach-booking",
+        "start": 318,
+        "end": 451,
+        "tokenEstimate": 34
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-outreach-accessibility",
+        "start": 453,
+        "end": 598,
+        "tokenEstimate": 37
+      },
+      {
+        "kind": "system",
+        "start": 598,
+        "end": 609,
+        "tokenEstimate": 3
+      },
+      {
+        "kind": "query",
+        "start": 618,
+        "end": 655,
+        "tokenEstimate": 10
+      }
+    ],
+    "tokenEstimate": 160,
+    "tokenBreakdown": {
+      "system": 40,
+      "chunks": 110,
+      "query": 10
+    },
+    "includedChunkIds": [
+      "c-outreach-public-nights",
+      "c-outreach-booking",
+      "c-outreach-accessibility"
+    ]
+  },
+  "response": {
+    "text": "",
+    "model": "claude-sonnet-5-5",
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "stopReason": null,
+    "skipped": {
+      "reason": "provider_not_private"
+    },
+    "attribution": [],
+    "attributionStatus": "skipped"
+  },
+  "metadata": {
+    "adapterName": "Remote pipeline (jalingo-v1)",
+    "adapterKind": "remote-pipeline",
+    "nativeMetric": "rank_fusion",
+    "searchDurationMs": 0,
+    "generationDurationMs": 0,
+    "attributionDurationMs": 0,
+    "scoreHistogram": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "pipeline": {
+      "profile": "jalingo-v1",
+      "apiVersion": "1.1",
+      "indexVersion": "seeded-2027-01-04T09:12:44Z-a1",
+      "queryEmbedding": "remote",
+      "embeddingModel": "seeded-scripted-vectors",
+      "stages": [
+        {
+          "id": "keyword",
+          "kind": "keyword",
+          "label": "Keyword (FTS5 BM25)",
+          "metric": "bm25",
+          "better": "lower",
+          "limit": 20,
+          "returned": 3
+        },
+        {
+          "id": "vector",
+          "kind": "vector",
+          "label": "Vector (cosine)",
+          "metric": "cosine_similarity",
+          "better": "higher",
+          "limit": 20,
+          "returned": 3
+        }
+      ],
+      "fusion": {
+        "method": "rrf",
+        "k": 60,
+        "boosts": [
+          "link"
+        ]
+      },
+      "selection": "budget",
+      "budget": {
+        "unit": "tokens",
+        "requested": 600,
+        "used": 310,
+        "min": 100,
+        "max": 4000,
+        "tokeniser": "seeded-fixed-counts"
+      },
+      "pack": {
+        "strategy": "greedy_skip",
+        "overheadTokens": 0
+      },
+      "repack": "exact",
+      "score": {
+        "kind": "rank_fusion",
+        "normalisation": "min_max",
+        "min": 0.031746031746031744,
+        "max": 0.03278688524590164
+      }
+    },
+    "warnings": []
+  }
+}

@@ -1,0 +1,502 @@
+{
+  "schemaVersion": "2",
+  "id": "00000000-0000-4000-8000-000000000004",
+  "createdAt": "2027-01-04T09:30:04.000Z",
+  "query": "How do I fill the camera dewar with liquid nitrogen?",
+  "request": {
+    "adapterId": "remote-sample",
+    "topK": 5,
+    "threshold": 0.7,
+    "systemPromptTemplate": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n{{chunks}}\n</context>",
+    "model": "claude-sonnet-5-5",
+    "maxTokens": 1024,
+    "chunkOrdering": "pipeline",
+    "attribution": {
+      "enabled": true,
+      "llmPass": "auto"
+    },
+    "budgetTokens": 600
+  },
+  "retrievedChunks": [
+    {
+      "id": "c-cam-dewar-fill",
+      "text": "Fill the camera dewar with liquid nitrogen every 12 hours: wear the face shield and cryogenic gloves, connect the transfer hose, open the valve slowly and stop when liquid spills from the vent.",
+      "score": 1,
+      "rawScore": 0.03278688524590164,
+      "rawMetric": "rank_fusion",
+      "rank": 1,
+      "source": "instruments/camera.md",
+      "metadata": {
+        "path": "instruments/camera.md",
+        "headingPath": [
+          "Camera",
+          "Dewar",
+          "Filling"
+        ],
+        "tags": [
+          "camera",
+          "cryogenics"
+        ],
+        "hash": "c97182425a731310",
+        "tokens": 160
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 1,
+            "rawScore": -9.9
+          },
+          {
+            "stage": "vector",
+            "rank": 1,
+            "rawScore": 0.83
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.03278688524590164,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.03278688524590164,
+          "rank": 1
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 160,
+          "order": 1,
+          "runningTotal": 160
+        }
+      }
+    },
+    {
+      "id": "c-cam-dewar-fill-dup",
+      "text": "Fill the camera dewar with liquid nitrogen every 12 hours: wear the face shield and cryogenic gloves, connect the transfer hose, open the valve slowly and stop when liquid spills from the vent.",
+      "score": 0.9696119682094435,
+      "rawScore": 0.03225806451612903,
+      "rawMetric": "rank_fusion",
+      "rank": 2,
+      "source": "archive/camera-dewar.md",
+      "metadata": {
+        "path": "archive/camera-dewar.md",
+        "headingPath": [
+          "Camera",
+          "Dewar",
+          "Filling (copy)"
+        ],
+        "tags": [
+          "archive",
+          "cryogenics"
+        ],
+        "hash": "c97182425a731310",
+        "tokens": 160
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 2,
+            "rawScore": -9.9
+          },
+          {
+            "stage": "vector",
+            "rank": 2,
+            "rawScore": 0.83
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.03225806451612903,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.03225806451612903,
+          "rank": 2
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 160,
+          "reason": "duplicate",
+          "remoteReason": "duplicate"
+        }
+      }
+    },
+    {
+      "id": "c-cryo-safety",
+      "text": "Liquid nitrogen displaces oxygen. Never fill a dewar alone in a closed room, and keep the oxygen monitor switched on.",
+      "score": 0.9401886358408096,
+      "rawScore": 0.031746031746031744,
+      "rawMetric": "rank_fusion",
+      "rank": 3,
+      "source": "safety/cryogenics.md",
+      "metadata": {
+        "path": "safety/cryogenics.md",
+        "headingPath": [
+          "Cryogenics",
+          "Safety"
+        ],
+        "tags": [
+          "safety",
+          "cryogenics"
+        ],
+        "hash": "5360f14a38b6224b",
+        "tokens": 130
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 3,
+            "rawScore": -7
+          },
+          {
+            "stage": "vector",
+            "rank": 3,
+            "rawScore": 0.75
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.031746031746031744,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.031746031746031744,
+          "rank": 3
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 130,
+          "order": 2,
+          "runningTotal": 290
+        }
+      }
+    },
+    {
+      "id": "c-cam-cooling",
+      "text": "The detector runs at -100 °C. If the temperature rises above -95 °C, the dewar is nearly empty; stop exposures and refill.",
+      "score": 0.9116847826086956,
+      "rawScore": 0.03125,
+      "rawMetric": "rank_fusion",
+      "rank": 4,
+      "source": "instruments/camera.md",
+      "metadata": {
+        "path": "instruments/camera.md",
+        "headingPath": [
+          "Camera",
+          "Cooling"
+        ],
+        "tags": [
+          "camera",
+          "cryogenics"
+        ],
+        "hash": "83d61153b74f5b34",
+        "tokens": 120
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 4,
+            "rawScore": -5.6
+          },
+          {
+            "stage": "vector",
+            "rank": 4,
+            "rawScore": 0.7
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.03125,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.03125,
+          "rank": 4
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 120,
+          "order": 3,
+          "runningTotal": 410
+        }
+      }
+    },
+    {
+      "id": "c-cam-readout",
+      "text": "Full-frame readout takes 18 seconds in the slow, low-noise mode and 4 seconds in fast mode.",
+      "score": 0,
+      "rawScore": 0.015384615384615385,
+      "rawMetric": "rank_fusion",
+      "rank": 5,
+      "source": "instruments/camera.md",
+      "metadata": {
+        "path": "instruments/camera.md",
+        "headingPath": [
+          "Camera",
+          "Readout"
+        ],
+        "tags": [
+          "camera"
+        ],
+        "hash": "c99280abcaf02d4f",
+        "tokens": 110
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "vector",
+            "rank": 5,
+            "rawScore": 0.57
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015384615384615385,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015384615384615385,
+          "rank": 5
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 110,
+          "order": 4,
+          "runningTotal": 520
+        }
+      }
+    },
+    {
+      "id": "c-solar-safety",
+      "text": "Never point the main telescope near the Sun. Solar observing uses the dedicated solar telescope with its full-aperture filter.",
+      "score": 0,
+      "rawScore": 0.015384615384615385,
+      "rawMetric": "rank_fusion",
+      "rank": 6,
+      "source": "safety/solar.md",
+      "metadata": {
+        "path": "safety/solar.md",
+        "headingPath": [
+          "Solar observing",
+          "Safety"
+        ],
+        "tags": [
+          "safety"
+        ],
+        "hash": "ab90f9029697c6dd",
+        "tokens": 90
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 5,
+            "rawScore": -2.4
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015384615384615385,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015384615384615385,
+          "rank": 6
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 90,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    }
+  ],
+  "prompt": {
+    "systemPrompt": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: instruments/camera.md]\nFill the camera dewar with liquid nitrogen every 12 hours: wear the face shield and cryogenic gloves, connect the transfer hose, open the valve slowly and stop when liquid spills from the vent.\n\n[Source: safety/cryogenics.md]\nLiquid nitrogen displaces oxygen. Never fill a dewar alone in a closed room, and keep the oxygen monitor switched on.\n\n[Source: instruments/camera.md]\nThe detector runs at -100 °C. If the temperature rises above -95 °C, the dewar is nearly empty; stop exposures and refill.\n\n[Source: instruments/camera.md]\nFull-frame readout takes 18 seconds in the slow, low-noise mode and 4 seconds in fast mode.\n</context>",
+    "chunksBlock": "[Source: instruments/camera.md]\nFill the camera dewar with liquid nitrogen every 12 hours: wear the face shield and cryogenic gloves, connect the transfer hose, open the valve slowly and stop when liquid spills from the vent.\n\n[Source: safety/cryogenics.md]\nLiquid nitrogen displaces oxygen. Never fill a dewar alone in a closed room, and keep the oxygen monitor switched on.\n\n[Source: instruments/camera.md]\nThe detector runs at -100 °C. If the temperature rises above -95 °C, the dewar is nearly empty; stop exposures and refill.\n\n[Source: instruments/camera.md]\nFull-frame readout takes 18 seconds in the slow, low-noise mode and 4 seconds in fast mode.",
+    "userQuery": "How do I fill the camera dewar with liquid nitrogen?",
+    "userMessage": "How do I fill the camera dewar with liquid nitrogen?",
+    "fullPrompt": "[SYSTEM]\nYou are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: instruments/camera.md]\nFill the camera dewar with liquid nitrogen every 12 hours: wear the face shield and cryogenic gloves, connect the transfer hose, open the valve slowly and stop when liquid spills from the vent.\n\n[Source: safety/cryogenics.md]\nLiquid nitrogen displaces oxygen. Never fill a dewar alone in a closed room, and keep the oxygen monitor switched on.\n\n[Source: instruments/camera.md]\nThe detector runs at -100 °C. If the temperature rises above -95 °C, the dewar is nearly empty; stop exposures and refill.\n\n[Source: instruments/camera.md]\nFull-frame readout takes 18 seconds in the slow, low-noise mode and 4 seconds in fast mode.\n</context>\n\n[USER]\nHow do I fill the camera dewar with liquid nitrogen?",
+    "sections": [
+      {
+        "kind": "system",
+        "start": 9,
+        "end": 158,
+        "tokenEstimate": 38
+      },
+      {
+        "kind": "chunks",
+        "start": 158,
+        "end": 814,
+        "tokenEstimate": 164
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-cam-dewar-fill",
+        "start": 158,
+        "end": 383,
+        "tokenEstimate": 57
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-cryo-safety",
+        "start": 385,
+        "end": 533,
+        "tokenEstimate": 37
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-cam-cooling",
+        "start": 535,
+        "end": 689,
+        "tokenEstimate": 39
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-cam-readout",
+        "start": 691,
+        "end": 814,
+        "tokenEstimate": 31
+      },
+      {
+        "kind": "system",
+        "start": 814,
+        "end": 825,
+        "tokenEstimate": 3
+      },
+      {
+        "kind": "query",
+        "start": 834,
+        "end": 886,
+        "tokenEstimate": 13
+      }
+    ],
+    "tokenEstimate": 217,
+    "tokenBreakdown": {
+      "system": 40,
+      "chunks": 164,
+      "query": 13
+    },
+    "includedChunkIds": [
+      "c-cam-dewar-fill",
+      "c-cryo-safety",
+      "c-cam-cooling",
+      "c-cam-readout"
+    ]
+  },
+  "response": {
+    "text": "",
+    "model": "claude-sonnet-5-5",
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "stopReason": null,
+    "skipped": {
+      "reason": "provider_not_private"
+    },
+    "attribution": [],
+    "attributionStatus": "skipped"
+  },
+  "metadata": {
+    "adapterName": "Remote pipeline (jalingo-v1)",
+    "adapterKind": "remote-pipeline",
+    "nativeMetric": "rank_fusion",
+    "searchDurationMs": 0,
+    "generationDurationMs": 0,
+    "attributionDurationMs": 0,
+    "scoreHistogram": [
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      4
+    ],
+    "pipeline": {
+      "profile": "jalingo-v1",
+      "apiVersion": "1.1",
+      "indexVersion": "seeded-2027-01-04T09:12:44Z-a1",
+      "queryEmbedding": "remote",
+      "embeddingModel": "seeded-scripted-vectors",
+      "stages": [
+        {
+          "id": "keyword",
+          "kind": "keyword",
+          "label": "Keyword (FTS5 BM25)",
+          "metric": "bm25",
+          "better": "lower",
+          "limit": 20,
+          "returned": 5
+        },
+        {
+          "id": "vector",
+          "kind": "vector",
+          "label": "Vector (cosine)",
+          "metric": "cosine_similarity",
+          "better": "higher",
+          "limit": 20,
+          "returned": 5
+        }
+      ],
+      "fusion": {
+        "method": "rrf",
+        "k": 60,
+        "boosts": [
+          "link"
+        ]
+      },
+      "selection": "budget",
+      "budget": {
+        "unit": "tokens",
+        "requested": 600,
+        "used": 520,
+        "min": 100,
+        "max": 4000,
+        "tokeniser": "seeded-fixed-counts"
+      },
+      "pack": {
+        "strategy": "greedy_skip",
+        "overheadTokens": 0
+      },
+      "repack": "exact",
+      "score": {
+        "kind": "rank_fusion",
+        "normalisation": "min_max",
+        "min": 0.015384615384615385,
+        "max": 0.03278688524590164
+      }
+    },
+    "warnings": []
+  }
+}
