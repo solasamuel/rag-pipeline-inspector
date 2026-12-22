@@ -84,6 +84,7 @@ export async function main({
     });
     const server = await startServer(config, {
       logger,
+      version,
       warn: (message) => err(`⚠ ${message}`),
       ...(webRoot ? { webRoot } : {}),
     });

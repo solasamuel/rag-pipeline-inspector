@@ -1,5 +1,11 @@
 import { claudeStreamResponse, claudeToolResponse } from "@rpi/testing";
 
+/**
+ * In test mode every remote-pipeline adapter is served in-process by the seeded fake (§18.14),
+ * which accepts this token; it guards nothing real.
+ */
+export const TEST_MODE_REMOTE_TOKEN = "test-mode-remote-pipeline-token";
+
 const SOURCE_BLOCK = /\[Source: ([^\]]+)\][^\n]*\n([^\n]+)/;
 
 /** Test mode answers this query from "model knowledge", ignoring the relevant chunk it retrieves. */

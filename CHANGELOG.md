@@ -31,6 +31,14 @@ All notable changes to this project are documented here. The format follows
   decision: packed chunks are accepted, dropped chunks rejected with a reason. Responses are
   cross-checked: contradictions that would make the payload wrong fail the run, the rest add a
   warning. Failures name a cause and a hint; searches are never retried.
+- Remote runs end to end: no embedding on the inspector's side, `budgetTokens` passed through and the
+  budget used echoed into the request, `metadata.pipeline` in the payload and the stream's retrieval
+  event, pack order as the default injection order, and retrieval log fields that are counts, ids
+  and codes only. When the adapter sets `traceHeader`, the search call carries the run id.
+- The content egress rule for remote pipelines (`generation`): by default (`private`) a run whose
+  generation provider is public, such as Claude, stops after the prompt and nothing is sent to it;
+  `skip` always stops there; `any` sends the packed chunks.
+- Test mode serves every configured `remote-pipeline` adapter from a seeded in-process fake.
 - For contributors: a seeded remote-pipeline corpus (`fixtures/remote-pipeline/`), a reference
   pipeline and a fake remote pipeline in `@rpi/testing`, so remote-pipeline tests run offline.
   `pnpm fixtures:remote` records responses from a seeded research instance and refuses to write a

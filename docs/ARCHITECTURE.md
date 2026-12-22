@@ -1209,6 +1209,12 @@ interface SearchContext {
   warn: (message: string) => void;
   signal?: AbortSignal;
   reportPipeline?: (info: RetrievalPipelineInfo) => void;   // same pattern as warn
+  traceId?: string;                            // the run's id, sent as the adapter's trace header (§12.8.5)
+}
+
+interface VectorStoreAdapter {
+  // … §6.1 members unchanged …
+  readonly contentEgress?: "private" | "skip" | "any";   // the adapter's `generation` option (§12.8.4)
 }
 
 interface StageDescriptor {
@@ -1474,6 +1480,7 @@ No new error codes. The remote base URL's host may appear in messages (it is the
 - **Recorded responses** (`TD-REMOTE-RECORDED`, `fixtures/remote-pipeline/jalingo-v1/*.json`): health and search responses recorded from a real instance at budgets 300, 600 and 1200, used to prove that the profile's schema, the mapping and `packToBudget` match the real Go implementation and not only the TypeScript reference. They are recorded **only from the seeded research vault, never from a personal vault**; `scripts/record-remote-fixtures.ts` replaces the host name, refuses to write a file that contains the token, and checks every path against the seeded vault's manifest.
 - The contract suite, parameterised by selection rule, runs against `RemotePipelineAdapter` backed by the fake.
 - The fake records request headers, so tests can assert the trace header and the absence of any other optional header (§12.8.2).
+- **Test mode** (`RPI_TEST_MODE=1`) serves every configured `remote-pipeline` adapter in-process from the fake over the seeded corpus, as it replaces embeddings with `fake:256`: no token is needed and no request leaves the process. Playwright runs the app in test mode with a config file that adds a `remote-pipeline` adapter, rather than starting a separate listener in a global setup.
 
 ### 18.15 Accessibility
 

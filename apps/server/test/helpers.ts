@@ -1,10 +1,16 @@
 import { loadConfig } from "../src/config";
 import { createRuntime } from "../src/runtime";
+import type { RuntimeOverrides } from "../src/runtime";
 import { createApp } from "../src/app";
 import { createLogger } from "../src/logger";
 
 /** An app wired exactly like production, in test mode (fake embeddings, fixture Claude transport). */
-export function testApp(env: Record<string, string> = {}, file: Record<string, unknown> = {}) {
+export function testApp(
+  env: Record<string, string> = {},
+  file: Record<string, unknown> = {},
+  overrides: RuntimeOverrides = {},
+  logger?: ReturnType<typeof createLogger>,
+) {
   const { config } = loadConfig({
     argv: [],
     env: { RPI_TEST_MODE: "1", ...env },
@@ -14,8 +20,8 @@ export function testApp(env: Record<string, string> = {}, file: Record<string, u
         ? JSON.stringify(file)
         : undefined,
   });
-  const runtime = createRuntime(config);
-  return { app: createApp({ config, ...runtime }), config, runtime };
+  const runtime = createRuntime(config, undefined, overrides);
+  return { app: createApp({ config, ...runtime, ...(logger ? { logger } : {}) }), config, runtime };
 }
 
 export const postJson = (body: unknown, headers: Record<string, string> = {}) => ({

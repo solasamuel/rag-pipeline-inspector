@@ -10,9 +10,12 @@ import {
   selectionOf,
 } from "@rpi/shared";
 import type {
+  EndpointClass,
   InspectionPayload,
   PipelineEvent,
   ResolvedQueryRequest,
+  ResponsePayload,
+  RetrievalPipelineInfo,
   RetrievedChunk,
   StageError,
 } from "@rpi/shared";
@@ -44,9 +47,47 @@ export interface PipelineDeps {
   newId?: () => string;
   now?: () => Date;
   onStage?: (event: StageEvent) => void;
+  /** Where the generation provider's endpoint is; Claude's API is public (§12.8.1). */
+  generationEndpointClass?: EndpointClass;
 }
 
-export type InspectionRequest = ResolvedQueryRequest & { query: string };
+export type InspectionRequest = ResolvedQueryRequest & {
+  query: string;
+  /** Whether the caller named chunkOrdering; a budget-selecting run otherwise keeps pack order. */
+  chunkOrderingRequested?: boolean;
+};
+
+type SkipReason = NonNullable<ResponsePayload["skipped"]>["reason"];
+
+/** The content egress rule (ARCHITECTURE §12.8.4): why a run must stop after the prompt, if it must. */
+function skipReasonFor(
+  adapter: VectorStoreAdapter,
+  endpoint: EndpointClass,
+): SkipReason | undefined {
+  switch (adapter.contentEgress) {
+    case "skip":
+      return "adapter_retrieval_only";
+    case "private":
+      return endpoint === "public" ? "provider_not_private" : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** Retrieval log fields for a pipeline run: counts, ids and codes only, never paths or text. */
+function pipelineFields(info: RetrievalPipelineInfo, chunks: readonly RetrievedChunk[]) {
+  return {
+    profile: info.profile,
+    apiVersion: info.apiVersion,
+    indexVersion: info.indexVersion,
+    ...Object.fromEntries(info.stages.map((stage) => [stage.id, stage.returned])),
+    fused: chunks.length,
+    packed: chunks.filter((c) => c.provenance?.pack.decision === "packed").length,
+    budget: info.budget.requested,
+    tokensUsed: info.budget.used,
+    repack: info.repack,
+  };
+}
 
 function toStageError(error: unknown): StageError {
   if (error instanceof AppError) {
@@ -71,7 +112,7 @@ export async function runInspection(
   onEvent: (event: PipelineEvent) => void = () => {},
 ): Promise<InspectionPayload> {
   const clock = deps.clock ?? (() => performance.now());
-  const { query, ...resolved } = request;
+  const { query, chunkOrderingRequested, ...requested } = request;
   const id = deps.newId?.() ?? crypto.randomUUID();
   const createdAt = (deps.now?.() ?? new Date()).toISOString();
   const stage = deps.onStage ?? (() => {});
@@ -109,11 +150,24 @@ export async function runInspection(
       { hint: "Use topK and threshold with this adapter." },
     );
   }
+  let pipeline: RetrievalPipelineInfo | undefined;
   try {
     retrievedChunks = await adapter.search(
       query,
-      { topK: request.topK, threshold: request.threshold, includeRejected: true },
-      { warn: searchWarnings.warn, ...(signal ? { signal } : {}) },
+      {
+        topK: request.topK,
+        threshold: request.threshold,
+        includeRejected: true,
+        ...(request.budgetTokens !== undefined ? { budgetTokens: request.budgetTokens } : {}),
+      },
+      {
+        warn: searchWarnings.warn,
+        reportPipeline: (info) => {
+          pipeline = info;
+        },
+        traceId: id,
+        ...(signal ? { signal } : {}),
+      },
     );
   } catch (cause) {
     const error =
@@ -137,7 +191,15 @@ export async function runInspection(
     adapterKind: adapter.kind,
     chunks: retrievedChunks.length,
     accepted: retrievedChunks.filter((c) => !c.rejected).length,
+    ...(pipeline ? pipelineFields(pipeline, retrievedChunks) : {}),
   });
+  // A budget-selecting run keeps the order the pipeline packed in, unless the caller named one,
+  // and records the budget the pipeline actually used.
+  const resolved: ResolvedQueryRequest = {
+    ...requested,
+    ...(selection === "budget" && !chunkOrderingRequested ? { chunkOrdering: "pipeline" } : {}),
+    ...(pipeline ? { budgetTokens: pipeline.budget.requested } : {}),
+  };
   const scoreHistogram = buildHistogram(retrievedChunks.map((c) => c.score));
   const nativeMetric = adapter.capabilities().nativeMetric;
   onEvent({
@@ -154,6 +216,7 @@ export async function runInspection(
         nativeMetric,
         searchDurationMs,
         scoreHistogram,
+        ...(pipeline ? { pipeline } : {}),
       },
       warnings: [...searchWarnings.warnings],
     },
@@ -163,7 +226,7 @@ export async function runInspection(
   stage({ stage: "prompt", phase: "start" });
   const accepted = orderChunks(
     retrievedChunks.filter((c) => !c.rejected),
-    request.chunkOrdering,
+    resolved.chunkOrdering,
   );
   const { warnings: promptWarnings, ...prompt } = buildPrompt({
     template: request.systemPromptTemplate,
@@ -173,28 +236,33 @@ export async function runInspection(
   end("prompt", clock() - promptStart, true, {
     chunks: accepted.length,
     tokenEstimate: prompt.tokenEstimate,
-    ordering: request.chunkOrdering,
+    ordering: resolved.chunkOrdering,
   });
   onEvent({ event: "prompt", data: { prompt, warnings: promptWarnings } });
 
+  const skipped = skipReasonFor(adapter, deps.generationEndpointClass ?? "public");
   const generationStart = clock();
   stage({ stage: "generation", phase: "start" });
   let generation: GenerateResult | undefined;
   let error: StageError | undefined;
-  try {
-    generation = await deps.claude.generate({
-      system: prompt.systemPrompt,
-      user: prompt.userMessage,
-      model: request.model,
-      maxTokens: request.maxTokens,
-      onDelta: (text) => onEvent({ event: "delta", data: { text } }),
-      ...(signal ? { signal } : {}),
-    });
-  } catch (cause) {
-    error = toStageError(cause);
+  // A skipped run makes no generation, attribution or token-count call (§12.8.4).
+  if (!skipped) {
+    try {
+      generation = await deps.claude.generate({
+        system: prompt.systemPrompt,
+        user: prompt.userMessage,
+        model: request.model,
+        maxTokens: request.maxTokens,
+        onDelta: (text) => onEvent({ event: "delta", data: { text } }),
+        ...(signal ? { signal } : {}),
+      });
+    } catch (cause) {
+      error = toStageError(cause);
+    }
   }
-  const generationDurationMs = clock() - generationStart;
+  const generationDurationMs = skipped ? 0 : clock() - generationStart;
   end("generation", generationDurationMs, !error, {
+    ...(skipped ? { skipped } : {}),
     model: generation?.model ?? request.model,
     inputTokens: generation?.inputTokens ?? 0,
     outputTokens: generation?.outputTokens ?? 0,
@@ -208,6 +276,7 @@ export async function runInspection(
     outputTokens: generation?.outputTokens ?? 0,
     stopReason: generation?.stopReason ?? null,
     ...(error ? { error } : {}),
+    ...(skipped ? { skipped: { reason: skipped } } : {}),
   };
   onEvent({
     event: "generation_done",
@@ -266,6 +335,7 @@ export async function runInspection(
       generationDurationMs,
       attributionDurationMs,
       scoreHistogram,
+      ...(pipeline ? { pipeline } : {}),
       warnings: [
         ...new Set([
           ...searchWarnings.warnings,

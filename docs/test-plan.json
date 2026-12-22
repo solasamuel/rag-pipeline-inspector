@@ -6559,7 +6559,7 @@
         "TD-REMOTE-CORPUS"
       ],
       "steps": [
-        "Start the built app in test mode through Playwright's global setup",
+        "Start the built app in test mode with a config file that adds a remote-pipeline adapter (served in-process by the fake)",
         "Open the adapter selector",
         "Run the duty-astronomer query on the remote adapter"
       ],
