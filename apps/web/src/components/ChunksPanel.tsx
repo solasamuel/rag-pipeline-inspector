@@ -4,25 +4,41 @@ import type { BudgetPreview, ChunkSelection, InspectionPayload, RetrievedChunk }
 import { BUDGET_STEP, BudgetSlider } from "./BudgetSlider";
 import { PackingMeter } from "./PackingMeter";
 import { colourFor } from "../attribution-palette";
+import { fusedRawLine, ProvenanceTable, StageBadges } from "./Provenance";
 import { RejectedSection } from "./RejectedSection";
+import type { PackerDropContext } from "./RejectedSection";
 import { ScoreBar } from "./ScoreBar";
 import { ScoreHistogram } from "./ScoreHistogram";
+import { StageTable } from "./StageTable";
 import { ThresholdSlider } from "./ThresholdSlider";
 
 const PREVIEW_CHARS = 100;
 
 const formatValue = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
 
+/**
+ * A pipeline's heading path and tags are lists of strings: shown as written, so that what the
+ * remote side sent is what the user reads (JSON would escape quotes and backslashes).
+ */
+const formatPipelineValue = (value: unknown) =>
+  Array.isArray(value) && value.every((item) => typeof item === "string")
+    ? value.join(" · ")
+    : formatValue(value);
+
 function ChunkCard({
   chunk,
   injectedIndex,
   highlighted,
+  packer,
 }: {
   chunk: RetrievedChunk;
   /** Position in the executed prompt; matches the response's attribution badges. */
   injectedIndex: number;
   highlighted: boolean;
+  /** Budget runs: the stages and the budget the provenance is read against. */
+  packer?: PackerDropContext | undefined;
 }) {
+  const provenance = packer ? chunk.provenance : undefined;
   const [expanded, setExpanded] = useState(false);
   const preview =
     chunk.text.length > PREVIEW_CHARS ? `${chunk.text.slice(0, PREVIEW_CHARS)}…` : chunk.text;
@@ -44,20 +60,36 @@ function ChunkCard({
           </span>
         )}
         <span className="source">{chunk.source}</span>
-        <ScoreBar score={chunk.score} />
+        {provenance && packer && <StageBadges chunk={chunk} stages={packer.stages} />}
+        <ScoreBar score={chunk.score} kind={chunk.rawMetric} />
       </header>
+      {provenance && packer && (
+        <>
+          <p className="raw-score fused-note">
+            <span>rank fusion — not a similarity</span>
+            <span>{fusedRawLine(provenance)}</span>
+          </p>
+          <ProvenanceTable
+            chunk={chunk}
+            stages={packer.stages}
+            budgetTokens={packer.budgetTokens}
+          />
+        </>
+      )}
       {expanded ? (
         <div className="chunk-details">
           <p className="chunk-text">{chunk.text}</p>
-          <p className="raw-score">
-            raw {chunk.rawScore.toFixed(3)} ({chunk.rawMetric})
-          </p>
+          {!provenance && (
+            <p className="raw-score">
+              raw {chunk.rawScore.toFixed(3)} ({chunk.rawMetric})
+            </p>
+          )}
           {Object.keys(chunk.metadata).length > 0 && (
             <dl className="metadata">
               {Object.entries(chunk.metadata).map(([key, value]) => (
                 <div key={key}>
                   <dt>{key}</dt>
-                  <dd>{formatValue(value)}</dd>
+                  <dd>{provenance ? formatPipelineValue(value) : formatValue(value)}</dd>
                 </div>
               ))}
             </dl>
@@ -233,6 +265,11 @@ function BudgetBody({
     ?.slice(APPROXIMATE_PREFIX.length);
   const window = contextWindowFor(payload.request.model);
   const lists = pipeline.stages.map((stage) => `${stage.limit} ${stage.id}`).join(" + ");
+  const packer: PackerDropContext = {
+    stages: pipeline.stages,
+    budgetTokens: budget.budgetTokens,
+    nextInLine: budget.nextInLine,
+  };
   return (
     <>
       <div className="retrieval-controls">
@@ -276,9 +313,16 @@ function BudgetBody({
           chunk={chunk}
           injectedIndex={payload.prompt.includedChunkIds.indexOf(chunk.id)}
           highlighted={chunk.id === highlightedChunkId}
+          packer={packer}
         />
       ))}
-      <RejectedSection rejected={rejected} />
+      <RejectedSection rejected={rejected} packer={packer} />
+      <StageTable
+        candidates={[...accepted, ...rejected]}
+        stages={pipeline.stages}
+        tokensUsed={budget.tokensUsed}
+        budgetTokens={budget.budgetTokens}
+      />
     </>
   );
 }

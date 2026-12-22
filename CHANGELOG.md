@@ -51,6 +51,13 @@ All notable changes to this project are documented here. The format follows
   its reason. The drift banner names a changed budget ("budget 900 instead of 600") and a threshold
   change no longer counts as drift for a budget run. Panel 1 says when every candidate is packed and
   when budget plus maximum output tokens exceeds the model's context window.
+- Chunk cards of a budget run carry stage badges ("Keyword #1 · Vector #2", "Vector only"), a
+  score bar labelled "Relative fused score" with "rank fusion — not a similarity" and the raw
+  final, RRF and link boost beside it, and a provenance table: each stage's rank and raw score
+  with its direction, the fusion sum, and the tokens, pack position and running total. A
+  collapsed stage table lists every candidate against every stage, sortable by each column, under
+  a summary line of counts. The collapsed section is "Dropped by the packer (n)", grouped by
+  reason in fused rank order, with the next chunk in line and its shortfall marked.
 
 ### Security
 
