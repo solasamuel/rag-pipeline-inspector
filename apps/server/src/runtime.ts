@@ -10,6 +10,7 @@ import {
   SupabaseAdapter,
   createEmbeddingProvider,
 } from "@rpi/core";
+import type { EmbeddingProvider, VectorStoreAdapter } from "@rpi/core";
 import type { AdapterConfig } from "@rpi/shared";
 import type { Config } from "./config";
 import { createTestModeClaudeFetch } from "./test-mode";
@@ -18,6 +19,23 @@ export interface Runtime {
   registry: AdapterRegistry;
   claude: ClaudeClient;
   cache: EmbeddingCache;
+}
+
+/**
+ * Adds a transport warning to every search of an adapter, e.g. when its embedding endpoint is
+ * plain http to a host the operator listed in insecureHttpHosts (ARCHITECTURE §12.8.2).
+ */
+export function withTransportWarning(
+  adapter: VectorStoreAdapter,
+  warning: string | undefined,
+): VectorStoreAdapter {
+  if (!warning) return adapter;
+  const search = adapter.search.bind(adapter);
+  adapter.search = (query, options, context) => {
+    context?.warn(warning);
+    return search(query, options, context);
+  };
+  return adapter;
 }
 
 /** Wires adapters, embeddings and the Claude client from configuration. */
@@ -38,20 +56,31 @@ export function createRuntime(
         openaiApiKey: config.openaiApiKey,
         openaiBaseUrl: config.openaiBaseUrl,
         timeoutMs: config.timeouts.searchMs,
+        insecureHttpHosts: config.insecureHttpHosts,
       },
     );
 
+  /** Builds a vector store adapter around its embedding provider. */
+  const vectorStore =
+    (build: (embeddings: EmbeddingProvider) => VectorStoreAdapter) => (adapter: AdapterConfig) => {
+      const embeddings = embeddingsFor(adapter);
+      return withTransportWarning(build(embeddings), embeddings.transportWarning);
+    };
+
   const registry = new AdapterRegistry(config.adapters, {
-    "in-memory": (adapter) =>
-      new InMemoryAdapter({
-        embeddings: embeddingsFor(adapter),
-        readFile: (p) => readFile(p, "utf8"),
-        cwd: config.baseDir,
-      }),
-    chroma: (adapter) => new ChromaAdapter({ embeddings: embeddingsFor(adapter) }),
-    supabase: (adapter) => new SupabaseAdapter({ embeddings: embeddingsFor(adapter) }),
-    "file-directory": (adapter) =>
-      new FileDirectoryAdapter({ embeddings: embeddingsFor(adapter), cache, cwd: config.baseDir }),
+    "in-memory": vectorStore(
+      (embeddings) =>
+        new InMemoryAdapter({
+          embeddings,
+          readFile: (p) => readFile(p, "utf8"),
+          cwd: config.baseDir,
+        }),
+    ),
+    chroma: vectorStore((embeddings) => new ChromaAdapter({ embeddings })),
+    supabase: vectorStore((embeddings) => new SupabaseAdapter({ embeddings })),
+    "file-directory": vectorStore(
+      (embeddings) => new FileDirectoryAdapter({ embeddings, cache, cwd: config.baseDir }),
+    ),
   });
 
   const claude = new ClaudeClient({

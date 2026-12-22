@@ -87,6 +87,22 @@ documents of release 0.1.0.
   `/adapters/:id/connect`, needs no `Content-Type`.
 - **Guarded by:** TC-RMT-058 and TC-RMT-059 in `apps/server/test/security.test.ts`.
 
+### An option named `tokenEnv` would have been masked, and a short credential would not (M6)
+
+- **Found by:** reading `apps/server/src/redact.ts` for the M6 design.
+- **Cause:** the key pattern `/key|secret|token|password|connection/i` matches `tokenEnv`, so
+  `GET /adapters` would have masked the variable's *name*, and `secretsOf()` would have scrubbed
+  that name from every response and log line. `secretsOf()` also ignores values shorter than 8
+  characters, so a short credential would not have been masked at all. Release 0.1.0 had no such
+  option, so nothing was wrong in it.
+- **Resolution:** option keys ending in `Env` are names, not secrets (TK-13.04.03). Credentials
+  added in M6 are read from the environment only and must be at least 16 characters; a shorter one
+  is refused at startup with a warning that names the variable, never the value (TK-13.04.02,
+  decision D-21). Resolved tokens are in `secretsOf()`, so the scrubber masks them everywhere.
+- **Guarded by:** `apps/server/test/redact.test.ts` and TC-RMT-016 to TC-RMT-019 in
+  `apps/server/test/remote-config.test.ts`. TC-RMT-020, the end-to-end scan for the token through
+  the adapter, is added with the adapter.
+
 ## Test and tooling issues
 
 ### TC-ATT-005 failed about one run in four
@@ -174,13 +190,6 @@ Corrected in version 1.1 of [ARCHITECTURE.md](ARCHITECTURE.md):
 - **Development build speed:** the slider is slow on the dev server with about 70 accepted chunks.
   This is fine in production, but chunk cards could be memoised if it gets in the way.
 - **Launch content:** the article and community posts (FT-12.03) are not written.
-- **Short credentials are not masked:** `secretsOf()` ignores values shorter than 8 characters, so
-  a short credential would not be masked at all. Nothing in release 0.1.0 is affected. Planned fix:
-  a 16-character minimum for the credentials M6 adds, enforced when the token is read (TK-13.04.02,
-  decision D-21); to be guarded by TC-RMT-018 and TC-RMT-020. The other half of this finding, an
-  option named `tokenEnv` being masked as if it were the secret, is fixed: option keys ending in
-  `Env` are names (TK-13.04.03), guarded by `apps/server/test/redact.test.ts`; TC-RMT-019 will
-  cover it through `GET /adapters` when the adapter exists.
 - **Focus ring width is stated two ways:** FT-09.06 in the backlog says "2px focus rings at 3:1";
   the CHANGELOG and ARCHITECTURE.md §12.6 say 3 px. The backlog entry for a shipped epic was left as
   written; the code should be checked and the two brought into line.
