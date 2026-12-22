@@ -269,7 +269,7 @@ Event data (types and the client-side assembler live in `shared/stream.ts`):
 | `retrieval` | `id`, `createdAt`, `query`, resolved `request`, `retrievedChunks`, adapter metadata (including `pipeline` for remote pipeline runs), `searchDurationMs`, `scoreHistogram`, search warnings |
 | `prompt` | `prompt` (the exact prompt that will be sent), prompt warnings |
 | `delta` | `text` — one streamed text fragment |
-| `generation_done` | the response without attribution (including `error` when generation failed), `generationDurationMs`, generation warnings |
+| `generation_done` | the response without attribution (including `error` when generation failed), `generationDurationMs`, generation warnings, and the provider that generated (`generation`, as in `metadata.generation`, §19.1) |
 | `attribution` | `attribution`, `attributionStatus`, `attributionDurationMs`, attribution warnings |
 | `done` | the complete `InspectionPayload`, identical to what the events assemble to |
 | `error` | the error envelope's `error` object; the stream then closes |

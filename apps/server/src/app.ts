@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import type { AdapterRegistry, ClaudeClient, EmbeddingCache, PipelineDeps } from "@rpi/core";
-import { runInspection } from "@rpi/core";
+import { createGenerationProvider, runInspection } from "@rpi/core";
 import {
   AppError,
   QUERY_DEFAULTS,
@@ -202,11 +202,11 @@ export function createApp({
     };
   };
   /** Pipeline wiring for one request: stage timings at info, content only at opted-in debug. */
-  const pipelineFor = (c: Context<Env>) => {
+  const pipelineFor = (c: Context<Env>, model: string) => {
     const requestId = c.get("requestId");
     const deps: PipelineDeps = {
       getAdapter: (id: string) => registry.get(id),
-      claude,
+      generation: createGenerationProvider(model, { claude }),
       attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
       onStage: (e) =>
         e.phase === "start"
@@ -229,7 +229,7 @@ export function createApp({
 
   app.post("/query", async (c) => {
     const request = await parseQuery(c);
-    const { deps, logContent } = pipelineFor(c);
+    const { deps, logContent } = pipelineFor(c, request.model);
     return c.json(await runInspection(deps, request, c.req.raw.signal, logContent));
   });
 
@@ -250,7 +250,7 @@ export function createApp({
         return writes;
       };
       try {
-        const { deps, logContent } = pipelineFor(c);
+        const { deps, logContent } = pipelineFor(c, request.model);
         const payload = await runInspection(deps, request, signal, (e) => {
           logContent(e);
           void send(e);

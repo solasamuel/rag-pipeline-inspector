@@ -82,6 +82,10 @@ All notable changes to this project are documented here. The format follows
   definition. The re-pack summary is announced once the budget settles, not on every key press.
   The stage table becomes one stacked block of labelled values per chunk when its panel is too
   narrow for its columns, including at 320 CSS px and at 200 % text.
+- Generation goes through a provider interface. `model` (and `RPI_MODEL`, and a query's `model`)
+  accepts a provider id such as `claude:claude-sonnet-5-5`; a bare model id still means Claude, so
+  existing configuration is unchanged. Every run records its provider and endpoint class in
+  `metadata.generation`, and the stream's `generation_done` event carries the same.
 
 ### Security
 

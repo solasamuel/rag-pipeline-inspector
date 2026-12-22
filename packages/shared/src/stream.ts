@@ -2,6 +2,7 @@ import { SCHEMA_VERSION } from "./schemas";
 import type {
   Attribution,
   AttributionStatus,
+  GenerationInfo,
   InspectionMetadata,
   InspectionPayload,
   PromptPayload,
@@ -48,7 +49,13 @@ export type InspectionStreamEvent =
   | { event: "delta"; data: { text: string } }
   | {
       event: "generation_done";
-      data: { response: GeneratedResponse; generationDurationMs: number; warnings: string[] };
+      data: {
+        response: GeneratedResponse;
+        generationDurationMs: number;
+        warnings: string[];
+        /** The provider that generated, as metadata.generation records it (§19.1). */
+        generation?: GenerationInfo;
+      };
     }
   | {
       event: "attribution";
@@ -130,6 +137,7 @@ export function payloadFromProgress(progress: StreamProgress): InspectionPayload
     },
     metadata: {
       ...metadata,
+      ...(generation?.generation ? { generation: generation.generation } : {}),
       generationDurationMs: generation?.generationDurationMs ?? 0,
       attributionDurationMs: attribution?.attributionDurationMs ?? 0,
       warnings: [
