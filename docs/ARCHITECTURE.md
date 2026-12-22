@@ -1429,7 +1429,7 @@ function packToBudget(
 
 - From the environment only (§18.2; §12.8.2, rule 8); never in the config file, `AdapterConfig.options`, `/adapters`, payloads, exports, stream events or logs. `/adapters` returns `tokenEnv` (the variable's name) and `tokenSet: true | false`.
 - `secretsOf()` includes every resolved adapter token, so the existing scrubber masks it in every log line, JSON response and SSE event, including when the remote side echoes it in an error body.
-- `redact.ts` must treat option keys ending in `Env` as names, not secrets. Today its key pattern matches `tokenEnv`, so the variable's name would be masked and scrubbed; this is recorded as an open issue in [issues-and-resolutions.md](./issues-and-resolutions.md) and fixed by TK-13.04.03.
+- `redact.ts` must treat option keys ending in `Env` as names, not secrets. Release 0.1.0's key pattern matches `tokenEnv`, so the variable's name would have been masked and scrubbed ([issues-and-resolutions.md](./issues-and-resolutions.md), TK-13.04.03).
 
 **Data.**
 
