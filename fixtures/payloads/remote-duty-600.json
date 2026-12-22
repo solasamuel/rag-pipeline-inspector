@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2",
-  "id": "00000000-0000-4000-8000-000000000003",
-  "createdAt": "2027-01-04T09:30:03.000Z",
+  "id": "00000000-0000-4000-8000-000000000004",
+  "createdAt": "2027-01-04T09:30:04.000Z",
   "query": "Who is the duty astronomer and how do I reach them?",
   "request": {
     "adapterId": "remote-sample",

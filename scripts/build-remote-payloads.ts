@@ -22,6 +22,10 @@ export const REMOTE_PAYLOADS: Record<
   { query: string; budgetTokens?: number; malicious?: boolean }
 > = {
   "remote-flats-600": { query: "What exposure time should I use for flat fields?" },
+  "remote-flats-1200": {
+    query: "What exposure time should I use for flat fields?",
+    budgetTokens: 1200,
+  },
   "remote-wind-600": { query: "What is the dome's wind limit?" },
   "remote-duty-600": { query: "Who is the duty astronomer and how do I reach them?" },
   "remote-dewar-600": { query: "How do I fill the camera dewar with liquid nitrogen?" },
