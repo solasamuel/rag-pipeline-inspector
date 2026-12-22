@@ -1,7 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { MIN_CREDENTIAL_LENGTH, remotePipelineOptionsSchema } from "@rpi/core";
+import {
+  EndpointError,
+  MIN_CREDENTIAL_LENGTH,
+  checkEndpointUrl,
+  remotePipelineOptionsSchema,
+} from "@rpi/core";
 import { AdapterConfigSchema } from "@rpi/shared";
 import { z } from "zod";
 import { LOG_LEVELS } from "./logger";
@@ -241,6 +246,19 @@ export function loadConfig({
  */
 function checkAdapterOptions(config: z.infer<typeof ConfigSchema>): z.core.$ZodIssue[] {
   const issues: z.core.$ZodIssue[] = [];
+  if (config.openaiBaseUrl !== undefined) {
+    try {
+      checkEndpointUrl(config.openaiBaseUrl, { insecureHttpHosts: config.insecureHttpHosts });
+    } catch (error) {
+      if (!(error instanceof EndpointError)) throw error;
+      issues.push({
+        code: "custom",
+        path: ["openaiBaseUrl"],
+        message: error.message,
+        input: config.openaiBaseUrl,
+      });
+    }
+  }
   config.adapters.forEach((adapter, i) => {
     if (adapter.kind !== "remote-pipeline") return;
     if (adapter.embeddingProvider !== undefined) {

@@ -50,6 +50,8 @@ cache directory) are resolved against the config file's directory.
 | `cacheDir`         | `.rag-inspector`                                 | Where the file directory adapter caches embeddings.                        |
 | `timeouts`         | `{ searchMs: 15000, generationMs: 120000, attributionMs: 60000 }` | Per-stage timeouts in milliseconds.                       |
 | `corsOrigins`      | `["http://localhost:5173", "http://127.0.0.1:5173"]` | Browser origins allowed to call the API (the development UI).          |
+| `privateHosts`     | `[]`                                             | Host names to treat as private, for example a tailnet name. Loopback and private IP addresses are recognised without being listed. The inspector never looks a name up to decide. |
+| `insecureHttpHosts` | `[]`                                            | Hosts that may be called over plain `http:` although they are not loopback. Every run that uses one carries a warning. |
 | `logLevel`         | `info`                                           | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.            |
 | `logContent`       | `false`                                          | Log query, chunk, prompt and response text. Only applies at `debug`.       |
 | `testMode`         | `false`                                          | Offline mode: fake embeddings and a deterministic stand-in for Claude.     |
@@ -57,6 +59,17 @@ cache directory) are resolved against the config file's directory.
 Keep API keys out of the config file if it is committed; use environment variables. Adapter
 credentials (a Supabase key, Chroma auth headers) do belong in `options`, and are masked wherever
 the inspector shows or logs them.
+
+A remote pipeline's token is the exception: it is read from the environment only. The adapter's
+`tokenEnv` option names the variable, a token, key or `Authorization` header in `options` stops the
+server at startup, and a token shorter than 16 characters is refused. `GET /adapters` shows the
+variable's name and `tokenSet`, never the value.
+
+Calls to the addresses you configure (remote pipelines and embedding endpoints) go only to that
+address, follow no redirects, stop reading a response at a size cap, and need `https:` unless the
+host is loopback or listed in `insecureHttpHosts`. This also applies to `OPENAI_BASE_URL`, which
+release 0.1.0 accepted over plain `http:` on any host. Certificates are always checked; for a
+private certificate authority, start the inspector with `NODE_EXTRA_CA_CERTS`.
 
 Every adapter entry has an `id` (shown in the UI), a `kind`, kind-specific `options`, and an
 optional `embeddingProvider` that overrides `embeddings` for that store.
@@ -96,6 +109,10 @@ comparable, and a different dimension count fails with a dimension mismatch.
 | `LOG_LEVEL`                  | `logLevel`                    |
 | `RPI_LOG_CONTENT`            | `logContent` (`1` or `true`)  |
 | `RPI_TEST_MODE`              | `testMode` (`1` or `true`)    |
+| `RPI_PRIVATE_HOSTS`          | `privateHosts`, comma-separated |
+| `RPI_INSECURE_HTTP_HOSTS`    | `insecureHttpHosts`, comma-separated |
+| the variable an adapter's `tokenEnv` names | A remote pipeline's bearer token, for example `JALINGO_INSPECT_TOKEN` |
+| `NODE_EXTRA_CA_CERTS`        | Node's own variable: a private certificate authority for HTTPS endpoints |
 
 ## Logs
 
@@ -130,15 +147,12 @@ Guides: [remote pipeline adapter](adapters/remote-pipeline.md),
 | `attributionModel`    | unchanged for Claude | Also accepts a provider id. With a non-Claude `model` it defaults to the same provider, and the attribution pass is off unless a run asks for it. |
 | `generationProviders` | `{}`    | Settings for non-Claude providers, keyed by kind. `openai-chat` takes `baseURL`, `timeoutMs`, `contextWindow`, `traceHeader` and `extraHeaders`; see the provider guide. |
 | `localOnly`           | `false` | Local-only mode: refuse every public endpoint — generation, embeddings, remote pipelines and vector stores. |
-| `privateHosts`        | `[]`    | Host names to treat as private, for example a tailnet name. Loopback and private IP addresses are recognised without being listed. The inspector never looks a name up to decide. |
-| `insecureHttpHosts`   | `[]`    | Hosts that may be called over plain `http:` although they are not loopback. Every run that uses one carries a warning. |
 | `research`            | `{ enabled: false }` | Optional research mode. Needs `enabled: true` **and** the `--research` flag. |
 
 A `remote-pipeline` adapter goes in `adapters` like any other; its options are in the adapter guide.
 
-Remote pipeline tokens and an OpenAI-compatible provider's key are the exception to the rule above
-about adapter credentials: they are read from the environment only, are refused in the config
-file, and must be at least 16 characters.
+An OpenAI-compatible provider's key will be read from the environment only, like a remote
+pipeline's token (see above).
 
 Local-only mode treats an endpoint as public unless it is loopback (`localhost`, `127.0.0.0/8`,
 `::1`), a private address (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`,
@@ -146,21 +160,12 @@ Local-only mode treats an endpoint as public unless it is loopback (`localhost`,
 message naming `localOnly` and the adapter or provider. Claude and Voyage are public, so they cannot
 be used in this mode.
 
-Calls to the addresses you configure for remote pipelines, embedding endpoints and model servers go
-only to that address, follow no redirects and need `https:` unless the host is loopback or listed in
-`insecureHttpHosts`. This also applies to `OPENAI_BASE_URL`, which release 0.1.0 accepts over plain
-`http:` on any host.
-
 ### Environment variables
 
 | Variable                             | Sets                                                              |
 | ------------------------------------ | ----------------------------------------------------------------- |
-| the variable named by an adapter's `tokenEnv` | A remote pipeline's bearer token, for example `JALINGO_INSPECT_TOKEN` |
 | `RPI_OPENAI_CHAT_API_KEY`            | Key for the OpenAI-compatible generation provider, if it needs one |
 | `RPI_LOCAL_ONLY`                     | `localOnly` (`1` or `true`)                                       |
-| `RPI_PRIVATE_HOSTS`                  | `privateHosts`, comma-separated                                   |
-| `RPI_INSECURE_HTTP_HOSTS`            | `insecureHttpHosts`, comma-separated                              |
-| `NODE_EXTRA_CA_CERTS`                | Node's own variable: a private certificate authority for HTTPS endpoints |
 
 `RPI_MODEL` and `RPI_ATTRIBUTION_MODEL` accept provider ids, as `model` and `attributionModel` do.
 `RPI_GENERATION_TIMEOUT_MS` keeps applying to Claude; an OpenAI-compatible provider has its own
