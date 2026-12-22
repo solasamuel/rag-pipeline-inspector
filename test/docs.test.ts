@@ -2,6 +2,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { USAGE } from "../apps/server/src/main";
+import { loadConfig } from "../apps/server/src/config";
+import { remotePipelineOptionsSchema } from "../packages/core/src/adapters/remote-pipeline-options";
 
 const REPO = resolve(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(REPO, path), "utf8");
@@ -15,7 +17,9 @@ function files(dir: string, test: (path: string) => boolean): string[] {
 }
 
 const DOCS = ["README.md", ...files("docs", (p) => p.endsWith(".md"))];
-const ADAPTER_KINDS = ["in-memory", "chroma", "supabase", "file-directory"];
+const ADAPTER_KINDS = ["in-memory", "chroma", "supabase", "file-directory", "remote-pipeline"];
+/** Documents whose blockquotes are messages the code produces. */
+const QUOTING_DOCS = ["docs/troubleshooting.md", "docs/adapters/remote-pipeline.md"];
 
 describe("TC-REL-001/002 documentation stays in sync with the code (TK-12.01.01–03)", () => {
   it("has a README with a quickstart, and every guide is linked from it", () => {
@@ -65,8 +69,9 @@ describe("TC-REL-001/002 documentation stays in sync with the code (TK-12.01.01�
 
   it("quotes only error messages and hints that the code really produces", () => {
     // Quoted messages are blockquotes; ‹placeholders› stand for interpolated values.
-    const quoted = [...read("docs/troubleshooting.md").matchAll(/^> (.+)$/gm)].map((m) => m[1]!);
-    expect(quoted.length).toBeGreaterThan(8);
+    const quotedIn = (doc: string) => [...read(doc).matchAll(/^> (.+)$/gm)].map((m) => m[1]!);
+    for (const doc of QUOTING_DOCS) expect(quotedIn(doc).length, doc).toBeGreaterThan(8);
+    const quoted = QUOTING_DOCS.flatMap(quotedIn);
     const source = files("packages", (p) => /\/src\/.*\.ts$/.test(p))
       .concat(files("apps", (p) => /\/src\/.*\.tsx?$/.test(p)))
       .map(read)
@@ -162,5 +167,71 @@ describe("the sample store's Hubble constant scenario is scientifically accurate
     const archived = source.find((d) => d.source === "archive/cosmology-2001.md")!.chunks[0]!;
     expect(archived).toMatch(/archive/i);
     expect(read("fixtures/README.md")).toMatch(/Hubble tension/);
+  });
+});
+
+/** Loads a config file's text the way the server does, with no environment. */
+const loadFile = (text: string) =>
+  loadConfig({
+    argv: [],
+    env: {},
+    cwd: REPO,
+    readFile: (p) => (p.endsWith("rag-inspector.config.json") ? text : undefined),
+  });
+
+const firstJsonBlock = (text: string) => /```json\n([\s\S]*?)\n```/.exec(text)![1]!;
+
+describe("TC-RMT-060 the remote pipeline guide's example is valid and agrees with the code", () => {
+  const guide = read("docs/adapters/remote-pipeline.md");
+
+  it("the guide's and ARCHITECTURE §18.2's examples load with the server's config loader", () => {
+    const architecture = read("docs/ARCHITECTURE.md");
+    const section = architecture.slice(architecture.indexOf("### 18.2 Configuration"));
+    for (const example of [firstJsonBlock(guide), firstJsonBlock(section)]) {
+      const { config } = loadFile(example);
+      expect(config.adapters[0]).toMatchObject({ kind: "remote-pipeline" });
+    }
+  });
+
+  it("the example config file has a remote-pipeline adapter and loads", () => {
+    const { config } = loadFile(read("rag-inspector.config.example.json"));
+    expect(config.adapters.map((a) => a.kind)).toContain("remote-pipeline");
+  });
+
+  it("the options table lists exactly the schema's options, with its defaults", () => {
+    const table = guide.slice(
+      guide.indexOf("| Option"),
+      guide.indexOf("\n\n", guide.indexOf("| Option")),
+    );
+    const rows = [...table.matchAll(/^\| `([a-zA-Z]+)` +\| ([^|]+)\|/gm)].map((m) => ({
+      option: m[1]!,
+      default: m[2]!.trim(),
+    }));
+    const schema = remotePipelineOptionsSchema({ searchTimeoutMs: 15_000 });
+    const required = {
+      url: "https://envy.example-tailnet.ts.net",
+      profile: "jalingo-v1",
+      tokenEnv: "T",
+    };
+    const defaults = schema.parse(required) as Record<string, unknown>;
+    const options = [...Object.keys(defaults), "traceHeader"];
+    expect(rows.map((r) => r.option).sort()).toEqual(options.sort());
+    for (const { option, default: cell } of rows) {
+      if (option in required) expect(cell, option).toBe("required");
+      else if (option === "traceHeader") {
+        expect(cell).toBe("none");
+        expect(schema.safeParse({ ...required, traceHeader: "x-jalingo-trace-id" }).success).toBe(
+          true,
+        );
+      } else if (option === "timeoutMs") {
+        expect(defaults.timeoutMs).toBe(15_000);
+        expect(cell).toContain("timeouts.searchMs");
+      } else expect(cell, option).toContain(`\`${JSON.stringify(defaults[option])}\``);
+    }
+  });
+
+  it("describes the adapter as available, not planned", () => {
+    expect(guide).not.toMatch(/planned for milestone M6/);
+    expect(guide).not.toMatch(/will be checked against the code/);
   });
 });
