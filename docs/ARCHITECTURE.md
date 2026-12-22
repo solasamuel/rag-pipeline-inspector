@@ -4,7 +4,7 @@
 |---|---|
 | Document version | 1.1 |
 | Date | 2026-12-22 |
-| Source spec | *RAG Pipeline Inspector — Spec v1.0 (May 2026)*, Sola Samuel / Spearhead Finance Ltd |
+| Source spec | *RAG Pipeline Inspector — Spec v1.0 (May 2026)*, Sola Samuel |
 | Status | §1–§17 are implemented: release 0.1.0, plus the changes listed under Unreleased in `CHANGELOG.md`. §12.8 and §18–§20 are the design for milestones M6 and M7 and are not built yet. |
 | Changes in 1.1 | Added §12.8 (outbound requests, local-only mode, content egress), §18 (remote retrieval pipelines and hybrid retrieval), §19 (provider-neutral generation) and §20 (research mode, optional), with decisions D-16 to D-37; additive notes in §1–§17; §12.6 corrected to WCAG 2.2 AAA. |
 | Companion docs | [`product-backlog.json`](./product-backlog.json) · [`test-plan.json`](./test-plan.json) |
