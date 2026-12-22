@@ -6,4 +6,6 @@ export interface EmbeddingProvider {
   readonly dimensions: number;
   /** Returns one vector per input text, in input order. */
   embed(texts: string[], kind: EmbeddingKind): Promise<number[][]>;
+  /** Set when the provider's endpoint is plain http off loopback (ARCHITECTURE §12.8.2). */
+  readonly transportWarning?: string | undefined;
 }

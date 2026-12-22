@@ -20,6 +20,8 @@ export interface VoyageOptions extends HttpProviderOptions {
   baseURL?: string;
 }
 
+const VOYAGE_BASE_URL = "https://api.voyageai.com/v1";
+
 /** Voyage AI — Anthropic's recommended embeddings provider. */
 export class VoyageEmbeddingProvider extends HttpEmbeddingProvider {
   readonly id: string;
@@ -32,10 +34,14 @@ export class VoyageEmbeddingProvider extends HttpEmbeddingProvider {
       "voyage",
       resolveDimensions("voyage", options.model, VOYAGE_DIMENSIONS, options.dimensions),
       options,
+      {
+        baseURL: options.baseURL ?? VOYAGE_BASE_URL,
+        authorization: options.apiKey ? `Bearer ${options.apiKey}` : undefined,
+      },
     );
     this.model = options.model;
     this.apiKey = options.apiKey;
-    this.baseURL = (options.baseURL ?? "https://api.voyageai.com/v1").replace(/\/+$/, "");
+    this.baseURL = (options.baseURL ?? VOYAGE_BASE_URL).replace(/\/+$/, "");
     this.id = `voyage:${options.model}`;
   }
 
@@ -48,7 +54,6 @@ export class VoyageEmbeddingProvider extends HttpEmbeddingProvider {
   protected buildRequest(texts: string[], kind: EmbeddingKind) {
     return {
       url: `${this.baseURL}/embeddings`,
-      headers: { authorization: `Bearer ${this.apiKey}` },
       body: { input: texts, model: this.model, input_type: kind },
     };
   }

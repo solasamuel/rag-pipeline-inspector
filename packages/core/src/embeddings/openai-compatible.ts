@@ -28,6 +28,10 @@ export class OpenAICompatibleEmbeddingProvider extends HttpEmbeddingProvider {
       "openai",
       resolveDimensions("openai", options.model, OPENAI_DIMENSIONS, options.dimensions),
       options,
+      {
+        baseURL: options.baseURL ?? OPENAI_BASE_URL,
+        authorization: options.apiKey ? `Bearer ${options.apiKey}` : undefined,
+      },
     );
     this.model = options.model;
     this.apiKey = options.apiKey;
@@ -42,12 +46,8 @@ export class OpenAICompatibleEmbeddingProvider extends HttpEmbeddingProvider {
   }
 
   protected buildRequest(texts: string[]) {
-    const headers: Record<string, string> = this.apiKey
-      ? { authorization: `Bearer ${this.apiKey}` }
-      : {};
     return {
       url: `${this.baseURL}/embeddings`,
-      headers,
       body: { input: texts, model: this.model },
     };
   }
