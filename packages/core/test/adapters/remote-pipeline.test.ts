@@ -5,6 +5,7 @@ import type { FakeRemotePipeline, RemoteFault } from "@rpi/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { REMOTE_PROFILES, RemotePipelineAdapter, getRemoteProfile } from "../../src/adapters";
 import type { RemotePipelineAdapterDeps } from "../../src/adapters";
+import { describeAdapterContract } from "./contract";
 
 const TOKEN = "seeded-inspection-token-0123456789";
 const URL_BASE = "https://envy.example-tailnet.ts.net";
@@ -743,4 +744,47 @@ describe("TC-RMT-039 a query with no candidates returns an empty, well-formed re
     expect(pipeline!.budget.used).toBe(0);
     expect(pipeline!.repack).toBe("exact");
   });
+});
+
+const opts = { topK: 5, threshold: 0.5, includeRejected: true };
+const connected = async (deps: Partial<RemotePipelineAdapterDeps> = {}, fault?: RemoteFault) => {
+  const remote = createFakeRemotePipeline({ token: TOKEN });
+  const adapter = new RemotePipelineAdapter({ token: TOKEN, fetch: remote.fetch, ...deps });
+  await adapter.connect(config());
+  if (fault) remote.setFault(fault);
+  return adapter;
+};
+
+describeAdapterContract("RemotePipelineAdapter", () => connected(), {
+  query: FLATS,
+  duplicateQuery: DEWAR,
+  failures: {
+    "a network failure": async () => {
+      let up = true;
+      const remote = createFakeRemotePipeline({ token: TOKEN });
+      const adapter = new RemotePipelineAdapter({
+        token: TOKEN,
+        fetch: (async (input: string | URL | Request, init?: RequestInit) => {
+          if (!up) throw new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
+          return remote.fetch(input, init);
+        }) as typeof fetch,
+      });
+      await adapter.connect(config());
+      up = false;
+      return adapter.search(FLATS, opts);
+    },
+    "an abort": async () => {
+      const adapter = await connected({}, { kind: "slow", delayMs: 5000 });
+      const caller = new AbortController();
+      const pending = adapter.search(FLATS, opts, { warn: () => {}, signal: caller.signal });
+      setTimeout(() => caller.abort(), 10);
+      return pending;
+    },
+    "a schema mismatch": async () =>
+      (await connected({}, { kind: "schema-drift" })).search(FLATS, opts),
+    "a size-cap abort": async () =>
+      (await connected({}, { kind: "oversized", bytes: 3 * 1024 * 1024 })).search(FLATS, opts),
+    "search before connect": async () =>
+      new RemotePipelineAdapter({ token: TOKEN }).search(FLATS, opts),
+  },
 });
