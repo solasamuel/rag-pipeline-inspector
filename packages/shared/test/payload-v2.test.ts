@@ -85,6 +85,16 @@ describe("TC-RMT-004 the version 2 schema accepts pipeline payloads and rejects 
     expect(pathsOf(payload)).toContain(path);
   });
 
+  it("accepts running totals and a used figure that include a declared per-chunk overhead", () => {
+    const payload = clone(makePipelinePayload());
+    payload.metadata.pipeline!.pack.overheadTokens = 10;
+    payload.metadata.pipeline!.budget.used = 610;
+    for (const { provenance } of payload.retrievedChunks) {
+      if (provenance!.pack.order) provenance!.pack.runningTotal! += 10 * provenance!.pack.order;
+    }
+    expect(pathsOf(payload)).toEqual([]);
+  });
+
   it("requires rank_fusion chunks and metadata to agree", () => {
     const payload = clone(makePipelinePayload());
     payload.retrievedChunks[0]!.rawMetric = "cosine_similarity";

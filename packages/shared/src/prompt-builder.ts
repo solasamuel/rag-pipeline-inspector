@@ -1,5 +1,5 @@
 import { estimateTokens } from "./tokens";
-import type { PromptPayload, PromptSection } from "./types";
+import type { PromptPayload, PromptSection, ScoreMetric } from "./types";
 
 export const DEFAULT_SYSTEM_PROMPT_TEMPLATE = `You are a helpful assistant. Answer the user's question using only the context below.
 If the context does not contain the answer, say so.
@@ -13,6 +13,8 @@ export interface PromptChunk {
   text: string;
   source: string;
   score: number;
+  /** A rank-fusion score is labelled "fused" in the optional score suffix: it is not a similarity. */
+  rawMetric?: ScoreMetric;
 }
 
 export interface BuildPromptInput {
@@ -44,7 +46,8 @@ function formatChunks(chunks: PromptChunk[], includeScores: boolean) {
   let text = "";
   chunks.forEach((chunk, i) => {
     if (i > 0) text += "\n\n";
-    const suffix = includeScores ? ` (chunk ${i + 1}, score ${chunk.score.toFixed(2)})` : "";
+    const label = chunk.rawMetric === "rank_fusion" ? "fused" : "score";
+    const suffix = includeScores ? ` (chunk ${i + 1}, ${label} ${chunk.score.toFixed(2)})` : "";
     const start = text.length;
     text += `[Source: ${chunk.source}]${suffix}\n${chunk.text}`;
     chunkSpans.push({ id: chunk.id, start, end: text.length });
