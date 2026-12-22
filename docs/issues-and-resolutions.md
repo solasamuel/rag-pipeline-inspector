@@ -73,6 +73,20 @@ documents of release 0.1.0.
 - **Resolution:** a pending edit is applied as soon as focus leaves the editor.
 - **Guarded by:** a regression test in the template editor tests.
 
+### A page on another site could start a run (M6)
+
+- **Found by:** reading `apps/server/src/app.ts` for the M6 design.
+- **Cause:** `POST` routes parsed the body with `c.req.json()` whatever its `Content-Type`, and no
+  middleware checked `Origin`. A page on any site could make the browser send a `text/plain`
+  `POST /query` to `127.0.0.1:3333`. The `Host` allowlist passed it, because this is not DNS
+  rebinding, and CORS only stops the page reading the reply, so the query still ran and used the
+  configured keys.
+- **Resolution:** a request whose `Origin` is neither the server's own nor in `corsOrigins` gets
+  `403 ORIGIN_NOT_ALLOWED`, and a `POST` whose body is not declared as `application/json` gets
+  `415`, both before any route runs (FT-13.10, decision D-25). A `POST` with no body, such as
+  `/adapters/:id/connect`, needs no `Content-Type`.
+- **Guarded by:** TC-RMT-058 and TC-RMT-059 in `apps/server/test/security.test.ts`.
+
 ## Test and tooling issues
 
 ### TC-ATT-005 failed about one run in four
@@ -160,14 +174,6 @@ Corrected in version 1.1 of [ARCHITECTURE.md](ARCHITECTURE.md):
 - **Development build speed:** the slider is slow on the dev server with about 70 accepted chunks.
   This is fine in production, but chunk cards could be memoised if it gets in the way.
 - **Launch content:** the article and community posts (FT-12.03) are not written.
-- **A cross-site `POST` reaches the pipeline:** found by reading `apps/server/src/app.ts` for the
-  M6 design. `POST` routes parse the body with `c.req.json()` whatever its `Content-Type`, and no
-  middleware checks `Origin`. A page on any site can therefore make the browser send a `text/plain`
-  `POST /query` to `127.0.0.1:3333`. The `Host` allowlist passes it, because this is not DNS
-  rebinding, and CORS only stops the page reading the reply, so the query still runs and uses the
-  configured keys. Not fixed in the code. Planned fix: require `Content-Type: application/json` and
-  refuse a foreign `Origin` before any route (FT-13.10, decision D-25); to be guarded by TC-RMT-058
-  and TC-RMT-059.
 - **An option named `tokenEnv` would be masked as if it were a secret:** found by reading
   `apps/server/src/redact.ts` for the M6 design. The key pattern `/key|secret|token|password|connection/i`
   matches `tokenEnv`, so `GET /adapters` would mask the variable's *name*, and `secretsOf()` would

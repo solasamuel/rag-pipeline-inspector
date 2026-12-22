@@ -36,3 +36,53 @@ export function hostAllowlist({
     await next();
   };
 }
+
+/**
+ * Refuses a request whose Origin is neither the server's own nor in `corsOrigins`. CORS only stops
+ * a page reading the reply; without this a page on any site could still make the browser start a
+ * run (ARCHITECTURE §12.2, D-25). Requests with no Origin (curl, the CLI) are unaffected.
+ */
+/** The origin a same-origin page would send: the request's scheme with the Host it named. */
+function ownOrigin(url: string, host: string | undefined): string {
+  const { protocol, origin } = new URL(url);
+  if (host === undefined) return origin;
+  try {
+    return new URL(`${protocol}//${host}`).origin;
+  } catch {
+    return origin;
+  }
+}
+
+export function originAllowlist({ corsOrigins }: Pick<Config, "corsOrigins">): MiddlewareHandler {
+  const allowed = new Set(corsOrigins.map((o) => new URL(o).origin));
+  return async (c, next) => {
+    const origin = c.req.header("origin");
+    if (
+      origin !== undefined &&
+      origin !== ownOrigin(c.req.url, c.req.header("host")) &&
+      !allowed.has(origin)
+    ) {
+      throw new AppError("ORIGIN_NOT_ALLOWED", `Origin "${origin}" is not allowed`, {
+        hint: "Open the inspector at its own address, or add the page's origin to corsOrigins (RPI_CORS_ORIGINS).",
+      });
+    }
+    await next();
+  };
+}
+
+export const isJsonContentType = (value: string | undefined): boolean =>
+  value?.split(";")[0]!.trim().toLowerCase() === "application/json";
+
+/** Whether the headers declare a request body: over HTTP/1.1 a body needs one of the two. */
+const declaresBody = (headers: Headers): boolean =>
+  Number(headers.get("content-length") ?? 0) > 0 || headers.has("transfer-encoding");
+
+/**
+ * True when a POST must be refused with 415: its body is not declared as JSON. A form or
+ * `text/plain` POST is a "simple" cross-site request that a browser sends without a preflight.
+ * A POST with no body and no type (connect) is let through.
+ */
+export function refusesContentType(headers: Headers): boolean {
+  const type = headers.get("content-type") ?? undefined;
+  return type === undefined ? declaresBody(headers) : !isJsonContentType(type);
+}

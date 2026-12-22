@@ -23,7 +23,7 @@ import type { Config } from "./config";
 import { silentLogger } from "./logger";
 import type { Logger } from "./logger";
 import { createScrubber, redactOptions, secretsOf } from "./redact";
-import { hostAllowlist } from "./security";
+import { hostAllowlist, isJsonContentType, originAllowlist, refusesContentType } from "./security";
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -37,10 +37,19 @@ const issuesOf = (error: z.ZodError) => ({
   issues: error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
 });
 
-const jsonBody = (c: Context<Env>) =>
-  c.req.json().catch((cause: unknown) => {
+const JSON_ONLY = "POST requests must be sent as Content-Type: application/json";
+
+class UnsupportedMediaTypeError extends ValidationError {}
+
+const jsonBody = (c: Context<Env>) => {
+  // The middleware refuses what the headers declare; this covers a body they do not declare.
+  if (!isJsonContentType(c.req.header("content-type"))) {
+    throw new UnsupportedMediaTypeError(JSON_ONLY);
+  }
+  return c.req.json().catch((cause: unknown) => {
     throw new ValidationError("Request body must be valid JSON", { cause });
   });
+};
 
 export interface AppDeps {
   config: Config;
@@ -106,8 +115,18 @@ export function createApp({
 
   // Before CORS and routes: a page on a rebound domain gets nothing back, not even preflight headers.
   app.use(hostAllowlist(config));
+  // Neither check below lets a page on another site start a run (D-25); no route is registered
+  // ahead of them, so they cover every route added later.
+  app.use(originAllowlist(config));
+  app.on("POST", "*", async (c, next) => {
+    if (refusesContentType(c.req.raw.headers)) throw new UnsupportedMediaTypeError(JSON_ONLY);
+    await next();
+  });
   app.use(cors({ origin: (origin) => (config.corsOrigins.includes(origin) ? origin : null) }));
   app.onError((err, c) => {
+    if (err instanceof UnsupportedMediaTypeError) {
+      return c.json(errorBody(c, err.code, err.message), 415);
+    }
     if (err instanceof AppError) {
       return c.json(
         errorBody(c, err.code, err.message, { hint: err.hint, details: err.details }),
