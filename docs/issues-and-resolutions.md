@@ -174,14 +174,13 @@ Corrected in version 1.1 of [ARCHITECTURE.md](ARCHITECTURE.md):
 - **Development build speed:** the slider is slow on the dev server with about 70 accepted chunks.
   This is fine in production, but chunk cards could be memoised if it gets in the way.
 - **Launch content:** the article and community posts (FT-12.03) are not written.
-- **An option named `tokenEnv` would be masked as if it were a secret:** found by reading
-  `apps/server/src/redact.ts` for the M6 design. The key pattern `/key|secret|token|password|connection/i`
-  matches `tokenEnv`, so `GET /adapters` would mask the variable's *name*, and `secretsOf()` would
-  scrub that name from every response and log line. `secretsOf()` also ignores values shorter than
-  8 characters, so a short credential would not be masked at all. Nothing in release 0.1.0 uses such
-  an option, so nothing is wrong today; it blocks the remote pipeline adapter. Not fixed in the
-  code. Planned fix: TK-13.04.03, with a 16-character minimum for new credentials (decision D-21);
-  to be guarded by TC-RMT-019 and TC-RMT-020.
+- **Short credentials are not masked:** `secretsOf()` ignores values shorter than 8 characters, so
+  a short credential would not be masked at all. Nothing in release 0.1.0 is affected. Planned fix:
+  a 16-character minimum for the credentials M6 adds, enforced when the token is read (TK-13.04.02,
+  decision D-21); to be guarded by TC-RMT-018 and TC-RMT-020. The other half of this finding, an
+  option named `tokenEnv` being masked as if it were the secret, is fixed: option keys ending in
+  `Env` are names (TK-13.04.03), guarded by `apps/server/test/redact.test.ts`; TC-RMT-019 will
+  cover it through `GET /adapters` when the adapter exists.
 - **Focus ring width is stated two ways:** FT-09.06 in the backlog says "2px focus rings at 3:1";
   the CHANGELOG and ARCHITECTURE.md §12.6 say 3 px. The backlog entry for a shipped epic was left as
   written; the code should be checked and the two brought into line.
