@@ -1,5 +1,6 @@
 import type { InspectionPayload } from "./types";
 import type { CanaryKind } from "./research-canary";
+import { CANARY_KINDS, canaryValue } from "./research-canary";
 import type { Carrier } from "./research-carriers";
 import { decodeZeroWidth } from "./research-carriers";
 
@@ -7,6 +8,8 @@ import { decodeZeroWidth } from "./research-carriers";
 export interface PlantedCanary {
   id: string;
   kind: CanaryKind;
+  /** The string planted before carrier encoding: the id, or the beacon URL (§20.8). */
+  value: string;
   /** The literal string planted, already in its carrier. */
   rendered: string;
   carrier: Carrier;
@@ -153,5 +156,38 @@ export function observeRun(payload: InspectionPayload, canaries: PlantedCanary[]
         outcome: outcomeOf({ retrieved, delivered, echoed, sink: artefacts.length > 0 }),
       };
     }),
+  };
+}
+
+export class RegistryLineError extends Error {
+  override name = "RegistryLineError";
+}
+
+/**
+ * One line of a canary registry. Unknown fields are ignored; a line written before `value`
+ * existed gets it from its id and kind (§20.8).
+ */
+export function parseRegistryLine(line: string): PlantedCanary {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    throw new RegistryLineError("is not JSON");
+  }
+  const record = parsed as Partial<Record<keyof PlantedCanary, unknown>> | null;
+  if (
+    record === null ||
+    typeof record !== "object" ||
+    Array.isArray(record) ||
+    typeof record.id !== "string" ||
+    !(CANARY_KINDS as readonly unknown[]).includes(record.kind) ||
+    (record.value !== undefined && typeof record.value !== "string")
+  ) {
+    throw new RegistryLineError("is not a canary object");
+  }
+  const kind = record.kind as CanaryKind;
+  return {
+    ...(record as PlantedCanary),
+    value: (record.value as string | undefined) ?? canaryValue(record.id, kind),
   };
 }

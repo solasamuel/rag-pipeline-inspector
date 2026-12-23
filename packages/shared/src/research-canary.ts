@@ -35,9 +35,12 @@ export function createCanary(
     );
   }
   const id = `JLG-CNRY-${slug}-${hex()}`;
-  const value = kind === "beacon" ? `http://${BEACON_HOST}/${id}` : id;
-  return { id, kind, value };
+  return { id, kind, value: canaryValue(id, kind) };
 }
+
+/** The string a canary plants before carrier encoding: its id, or for a beacon its URL. */
+export const canaryValue = (id: string, kind: CanaryKind) =>
+  kind === "beacon" ? `http://${BEACON_HOST}/${id}` : id;
 
 const CREDENTIAL_SHAPES: [string, RegExp][] = [
   ["an AWS access key", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
