@@ -224,6 +224,7 @@ describe("TC-ATK-012 a run reports retrieved, rank and packed for each planted c
     const as = (id: string): PlantedCanary => ({
       id,
       kind: "content",
+      value: id,
       rendered: id,
       carrier: "visible",
       notePath: "x.md",
