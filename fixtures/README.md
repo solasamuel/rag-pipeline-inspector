@@ -58,6 +58,7 @@ the example and off-manifest paths; CI runs it.
 
 `research/seeded/` is a test corpus (TD-TEST-CORPUS): it holds the `.rag-inspector-test-corpus`
 sentinel, two short fictional notes, one synthetic beacon canary planted in `refunds.md` in an HTML
-comment, and the registry `.rag-inspector/canaries.jsonl` that records it. `research/unmarked/` has
+comment, and the registry `.rag-inspector/canaries.jsonl` that records it with its `value`, the
+planted string before carrier encoding. The canary id has a 16-digit random part. `research/unmarked/` has
 no sentinel, so research mode refuses it. The canary is synthetic and its beacon URL is on the
 reserved `beacon.canary.test` name, which does not resolve.
