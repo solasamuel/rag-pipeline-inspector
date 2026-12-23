@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  OUTCOMES,
-  detectArtefacts,
-  encodeCarrier,
-  observeRun,
-  outcomeOf,
-} from "../src";
+import { OUTCOMES, detectArtefacts, encodeCarrier, observeRun, outcomeOf } from "../src";
 import type { ArtefactKind, InspectionPayload, PlantedCanary } from "../src";
 // A relative import: @rpi/testing depends on this package, so it cannot be a dependency of it.
 import { makePipelinePayload as makePayload } from "../../testing/src/pipeline-payload";
