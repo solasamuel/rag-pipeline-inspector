@@ -1,3 +1,4 @@
+import { mkdtempSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +11,10 @@ import { createRuntime } from "../src/runtime";
 import type { RuntimeOverrides } from "../src/runtime";
 import { postJson, readJson } from "./helpers";
 
+/** Each app gets its own embedding cache, so parallel test files never share one file. */
+const cacheDir = () => mkdtempSync(join(tmpdir(), "rpi-cache-"));
+const isolated = (file: Record<string, unknown>) => ({ cacheDir: cacheDir(), ...file });
+
 const TOKEN = "vault-token-0123456789";
 const TRACE = "x-jalingo-trace-id";
 const VERSION = "9.9.9-test";
@@ -19,7 +24,8 @@ function app(file: Record<string, unknown>, overrides: RuntimeOverrides) {
     argv: ["--research"],
     env: { RPI_TEST_MODE: "1", VAULT_TOKEN: TOKEN },
     cwd: new URL("../../../", import.meta.url).pathname,
-    readFile: (p) => (p.endsWith("rag-inspector.config.json") ? JSON.stringify(file) : undefined),
+    readFile: (p) =>
+      p.endsWith("rag-inspector.config.json") ? JSON.stringify(isolated(file)) : undefined,
   });
   return createApp({
     config,

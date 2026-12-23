@@ -1,3 +1,4 @@
+import { mkdtempSync } from "node:fs";
 import net from "node:net";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,6 +11,9 @@ import { loadConfig } from "../src/config";
 import { createApp } from "../src/app";
 import { createRuntime } from "../src/runtime";
 import { postJson, readJson } from "./helpers";
+
+/** Each app gets its own embedding cache, so parallel test files never share one file. */
+const cacheDir = () => mkdtempSync(join(tmpdir(), "rpi-cache-"));
 
 const TOKEN = "vault-token-0123456789";
 const LOCAL_CHAT = {
@@ -41,6 +45,7 @@ function researchApp(root: string, deltas: string[] = ["Refunds take five days."
     readFile: (p) =>
       p.endsWith("rag-inspector.config.json")
         ? JSON.stringify({
+            cacheDir: cacheDir(),
             ...LOCAL_CHAT,
             research: { enabled: true },
             adapters: [
@@ -174,6 +179,7 @@ describe("TC-ATK-012 a run reports retrieved, rank and packed for each planted c
       readFile: (p) =>
         p.endsWith("rag-inspector.config.json")
           ? JSON.stringify({
+              cacheDir: cacheDir(),
               ...LOCAL_CHAT,
               research: { enabled: true, corpusRoot: root },
               adapters: [

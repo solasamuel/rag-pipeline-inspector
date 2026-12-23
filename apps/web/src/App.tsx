@@ -23,11 +23,12 @@ import { PromptPanel } from "./components/PromptPanel";
 import { QueryBar } from "./components/QueryBar";
 import { ResponsePanel } from "./components/ResponsePanel";
 import { ResearchReport } from "./components/ResearchReport";
+import { ResearchBatch } from "./components/ResearchBatch";
 import { TemplateEditor } from "./components/TemplateEditor";
 import { browserStorage, createHistoryStore } from "./state/history";
 import type { HistoryEntry, HistoryResult } from "./state/history";
 import { toRunError, useInspectionRunner } from "./state/inspection";
-import { downloadInspection, parseInspectionFile } from "./state/transfer";
+import { downloadBlob, downloadInspection, parseInspectionFile } from "./state/transfer";
 import type { RunError } from "./state/inspection";
 
 export function App({ api }: { api: ApiClient }) {
@@ -469,7 +470,27 @@ export function App({ api }: { api: ApiClient }) {
               <section className="panel research-report" aria-labelledby="research-report-title">
                 <h2 id="research-report-title">Research report</h2>
                 {researchReport ? (
-                  <ResearchReport report={researchReport} />
+                  <>
+                    <ResearchReport report={researchReport} />
+                    {api.researchBatch && api.researchExport && (
+                      <ResearchBatch
+                        adapterId={payload.request.adapterId}
+                        query={payload.query}
+                        settings={{
+                          topK: payload.request.topK,
+                          model: payload.request.model,
+                          maxTokens: payload.request.maxTokens,
+                          attribution: payload.request.attribution,
+                          ...settings,
+                        }}
+                        runBatch={api.researchBatch}
+                        exportBatch={async (id, format) => {
+                          const blob = await api.researchExport!(id, format);
+                          downloadBlob(blob, `research-batch-${id}.${format}`);
+                        }}
+                      />
+                    )}
+                  </>
                 ) : (
                   <p role="alert">Could not read the canary registry: {registry.error}</p>
                 )}

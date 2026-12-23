@@ -153,6 +153,8 @@ The server writes one JSON object per line to stdout:
   `attribution`) with its duration, and counts such as chunks retrieved and accepted, model and
   token counts, or an error code. The `generation` stage names the provider and whether its
   endpoint is loopback, private or public.
+- `research_trial`: in research mode, one line per batch trial with its trace id, canary id,
+  outcome and artefact count; never planted text or responses.
 - `stage_content`: the query, chunks, prompt and response. Written only with `LOG_LEVEL=debug` and
   `RPI_LOG_CONTENT=1`, because it is your customers' data.
 
@@ -160,11 +162,10 @@ Configured secret values never appear in logs, even inside an upstream error mes
 
 ## Planned for milestones M6 and M7
 
-Nothing in this section is in release 0.1.0. It lists the settings that the OpenAI-compatible
-generation provider and research mode will add, so that the guides can refer to one place. When
-each feature is built, its rows move into the tables above; the remote pipeline adapter's settings
-and the generation provider's `model` ids, `generationProviders`, key and local-only mode, and
-research mode's `research` key and `--research` flag, already have. The design is in
+Nothing in this section is in release 0.1.0. The remote pipeline adapter's settings, the
+generation provider's `model` ids, `generationProviders`, key and local-only mode, and research
+mode's `research` key and `--research` flag have moved into the tables above. What remains is
+`attributionModel` accepting a provider id. The design is in
 [ARCHITECTURE.md](ARCHITECTURE.md), §12.8 and §18–§20.
 
 Guides: [remote pipeline adapter](adapters/remote-pipeline.md),

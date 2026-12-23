@@ -141,6 +141,13 @@ All notable changes to this project are documented here. The format follows
   outcome — and lists exfiltration-shaped artefacts in the response (Markdown images and links,
   bare URLs, tool-call-shaped text) as fenced text, detection only. `POST /research/run` and
   `GET /research/targets/:id/canaries` give the same to scripts.
+- Research mode batches: `POST /research/batch` (and a Batch form in the UI) runs N trials per
+  planted canary × query × configuration, each an ordinary run whose id is its trace id, and
+  reports each cell's attack success rate with a Wilson 95% interval on an observable-only outcome
+  ladder. Batches export as CSV or JSON with a `research-batch` manifest (schema version, run
+  configuration and corpus hashes, models, providers, inspector version), the banner and what the
+  inspector cannot observe; CSV cells are protected from formula injection and planted and
+  response text is fenced and escaped.
 
 ### Security
 

@@ -25,12 +25,18 @@ export function downloadInspection(
   { research = false }: { research?: boolean } = {},
 ) {
   const body = research ? { ...payload, research: RESEARCH_BANNER } : payload;
-  const url = URL.createObjectURL(
+  downloadBlob(
     new Blob([JSON.stringify(body, null, 2)], { type: "application/json" }),
+    exportFileName(now),
   );
+}
+
+/** Saves a blob under a file name through a temporary link. */
+export function downloadBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = exportFileName(now);
+  link.download = fileName;
   link.click();
   URL.revokeObjectURL(url);
 }
