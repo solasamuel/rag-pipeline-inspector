@@ -117,6 +117,7 @@ export interface LlmPassInput {
   model: string;
   signal?: AbortSignal;
   timeoutMs?: number;
+  traceId?: string;
 }
 
 /**
@@ -136,6 +137,7 @@ export async function runLlmPass(
       tool: RECORD_ATTRIBUTIONS_TOOL,
       ...(input.signal ? { signal: input.signal } : {}),
       ...(input.timeoutMs ? { timeoutMs: input.timeoutMs } : {}),
+      ...(input.traceId !== undefined ? { traceId: input.traceId } : {}),
     });
     try {
       if (toolInput === undefined)

@@ -103,6 +103,11 @@ All notable changes to this project are documented here. The format follows
   the same figure, and each run records both in `metadata.generation`. A prompt the server's
   tokeniser puts over the window is not sent; the chunks and prompt are still returned. A prompt
   that leaves too little room for `maxTokens` runs with a warning.
+- Attribution pass 2 on an OpenAI-compatible provider asks for JSON-schema output with the
+  `record_attributions` schema and parses it as before, retrying once. It is off by default for
+  non-Claude providers (`attribution.llmPass` defaults to `"never"` there and stays `"auto"` for
+  Claude); Panel 3 has a toggle for the next run. When it runs on a local model, the payload warns
+  that it may be unreliable and the disclaimer says so.
 
 ### Security
 

@@ -22,6 +22,9 @@ export interface AttributeInput {
   minMatch?: number;
   signal?: AbortSignal;
   timeoutMs?: number;
+  traceId?: string;
+  /** Added when pass 2 ran, e.g. on a local model (§19.4). */
+  pass2Warning?: string;
 }
 
 export interface AttributeResult {
@@ -69,6 +72,7 @@ export async function attributeResponse(input: AttributeInput): Promise<Attribut
       model: input.model,
       ...(input.signal ? { signal: input.signal } : {}),
       ...(input.timeoutMs ? { timeoutMs: input.timeoutMs } : {}),
+      ...(input.traceId !== undefined ? { traceId: input.traceId } : {}),
     });
     return {
       attribution: mergeAttributions(
@@ -77,7 +81,7 @@ export async function attributeResponse(input: AttributeInput): Promise<Attribut
         input.chunks.map((c) => c.id),
       ),
       status: statusFor("succeeded"),
-      warnings: [],
+      warnings: input.pass2Warning ? [input.pass2Warning] : [],
     };
   } catch (error) {
     return {

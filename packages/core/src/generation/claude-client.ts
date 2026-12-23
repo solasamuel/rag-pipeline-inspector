@@ -53,6 +53,8 @@ export interface ToolCallInput {
   signal?: AbortSignal;
   /** Overrides the client's deadline for this call. */
   timeoutMs?: number;
+  /** The run's id, for providers configured with a trace header (§12.8.5). Claude ignores it. */
+  traceId?: string;
 }
 
 export interface ToolCallResult {

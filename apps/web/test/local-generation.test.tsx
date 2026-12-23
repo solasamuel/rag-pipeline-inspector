@@ -1,8 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { InspectionPayload } from "@rpi/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { App } from "../src/App";
+import type { ApiClient } from "../src/api/client";
+import { ResponsePanel } from "../src/components/ResponsePanel";
 import { PromptPanel } from "../src/components/PromptPanel";
-import { makePayload } from "./fixtures";
+import { fakeApi, makePayload } from "./fixtures";
 
 const NOTE =
   "This is the JSON sent to the server. The server applies its own chat template before tokenising; the inspector does not see the final token string.";
@@ -113,6 +117,77 @@ describe("TC-LGN-015 fallback to the estimate is labelled", () => {
     expect(screen.getByText("≈900 tokens · server tokeniser unavailable")).toBeInTheDocument();
     expect(
       screen.getByText(/of the 4,096-token context window \(from configuration\)/),
+    ).toBeInTheDocument();
+  });
+});
+
+const SMALL_MODEL_WARNING =
+  "Attribution pass 2 was produced by a local model and may be unreliable";
+
+function withLlmPass(llmPass: "auto" | "always" | "never", warnings: string[] = []) {
+  const payload = chatPayload();
+  return {
+    ...payload,
+    request: { ...payload.request, attribution: { enabled: true, llmPass } },
+    metadata: { ...payload.metadata, warnings },
+  };
+}
+
+describe("TC-LGN-019 Panel 3 toggles attribution pass 2 for a non-Claude provider", () => {
+  it("shows the toggle off when the run used llmPass never, and turns it on", async () => {
+    const onLlmPassChange = vi.fn();
+    render(<ResponsePanel payload={withLlmPass("never")} onLlmPassChange={onLlmPassChange} />);
+    const toggle = screen.getByRole("checkbox", { name: /Attribution pass 2/ });
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toHaveAccessibleDescription(/off by default for local models/);
+    await userEvent.setup().click(toggle);
+    expect(onLlmPassChange).toHaveBeenCalledWith("always");
+  });
+
+  it("offers no toggle for a Claude run", () => {
+    render(<ResponsePanel payload={makePayload()} onLlmPassChange={() => {}} />);
+    expect(screen.queryByRole("checkbox", { name: /Attribution pass 2/ })).not.toBeInTheDocument();
+  });
+
+  it("sends llmPass always on the next run once the toggle is on", async () => {
+    const query = vi.fn<ApiClient["query"]>(async () => withLlmPass("never"));
+    render(<App api={fakeApi(query)} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByRole("textbox", { name: /query/i }), "flats{Enter}");
+    await waitFor(() => expect(query).toHaveBeenCalledTimes(1));
+    expect(query.mock.calls[0]![0].attribution).toBeUndefined();
+    await user.click(await screen.findByRole("checkbox", { name: /Attribution pass 2/ }));
+    await user.click(screen.getByRole("button", { name: /^run$/i }));
+    await waitFor(() => expect(query).toHaveBeenCalledTimes(2));
+    expect(query.mock.calls[1]![0].attribution).toEqual({ enabled: true, llmPass: "always" });
+  });
+});
+
+describe("TC-LGN-018 the disclaimer says a local model produced pass 2", () => {
+  it("strengthens the disclaimer when the small-model warning is present", () => {
+    const payload = withLlmPass("always", [SMALL_MODEL_WARNING]);
+    const text = payload.response.text;
+    payload.response = {
+      ...payload.response,
+      attributionStatus: "complete",
+      attribution: [
+        {
+          sentence: text,
+          sentenceIndex: 0,
+          start: 0,
+          end: text.length,
+          chunkIndex: 0,
+          chunkId: payload.prompt.includedChunkIds[0]!,
+          method: "llm",
+          confidence: 0.6,
+        },
+      ],
+    };
+    render(<ResponsePanel payload={payload} />);
+    expect(
+      screen.getByText(
+        "Attribution is approximate — LLMs paraphrase and combine sources. Pass 2 was produced by a local model and may be unreliable.",
+      ),
     ).toBeInTheDocument();
   });
 });
