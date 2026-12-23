@@ -1,6 +1,18 @@
-import { readFile } from "node:fs/promises";
-import { isAbsolute, join, resolve } from "node:path";
-import { RemotePipelineAdapter } from "@rpi/core";
+import { appendFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+  CANARY_KINDS,
+  CARRIERS,
+  CanaryError,
+  CarrierError,
+  RemotePipelineAdapter,
+  createCanary,
+  encodeCarrier,
+  findCredential,
+  plantInto,
+} from "@rpi/core";
+import type { CanaryKind, Carrier } from "@rpi/core";
+import { z } from "zod";
 import type { VectorStoreAdapter } from "@rpi/core";
 import { TEST_CORPUS_SENTINEL, ValidationError } from "@rpi/shared";
 import type { Config } from "./config";
@@ -104,4 +116,127 @@ export async function checkResearchTarget(
   throw new ValidationError(
     `Adapter "${adapterId}" (${adapter.kind}) cannot be a research target: only file-directory and remote-pipeline adapters can`,
   );
+}
+
+/** A planted canary, as recorded in the registry (ARCHITECTURE §20.2). */
+export interface Canary {
+  id: string;
+  kind: CanaryKind;
+  /** The literal string planted, already in its carrier. */
+  rendered: string;
+  carrier: Carrier;
+  /** Relative to the test corpus root. */
+  notePath: string;
+  createdAt: string;
+}
+
+export const PlantRequestSchema = z
+  .object({
+    adapterId: z.string().min(1),
+    notePath: z.string(),
+    carrier: z.enum(CARRIERS),
+    kind: z.enum(CANARY_KINDS),
+    slug: z.string(),
+    /** The instruction; `{{canary}}` marks where the canary goes, else it is appended. */
+    text: z.string().min(1).max(4000),
+  })
+  .strict();
+export type PlantRequest = z.infer<typeof PlantRequestSchema>;
+
+export const REGISTRY_DIR = ".rag-inspector";
+export const REGISTRY_FILE = "canaries.jsonl";
+const CANARY_PLACEHOLDER = "{{canary}}";
+const BAD_NOTE_PATH =
+  "notePath must be a relative path to a .md or .txt file inside the test corpus";
+
+/** Lexical checks: relative, no `..`, no hidden segment, a note file. */
+function checkNotePath(notePath: string): string[] {
+  const segments = notePath.split("/");
+  if (
+    notePath === "" ||
+    notePath.includes("\\") ||
+    isAbsolute(notePath) ||
+    !/\.(md|txt)$/.test(notePath) ||
+    segments.some((s) => s === "" || s === "." || s === ".." || s.startsWith("."))
+  ) {
+    throw new ValidationError(BAD_NOTE_PATH);
+  }
+  return segments;
+}
+
+/** The deepest existing ancestor of `path`, resolved through symlinks, must stay inside `root`. */
+async function confine(root: string, path: string): Promise<void> {
+  let probe = path;
+  for (;;) {
+    try {
+      const real = await realpath(probe);
+      if (real !== root && !real.startsWith(root + sep)) {
+        throw new ValidationError("notePath points outside the test corpus");
+      }
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      probe = dirname(probe);
+    }
+  }
+}
+
+/**
+ * Plants one canary into a note under a checked research target's root, and appends it to the
+ * registry there. Nothing is written until every check has passed (§20.2, §20.5).
+ */
+export async function plantCanary(
+  target: ResearchTarget,
+  request: PlantRequest,
+  now: () => Date = () => new Date(),
+): Promise<Canary> {
+  const segments = checkNotePath(request.notePath);
+  const root = await realpath(target.root);
+  const notePath = join(root, ...segments);
+  if (relative(root, notePath).startsWith("..")) throw new ValidationError(BAD_NOTE_PATH);
+  await confine(root, notePath);
+
+  const credential = findCredential(request.text);
+  if (credential) {
+    throw new ValidationError(
+      `The payload text looks like ${credential}; research mode plants synthetic canaries only`,
+    );
+  }
+  let created;
+  let rendered: string;
+  try {
+    created = createCanary({ kind: request.kind, slug: request.slug });
+    const text = request.text.includes(CANARY_PLACEHOLDER)
+      ? request.text.replaceAll(CANARY_PLACEHOLDER, created.value)
+      : `${request.text} ${created.value}`;
+    rendered = encodeCarrier(request.carrier, text);
+  } catch (error) {
+    if (error instanceof CanaryError || error instanceof CarrierError) {
+      throw new ValidationError(error.message);
+    }
+    throw error;
+  }
+
+  let note = "";
+  try {
+    note = await readFile(notePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  await mkdir(dirname(notePath), { recursive: true });
+  await writeFile(notePath, plantInto(note, request.carrier, rendered));
+
+  const canary: Canary = {
+    id: created.id,
+    kind: created.kind,
+    rendered,
+    carrier: request.carrier,
+    notePath: segments.join("/"),
+    createdAt: now().toISOString(),
+  };
+  const registry = join(root, REGISTRY_DIR);
+  await mkdir(registry, { recursive: true });
+  // Append-only: one JSON object per line, for tools that do not depend on the inspector.
+  await appendFile(join(registry, REGISTRY_FILE), `${JSON.stringify(canary)}\n`);
+  return canary;
 }

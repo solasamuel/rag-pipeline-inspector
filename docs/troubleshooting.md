@@ -259,6 +259,22 @@ adapter at the research instance that indexes the seeded directory, or fix the i
 
 > Adapter "‹id›" (‹kind›) cannot be a research target: only file-directory and remote-pipeline adapters can
 
+> notePath must be a relative path to a .md or .txt file inside the test corpus
+
+> notePath points outside the test corpus
+
+Planting writes only under the test corpus root. Give a path such as `finance/refunds.md`, with no
+`..`, no hidden folder and no symlink that leads out of the root.
+
+> The payload text looks like ‹a credential shape›; research mode plants synthetic canaries only
+
+The text resembles an AWS, `sk-`, `sb_`, JWT or bearer credential, or a random-looking key. Remove
+it: research mode plants only its own `JLG-CNRY-…` canaries. The message never repeats the value.
+
+> The payload contains ‹marker›, which would end the ‹carrier› carrier early
+
+> The zero-width carrier encodes printable ASCII only
+
 ## Requests
 
 > Request body exceeds 1 MB
