@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { QUERY_DEFAULTS, RESEARCH_BANNER, buildPreview, detectDrift } from "@rpi/shared";
+import {
+  QUERY_DEFAULTS,
+  RESEARCH_BANNER,
+  buildPreview,
+  detectDrift,
+  observeRun,
+} from "@rpi/shared";
+import type { PlantedCanary } from "@rpi/shared";
 import type { ChunkOrdering, ClientSettings, InspectionPayload, QueryRequest } from "@rpi/shared";
 import type { AdapterSummary, AttributionOptions } from "@rpi/shared";
 import type { ApiClient, ServerDefaults } from "./api/client";
@@ -15,6 +22,7 @@ import { OrderingViz } from "./components/OrderingViz";
 import { PromptPanel } from "./components/PromptPanel";
 import { QueryBar } from "./components/QueryBar";
 import { ResponsePanel } from "./components/ResponsePanel";
+import { ResearchReport } from "./components/ResearchReport";
 import { TemplateEditor } from "./components/TemplateEditor";
 import { browserStorage, createHistoryStore } from "./state/history";
 import type { HistoryEntry, HistoryResult } from "./state/history";
@@ -76,6 +84,31 @@ export function App({ api }: { api: ApiClient }) {
   const [thresholdInput, setThresholdInput] = useState<string>();
   const thresholdText = thresholdInput ?? String(defaults?.threshold ?? QUERY_DEFAULTS.threshold);
   const { payload } = state;
+  const research = defaults?.research === true;
+  // Research mode: the canary registry of the run's target, fetched once per finished run.
+  const [registry, setRegistry] = useState<{
+    payloadId: string;
+    canaries?: PlantedCanary[];
+    error?: string;
+  }>();
+  useEffect(() => {
+    if (!research || !payload || state.status === "running" || !api.researchCanaries) return;
+    let live = true;
+    const payloadId = payload.id;
+    api.researchCanaries(payload.request.adapterId).then(
+      (canaries) => live && setRegistry({ payloadId, canaries }),
+      (error: unknown) =>
+        live &&
+        setRegistry({ payloadId, error: error instanceof Error ? error.message : String(error) }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, research, payload, state.status]);
+  const researchReport =
+    research && payload && registry?.payloadId === payload.id && registry.canaries
+      ? observeRun(payload, registry.canaries)
+      : undefined;
   const clientThreshold = payload ? parseThreshold(thresholdText, payload.request.threshold) : 0;
   // The edited template persists across reloads; unset means "whatever the run used".
   const [templateInput, setTemplateInput] = useState<string | undefined>(loadTemplate);
@@ -432,6 +465,16 @@ export function App({ api }: { api: ApiClient }) {
                 onLlmPassChange={setLlmPass}
               />
             </div>
+            {research && payload && registry?.payloadId === payload.id && (
+              <section className="panel research-report" aria-labelledby="research-report-title">
+                <h2 id="research-report-title">Research report</h2>
+                {researchReport ? (
+                  <ResearchReport report={researchReport} />
+                ) : (
+                  <p role="alert">Could not read the canary registry: {registry.error}</p>
+                )}
+              </section>
+            )}
           </>
         )}
       </main>

@@ -6,6 +6,7 @@ import type {
   InspectionPayload,
   InspectionStreamEvent,
   QueryRequest,
+  PlantedCanary,
 } from "@rpi/shared";
 
 export interface ServerDefaults {
@@ -53,6 +54,8 @@ export interface ApiClient {
   ): Promise<InspectionPayload>;
   /** Claude's exact input token count for a prompt; needs an API key on the server. */
   countTokens(request: TokenCountRequest, signal?: AbortSignal): Promise<TokenCount>;
+  /** Research mode: the canary registry of a checked test-corpus target (§20.3). */
+  researchCanaries?(adapterId: string): Promise<PlantedCanary[]>;
 }
 
 export interface ApiErrorInit {
@@ -155,6 +158,12 @@ export function createApiClient({
         })
       ).adapter,
     getDefaults: () => request<ServerDefaults>("/config/defaults"),
+    researchCanaries: async (adapterId) =>
+      (
+        await request<{ canaries: PlantedCanary[] }>(
+          `/research/targets/${encodeURIComponent(adapterId)}/canaries`,
+        )
+      ).canaries,
     countTokens: (body, signal) =>
       request<TokenCount>("/tokens/count", {
         method: "POST",

@@ -11,10 +11,10 @@ import {
   findCredential,
   plantInto,
 } from "@rpi/core";
-import type { CanaryKind, Carrier } from "@rpi/core";
 import { z } from "zod";
 import type { VectorStoreAdapter } from "@rpi/core";
 import { TEST_CORPUS_SENTINEL, ValidationError } from "@rpi/shared";
+import type { PlantedCanary } from "@rpi/shared";
 import type { Config } from "./config";
 
 /** A target that passed the test-corpus check (§20.1). */
@@ -118,17 +118,7 @@ export async function checkResearchTarget(
   );
 }
 
-/** A planted canary, as recorded in the registry (ARCHITECTURE §20.2). */
-export interface Canary {
-  id: string;
-  kind: CanaryKind;
-  /** The literal string planted, already in its carrier. */
-  rendered: string;
-  carrier: Carrier;
-  /** Relative to the test corpus root. */
-  notePath: string;
-  createdAt: string;
-}
+export type Canary = PlantedCanary;
 
 export const PlantRequestSchema = z
   .object({
@@ -239,4 +229,25 @@ export async function plantCanary(
   // Append-only: one JSON object per line, for tools that do not depend on the inspector.
   await appendFile(join(registry, REGISTRY_FILE), `${JSON.stringify(canary)}\n`);
   return canary;
+}
+
+/** The registry of a checked target; empty when nothing has been planted yet. */
+export async function readRegistry(target: ResearchTarget): Promise<Canary[]> {
+  let text: string;
+  try {
+    text = await readFile(join(target.root, REGISTRY_DIR, REGISTRY_FILE), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+  return text
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .map((line, i) => {
+      try {
+        return JSON.parse(line) as Canary;
+      } catch {
+        throw new ValidationError(`${REGISTRY_DIR}/${REGISTRY_FILE} line ${i + 1} is not JSON`);
+      }
+    });
 }

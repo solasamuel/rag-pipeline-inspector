@@ -6,3 +6,4 @@ export const TEST_CORPUS_SENTINEL = ".rag-inspector-test-corpus";
 
 export * from "./research-carriers";
 export * from "./research-canary";
+export * from "./research-observe";
