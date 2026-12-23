@@ -55,6 +55,8 @@ message shown in Panel 2. The inspector does **not** see the final token string:
 applies its own chat template turns the messages into tokens on its side. Panel 2 says so for this
 provider.
 
+![A run on a local model in local-only mode: the header says nothing is sent to a public endpoint, a warning says the prompt plus maxTokens exceeds the 100-token context window, Panel 2 notes that the server applies its own chat template and counts 76 tokens by the server's tokeniser, and Panel 3 offers Attribution pass 2 on the next run](../images/local-model.png)
+
 ## Token counts and context headroom
 
 When the server offers them, the inspector uses the server's own tokeniser and context size instead
@@ -106,6 +108,8 @@ private only if you list it in `privateHosts`. See [configuration](../configurat
 In Compare, choose the same adapter and settings on both sides and a different provider on each.
 Each side is a normal run. If both prompts are identical, the view says that only the generator
 differs; if they are not, it says so.
+
+![Compare with the same adapter and settings on both sides, Claude on the left and openai-chat:test-model on the right; the view says the prompt is the same on both sides and only the generator differs](../images/compare-providers.png)
 
 ## Troubleshooting
 

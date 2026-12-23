@@ -148,6 +148,17 @@ documents of release 0.1.0.
   server timed out.
 - **Resolution:** none was needed in the code; a rerun passed.
 
+### Layouts squeezed at 1440 × 900, found by the documentation screenshots
+
+- **Cause:** three layouts that the axe scans and the target-size checks could not see. In a
+  remote pipeline's dropped section, a chunk's path had no minimum width, so the badges and token
+  count beside it left room for one character per line. The compare provider field took the
+  5rem width meant for Top K and Threshold. In research mode the report shared the page's fixed
+  height with the three panels, which shrank to about 25 px.
+- **Resolution:** a chunk header wraps its badges to a new line before the path drops below 12
+  characters; the provider field spans its side; the panels keep at least 28rem and the page
+  scrolls to the report. TC-HYB-031, TC-LGN-032 and TC-ATK-027 check each at 1440 × 900.
+
 ## Documentation corrections
 
 The first drafts had errors, now fixed:

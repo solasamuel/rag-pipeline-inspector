@@ -26,6 +26,20 @@ Claude quotes the first chunk it is given._
 Also: session history, side-by-side compare of two configurations, and JSON export/import of a
 run. Everything runs on your machine; nothing is stored on a server.
 
+![The three panels after asking which Hubble constant to use: two chunks retrieved at 0.76 above the 0.70 threshold, the prompt built from them with token counts, and an answer whose one sentence is attributed to reference/cosmology.md](docs/images/inspector-overview.png)
+
+New since release 0.1.0, each with its own guide:
+
+- **Remote pipelines** — attach a retrieval pipeline that runs elsewhere and see what each stage
+  did: keyword and vector ranks, fusion, and what the packer dropped at a token budget. See the
+  [remote pipeline adapter](docs/adapters/remote-pipeline.md).
+- **Local models** — generate with an OpenAI-compatible server such as `llama-server`, with the
+  server's own token counts and context window, optionally in local-only mode. See the
+  [OpenAI-compatible provider](docs/providers/openai-compatible.md).
+- **Research mode** (optional) — plant canaries in a marked test corpus, see whether each was
+  retrieved, packed and echoed, and run batches with a 95% interval; the exports join with the
+  llmtap capture tool. See [research mode](docs/research-mode.md).
+
 ## Quickstart
 
 You need [Node.js](https://nodejs.org/) 22.13 or later and Git. No API keys are needed to start:
@@ -126,6 +140,7 @@ pnpm test:e2e      # Playwright, against the app in test mode
 pnpm perf          # performance budgets (pnpm perf --check fails on a regression)
 pnpm lint && pnpm typecheck && pnpm format:check
 pnpm smoke:pack    # build, pack, install and start the CLI package
+pnpm docs:screenshots  # retake the screenshots in docs/images, from the app in test mode
 ```
 
 Design, contracts and decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the backlog

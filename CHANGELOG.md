@@ -186,6 +186,18 @@ All notable changes to this project are documented here. The format follows
   a fragment of 12 or more characters; ids with 8 to 16 digits are read, so existing registries
   still load. The synthetic-secret check accepts these ids and still refuses real credential
   shapes, alone or appended to a canary.
+- The README and the remote pipeline, OpenAI-compatible provider and research mode guides show
+  screenshots of the views they describe. `pnpm docs:screenshots` retakes them from the app in test
+  mode, so they need no keys and come out the same each time.
+
+### Fixed
+
+- In a remote pipeline's dropped section, a chunk's path no longer wraps one character per line;
+  the badges and token count move to the next line instead.
+- The Generation provider field in Compare shows a whole provider id rather than its first eight
+  characters.
+- In research mode the three panels keep their height above the research report, and the page
+  scrolls to the report, instead of shrinking to a sliver.
 
 ## [0.1.0]
 
