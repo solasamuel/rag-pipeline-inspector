@@ -2,6 +2,7 @@ import type { AddressInfo } from "node:net";
 import type { ServerType } from "@hono/node-server";
 import { ConfigError, loadConfig } from "./config";
 import { createLogger } from "./logger";
+import { canonicalProviderId, contentEndpoints } from "./endpoints";
 import { secretsOf } from "./redact";
 import { startServer } from "./server";
 
@@ -15,6 +16,8 @@ Options:
   --config <path>   Config file (default ./rag-inspector.config.json, env RPI_CONFIG)
   --allow-remote    Allow binding to a non-loopback address. Anyone who can reach it
                     can query your vector stores.
+  --local-only      Refuse every public endpoint: nothing is sent to a hosted API
+                    (env RPI_LOCAL_ONLY)
   --version         Print the version
   --help            Show this help
 
@@ -96,6 +99,12 @@ export async function main({
     out(
       `Adapters: ${config.adapters.map((a) => `${a.id} (${a.kind})`).join(", ")}${config.testMode ? " — TEST MODE" : ""}`,
     );
+    if (config.localOnly) {
+      const generation = contentEndpoints(config).find((e) => e.role === "generation");
+      out(
+        `Local-only mode is on: generation ${canonicalProviderId(config.model)} (${generation?.endpointClass ?? "public"}); nothing is sent to a public endpoint`,
+      );
+    }
     return { server };
   } catch (error) {
     if (error instanceof ConfigError) {
