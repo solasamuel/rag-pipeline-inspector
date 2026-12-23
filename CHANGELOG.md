@@ -207,6 +207,10 @@ All notable changes to this project are documented here. The format follows
   list.
 - An invalid streamed payload is reported as `INVALID_RESPONSE` with the schema issue, not as
   `STREAM_INTERRUPTED`; only a stream that stops early is reported as interrupted.
+- A remote pipeline's budgets are held to the inspector's budget limit of 32 000 tokens when it
+  connects: a larger maximum is clamped, and a default or minimum above the limit fails at
+  connect instead of failing every run. A search response's `budget_tokens` outside 1 to 32 000
+  fails the run with a message naming the range.
 
 ## [0.1.0]
 

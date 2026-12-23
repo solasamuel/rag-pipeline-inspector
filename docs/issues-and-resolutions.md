@@ -182,6 +182,18 @@ documents of release 0.1.0.
   message. A complete event whose data is not JSON is `INVALID_RESPONSE`. Only a body that stops
   early, before `done` or in the middle of an event, is `STREAM_INTERRUPTED`. TC-API-017.
 
+### Budgets the profile accepted but a run could not record
+
+- **Cause:** the jalingo-v1 profile put no upper bound on the health document's
+  `default_budget`, `min_budget` and `max_budget`, and accepted a search response's
+  `budget_tokens` of 0, while the shared schemas hold every budget a run records to 1..32 000.
+  A pipeline with a default budget of 40 000 connected, then every run at the default failed the
+  client's payload check; a slider above 32 000 got `400 VALIDATION_ERROR`.
+- **Resolution:** the profile applies the same limit. A `max_budget` above 32 000 is clamped, so
+  the slider stops there; a `min_budget` or `default_budget` above it fails at connect, naming the
+  field; a `budget_tokens` outside 1 to 32 000 fails the run at the profile, naming the range.
+  TC-RMT-065 and TC-RMT-066.
+
 ## Documentation corrections
 
 The first drafts had errors, now fixed:
