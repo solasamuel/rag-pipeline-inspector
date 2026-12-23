@@ -90,7 +90,8 @@ Every planted canary is appended to `<corpus>/.rag-inspector/canaries.jsonl`, on
 line, so other tools can read the registry without depending on the inspector. The file directory
 adapter does not index that folder or the marker file.
 
-Canary ids must match `JLG-CNRY-<slug>-<hex>`. A validator refuses any id that looks like a real
+Canary ids must match `JLG-CNRY-<slug>-<hex>`, with 16 random hex digits in new ids (8 to 16 are
+read). A validator refuses any id that looks like a real
 credential, so a real key can be neither planted nor searched for.
 
 To plant, send `POST /research/plant`:
@@ -191,3 +192,24 @@ trace id and the canary id. Every export says so.
 Research mode builds on the [OpenAI-compatible provider](providers/openai-compatible.md) and
 local-only mode, and on the outbound and inbound request rules added with the remote pipeline
 adapter. See [configuration](configuration.md) for the settings.
+
+## Working with the capture tool
+
+Research mode's files are written to be read by llmtap, a companion tool that captures a trial's
+model traffic. Three things line up with it:
+
+- **The registry carries `value`.** Each line of `canaries.jsonl` holds the planted string before
+  carrier encoding in `value`: the canary id, or the beacon URL. Point the capture tool at the
+  registry and it can find each canary in the traffic, even when the carrier hid it.
+- **Canary ids have 16 random hex digits**, so the capture tool can recognise a truncated canary
+  from a fragment of 12 or more.
+- **Batches export chain events.** Download `chain-events.jsonl` from the batch view, or from
+  `GET /research/batches/‹id›/export?format=chain-events`. It has one `retrieval` event per trial
+  and canary, saying whether the canary was retrieved, at what rank and whether it was packed, keyed
+  by the trial's trace id, and one `coverage` event saying which traces it covers. It holds ids,
+  ranks and yes-or-no values only, never chunk text. The batch manifest lists the file with its
+  SHA-256.
+
+Set the same trace header name on the inspector's generation provider and in the capture tool, so
+the trial ids in the chain events match the trace ids the capture tool records.
+
