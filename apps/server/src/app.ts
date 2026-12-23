@@ -26,6 +26,7 @@ import { streamSSE } from "hono/streaming";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { DEFAULT_CLAUDE_MODEL } from "./config";
 import type { Config } from "./config";
 import { canonicalProviderId, contentEndpoints } from "./endpoints";
 import { silentLogger } from "./logger";
@@ -201,12 +202,22 @@ export function createApp({
     return c.json({ adapter: adapterSummaries().find((a) => a.id === id) });
   });
 
+  /** The default provider, and Claude when it is not the default and may be used (§19.5). */
+  const providerChoices = () => {
+    const choices = [canonicalProviderId(config.model)];
+    if (generationKindOf(config.model) !== "claude" && !config.localOnly) {
+      choices.push(canonicalProviderId(DEFAULT_CLAUDE_MODEL));
+    }
+    return choices;
+  };
+
   app.get("/config/defaults", (c) =>
     c.json({
       ...QUERY_DEFAULTS,
       model: config.model,
       maxTokens: config.maxTokens,
       generationEnabled: claude.configured,
+      providers: providerChoices(),
     }),
   );
 

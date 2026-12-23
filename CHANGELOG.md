@@ -114,6 +114,11 @@ All notable changes to this project are documented here. The format follows
   a run or token count that names a public provider gets `403 LOCAL_ONLY_VIOLATION`. Host names
   count as private only when listed in `privateHosts`. `GET /health` reports the mode, the active
   provider and each endpoint's class without URLs, and start-up prints a line when it is on.
+- Compare: each side can pick a generation provider (suggestions come from `GET /config/defaults`,
+  which now lists `providers`). Each side is an ordinary run with the provider id as `model`, and
+  shows the provider that generated it. With two providers, the view says "Same prompt on both
+  sides — only the generator differs" when the server built identical prompts from the same index,
+  and otherwise says the pair is not a comparison of the generators alone.
 
 ### Security
 
