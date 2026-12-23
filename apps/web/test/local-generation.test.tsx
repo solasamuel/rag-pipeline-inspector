@@ -6,7 +6,7 @@ import { App } from "../src/App";
 import type { ApiClient } from "../src/api/client";
 import { ResponsePanel } from "../src/components/ResponsePanel";
 import { PromptPanel } from "../src/components/PromptPanel";
-import { fakeApi, makePayload } from "./fixtures";
+import { defaults, fakeApi, makePayload } from "./fixtures";
 
 const NOTE =
   "This is the JSON sent to the server. The server applies its own chat template before tokenising; the inspector does not see the final token string.";
@@ -189,5 +189,38 @@ describe("TC-LGN-018 the disclaimer says a local model produced pass 2", () => {
         "Attribution is approximate — LLMs paraphrase and combine sources. Pass 2 was produced by a local model and may be unreliable.",
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe("TC-LGN-029 glossary terms and the local-only indicator", () => {
+  it("defines generation provider, local-only mode and chat-template boundary", async () => {
+    const { GLOSSARY } = await import("../src/components/Glossary");
+    for (const term of ["Generation provider", "Local-only mode", "Chat-template boundary"]) {
+      expect(GLOSSARY.map((g) => g.term)).toContain(term);
+    }
+  });
+
+  it("links the chat-template note and the provider field to their definitions", async () => {
+    render(<PromptPanel payload={chatPayload()} />);
+    expect(
+      screen.getByRole("note", { name: "Chat-template boundary" }),
+    ).toHaveAccessibleDescription(/chat template/);
+  });
+
+  it("shows a text indicator in the header when the server is in local-only mode", async () => {
+    render(
+      <App
+        api={fakeApi(undefined, { getDefaults: async () => ({ ...defaults, localOnly: true }) })}
+      />,
+    );
+    expect(await screen.findByRole("status", { name: "Local-only mode" })).toHaveTextContent(
+      "Local-only mode: nothing is sent to a public endpoint",
+    );
+  });
+
+  it("shows no indicator otherwise", async () => {
+    render(<App api={fakeApi()} />);
+    await screen.findByRole("textbox", { name: /query/i });
+    expect(screen.queryByRole("status", { name: "Local-only mode" })).not.toBeInTheDocument();
   });
 });
