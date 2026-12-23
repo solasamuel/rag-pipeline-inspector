@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { contextWindowFor, selectByBudget, selectChunks } from "@rpi/shared";
+import { contextWindowFor, selectByBudget, selectChunks, stagesInUse } from "@rpi/shared";
 import type { BudgetPreview, ChunkSelection, InspectionPayload, RetrievedChunk } from "@rpi/shared";
 import { BUDGET_STEP, BudgetSlider } from "./BudgetSlider";
 import { PackingMeter } from "./PackingMeter";
 import { colourFor } from "../attribution-palette";
-import { Abbr, fusedRawLine, MetricName, ProvenanceTable, StageBadges } from "./Provenance";
+import {
+  Abbr,
+  fusedRawLine,
+  kindName,
+  MetricName,
+  ProvenanceTable,
+  StageBadges,
+} from "./Provenance";
 import { RejectedSection } from "./RejectedSection";
 import type { PackerDropContext } from "./RejectedSection";
 import { ScoreBar } from "./ScoreBar";
@@ -270,9 +277,11 @@ function BudgetBody({
     ?.slice(APPROXIMATE_PREFIX.length);
   const window =
     payload.metadata.generation?.contextWindow?.tokens ?? contextWindowFor(payload.request.model);
-  const lists = pipeline.stages.map((stage) => `${stage.limit} ${stage.id}`).join(" + ");
+  // A stage with limit 0 is declared but not in use: no list, column, row or badge.
+  const stages = stagesInUse(pipeline.stages);
+  const lists = stages.map((stage) => `${stage.limit} ${stage.id}`).join(" + ");
   const packer: PackerDropContext = {
-    stages: pipeline.stages,
+    stages,
     budgetTokens: budget.budgetTokens,
     nextInLine: budget.nextInLine,
   };
@@ -336,7 +345,7 @@ function BudgetBody({
       <RejectedSection rejected={rejected} packer={packer} />
       <StageTable
         candidates={[...accepted, ...rejected]}
-        stages={pipeline.stages}
+        stages={stages}
         tokensUsed={budget.tokensUsed}
         budgetTokens={budget.budgetTokens}
       />
@@ -371,21 +380,48 @@ function BudgetAnnouncer({ budgetTokens, text }: { budgetTokens: number; text: s
 
 type PipelineInfo = NonNullable<InspectionPayload["metadata"]["pipeline"]>;
 
-/** One line naming the stages and the fusion; the first place Panel 1 uses BM25 and RRF. */
+const joinWords = (words: readonly string[]) =>
+  words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+
+/**
+ * One line naming the stages in use and the fusion; the first place Panel 1 uses BM25 and RRF.
+ * A stage with limit 0 is named as declared but not in use, never as a list of 0.
+ */
 function Hybrid({ pipeline }: { pipeline: PipelineInfo }) {
+  const used = stagesInUse(pipeline.stages);
+  const unused = pipeline.stages.filter((stage) => !used.includes(stage));
   const boosts = pipeline.fusion.boosts.map((name) => `${name} boost`).join(" and ");
+  const fusion = (
+    <>
+      <Abbr>RRF</Abbr>
+      {pipeline.fusion.k !== undefined ? ` (k = ${pipeline.fusion.k})` : ""}
+      {boosts ? ` with a ${boosts}` : ""}
+    </>
+  );
+  const notInUse =
+    unused.length > 0
+      ? ` The ${joinWords(unused.map((stage) => stage.kind))} stage${unused.length > 1 ? "s are" : " is"} declared but not in use (limit 0).`
+      : "";
+  if (used.length === 0) {
+    return <>No retrieval list is in use: every stage is declared with limit 0.</>;
+  }
+  const lists = used.map((stage, i) => (
+    <span key={stage.id}>
+      {i > 0 && (i === used.length - 1 ? " and " : ", ")}a {stage.kind} list (
+      <MetricName stage={stage} />, top {stage.limit})
+    </span>
+  ));
+  if (used.length === 1) {
+    return (
+      <>
+        {kindName(used[0]!)}-only retrieval: {lists}, ranked by {fusion}, then packed into the
+        budget.{notInUse}
+      </>
+    );
+  }
   return (
     <>
-      Hybrid retrieval:{" "}
-      {pipeline.stages.map((stage, i) => (
-        <span key={stage.id}>
-          {i > 0 && (i === pipeline.stages.length - 1 ? " and " : ", ")}a {stage.kind} list (
-          <MetricName stage={stage} />, top {stage.limit})
-        </span>
-      ))}
-      , fused by <Abbr>RRF</Abbr>
-      {pipeline.fusion.k !== undefined ? ` (k = ${pipeline.fusion.k})` : ""}
-      {boosts ? ` with a ${boosts}` : ""}, then packed into the budget.
+      Hybrid retrieval: {lists}, fused by {fusion}, then packed into the budget.{notInUse}
     </>
   );
 }
