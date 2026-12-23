@@ -82,6 +82,47 @@ All notable changes to this project are documented here. The format follows
   definition. The re-pack summary is announced once the budget settles, not on every key press.
   The stage table becomes one stacked block of labelled values per chunk when its panel is too
   narrow for its columns, including at 320 CSS px and at 200 % text.
+- Generation goes through a provider interface. `model` (and `RPI_MODEL`, and a query's `model`)
+  accepts a provider id such as `claude:claude-sonnet-5-5`; a bare model id still means Claude, so
+  existing configuration is unchanged. Every run records its provider and endpoint class in
+  `metadata.generation`, and the stream's `generation_done` event carries the same.
+- An OpenAI-compatible Chat Completions generation provider (`openai-chat:<model>`), for a local
+  `llama-server` or any server with `/v1/chat/completions`, configured under
+  `generationProviders["openai-chat"]`. The system prompt and user message are sent as the two
+  messages, byte for byte; answers stream; usage, `llama-server` timings and the stop reason are
+  read from the final chunk. The deadline is 10 minutes by default. Calls go through the outbound
+  request policy, carry the run id under `traceHeader` and only the configured `x-` headers, and a
+  key, if the server needs one, comes from `RPI_OPENAI_CHAT_API_KEY` only. The generation stage's
+  log names the provider and whether its endpoint is loopback, private or public.
+- For a run on an OpenAI-compatible provider, Panel 2 says that what it shows is the JSON sent to
+  the server, which applies its own chat template before tokenising, and it does not offer Claude's
+  exact count for that prompt.
+- With an OpenAI-compatible provider, context headroom uses the server's own tokeniser
+  (`POST /tokenize`) and context window (`GET /props`), falling back to the estimate and the
+  configured `contextWindow`. Each figure is labelled with its source, `POST /tokens/count` returns
+  the same figure, and each run records both in `metadata.generation`. A prompt the server's
+  tokeniser puts over the window is not sent; the chunks and prompt are still returned. A prompt
+  that leaves too little room for `maxTokens` runs with a warning.
+- Attribution pass 2 on an OpenAI-compatible provider asks for JSON-schema output with the
+  `record_attributions` schema and parses it as before, retrying once. It is off by default for
+  non-Claude providers (`attribution.llmPass` defaults to `"never"` there and stays `"auto"` for
+  Claude); Panel 3 has a toggle for the next run. When it runs on a local model, the payload warns
+  that it may be unreliable and the disclaimer says so.
+- Local-only mode (`localOnly`, `--local-only`, `RPI_LOCAL_ONLY`): no query, chunk, prompt or
+  response goes to a public endpoint. A public generation provider, embedding provider, remote
+  pipeline, Chroma or Supabase URL stops start-up, naming `localOnly` and the provider or adapter;
+  a run or token count that names a public provider gets `403 LOCAL_ONLY_VIOLATION`. Host names
+  count as private only when listed in `privateHosts`. `GET /health` reports the mode, the active
+  provider and each endpoint's class without URLs, and start-up prints a line when it is on.
+- Compare: each side can pick a generation provider (suggestions come from `GET /config/defaults`,
+  which now lists `providers`). Each side is an ordinary run with the provider id as `model`, and
+  shows the provider that generated it. With two providers, the view says "Same prompt on both
+  sides — only the generator differs" when the server built identical prompts from the same index,
+  and otherwise says the pair is not a comparison of the generators alone.
+- Test mode answers a configured `openai-chat` provider from an in-process fake server, so a local
+  model run works offline. With `localOnly` on, the header says "Local-only mode: nothing is sent
+  to a public endpoint" (`GET /config/defaults` now reports `localOnly`). The glossary explains
+  generation providers, local-only mode and the chat-template boundary.
 
 ### Security
 

@@ -269,7 +269,7 @@ Event data (types and the client-side assembler live in `shared/stream.ts`):
 | `retrieval` | `id`, `createdAt`, `query`, resolved `request`, `retrievedChunks`, adapter metadata (including `pipeline` for remote pipeline runs), `searchDurationMs`, `scoreHistogram`, search warnings |
 | `prompt` | `prompt` (the exact prompt that will be sent), prompt warnings |
 | `delta` | `text` — one streamed text fragment |
-| `generation_done` | the response without attribution (including `error` when generation failed), `generationDurationMs`, generation warnings |
+| `generation_done` | the response without attribution (including `error` when generation failed), `generationDurationMs`, generation warnings, and the provider that generated (`generation`, as in `metadata.generation`, §19.1) |
 | `attribution` | `attribution`, `attributionStatus`, `attributionDurationMs`, attribution warnings |
 | `done` | the complete `InspectionPayload`, identical to what the events assemble to |
 | `error` | the error envelope's `error` object; the stream then closes |
@@ -1569,6 +1569,7 @@ interface InspectionMetadata {
     providerId: GenerationProviderId;
     endpointClass: "loopback" | "private" | "public";
     contextWindow?: { tokens: number; source: "props" | "config" };
+    promptTokens?: TokenFigure;        // the whole prompt by the provider's counter (§19.3)
     timings?: ProviderTimings;
   };
 }
@@ -1679,6 +1680,8 @@ There are two questions, and each has exactly one source in a run.
 Figures from different sources are never added or subtracted. Where the UI shows both, each is labelled with its source.
 
 **Provider tokeniser.** `POST /tokenize` with `{ "content": system + "\n" + user, "with_pieces": false }` returns `{ "tokens": [...] }`; the length is the count. It is reported with `exact: false`, because the server's chat template adds tokens of its own that this count does not include; the UI says so. The context window comes from `GET /props` → `default_generation_settings.n_ctx`, in place of the static map of §8.5.
+
+Both endpoints sit beside `/v1` on `llama-server`, so with a `baseURL` ending in `/v1` they are called at its parent path, on the same origin. Each run records the count and the window in `metadata.generation` (§19.1).
 
 **Fallback.** When `/tokenize` or `/props` is missing or fails, the counter falls back to the shared estimate and the configured `contextWindow`, and the figure is labelled "≈ server tokeniser unavailable". It never fails the run.
 

@@ -1,0 +1,15 @@
+{
+  "model": "openai-chat:test-model",
+  "localOnly": true,
+  "generationProviders": {
+    "openai-chat": { "baseURL": "http://127.0.0.1:7070/v1", "contextWindow": 100 }
+  },
+  "adapters": [
+    {
+      "id": "sample",
+      "kind": "in-memory",
+      "options": { "path": "../fixtures/sample.json" },
+      "embeddingProvider": "fake:256"
+    }
+  ]
+}

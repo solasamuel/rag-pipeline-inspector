@@ -1,10 +1,17 @@
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
-import type { AdapterRegistry, ClaudeClient, EmbeddingCache, PipelineDeps } from "@rpi/core";
-import { runInspection } from "@rpi/core";
+import type {
+  AdapterRegistry,
+  ClaudeClient,
+  EmbeddingCache,
+  OpenAiChatSettings,
+  PipelineDeps,
+} from "@rpi/core";
+import { createGenerationProvider, runInspection } from "@rpi/core";
 import {
   AppError,
+  generationKindOf,
   QUERY_DEFAULTS,
   QueryRequestSchema,
   ValidationError,
@@ -19,7 +26,9 @@ import { streamSSE } from "hono/streaming";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { DEFAULT_CLAUDE_MODEL } from "./config";
 import type { Config } from "./config";
+import { canonicalProviderId, contentEndpoints } from "./endpoints";
 import { silentLogger } from "./logger";
 import type { Logger } from "./logger";
 import { createScrubber, redactOptions, secretsOf } from "./redact";
@@ -55,6 +64,8 @@ export interface AppDeps {
   config: Config;
   registry: AdapterRegistry;
   claude: ClaudeClient;
+  /** The OpenAI-compatible generation provider's settings, when configured (§19.2). */
+  openaiChat?: OpenAiChatSettings;
   cache?: EmbeddingCache;
   logger?: Logger;
   /** Built web UI to serve on the same port (packaged CLI). Development uses Vite instead. */
@@ -84,6 +95,7 @@ export function createApp({
   config,
   registry,
   claude,
+  openaiChat,
   cache,
   logger = silentLogger(),
   webRoot,
@@ -145,6 +157,15 @@ export function createApp({
 
   app.on("POST", "*", limitBody);
 
+  const endpoints = contentEndpoints(config);
+  const generationEndpoint = (() => {
+    const found = endpoints.find((e) => e.role === "generation");
+    return {
+      providerId: canonicalProviderId(config.model),
+      endpointClass: found?.endpointClass ?? "public",
+    };
+  })();
+
   app.get("/health", (c) =>
     c.json({
       status: "ok",
@@ -155,6 +176,10 @@ export function createApp({
         openai: Boolean(config.openaiApiKey),
       },
       adapters: registry.list().map(({ id, kind, status }) => ({ id, kind, status })),
+      // Classes only, never URLs (§12.8.3).
+      localOnly: config.localOnly,
+      generation: generationEndpoint,
+      endpoints: endpoints.map(({ id, role, endpointClass }) => ({ id, role, endpointClass })),
     }),
   );
 
@@ -177,12 +202,23 @@ export function createApp({
     return c.json({ adapter: adapterSummaries().find((a) => a.id === id) });
   });
 
+  /** The default provider, and Claude when it is not the default and may be used (§19.5). */
+  const providerChoices = () => {
+    const choices = [canonicalProviderId(config.model)];
+    if (generationKindOf(config.model) !== "claude" && !config.localOnly) {
+      choices.push(canonicalProviderId(DEFAULT_CLAUDE_MODEL));
+    }
+    return choices;
+  };
+
   app.get("/config/defaults", (c) =>
     c.json({
       ...QUERY_DEFAULTS,
       model: config.model,
       maxTokens: config.maxTokens,
       generationEnabled: claude.configured,
+      providers: providerChoices(),
+      localOnly: config.localOnly,
     }),
   );
 
@@ -195,18 +231,44 @@ export function createApp({
       model: config.model,
       maxTokens: config.maxTokens,
     });
+    // Refused before a stream opens, so an unconfigured provider is a 400, not an error event.
+    providerFor(resolved.model);
     return {
       query: parsed.data.query,
       ...resolved,
       chunkOrderingRequested: parsed.data.chunkOrdering !== undefined,
     };
   };
+  /** The provider a model id names; a request may only name a configured one (§19.1). */
+  const providerFor = (model: string) => {
+    let provider;
+    try {
+      provider = createGenerationProvider(model, {
+        claude,
+        ...(openaiChat ? { openaiChat } : {}),
+      });
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      throw new ValidationError(error.message, error.hint ? { hint: error.hint } : {});
+    }
+    // Local-only mode, checked again per request (§12.8.3).
+    if (config.localOnly && provider.endpointClass === "public") {
+      throw new AppError(
+        "LOCAL_ONLY_VIOLATION",
+        `localOnly is on: ${provider.id} is a public endpoint, so nothing was sent`,
+        {
+          hint: "Choose a provider on a loopback or private address, or turn local-only mode off.",
+        },
+      );
+    }
+    return provider;
+  };
   /** Pipeline wiring for one request: stage timings at info, content only at opted-in debug. */
-  const pipelineFor = (c: Context<Env>) => {
+  const pipelineFor = (c: Context<Env>, model: string) => {
     const requestId = c.get("requestId");
     const deps: PipelineDeps = {
       getAdapter: (id: string) => registry.get(id),
-      claude,
+      generation: providerFor(model),
       attribution: { model: config.attributionModel, timeoutMs: config.timeouts.attributionMs },
       onStage: (e) =>
         e.phase === "start"
@@ -229,7 +291,7 @@ export function createApp({
 
   app.post("/query", async (c) => {
     const request = await parseQuery(c);
-    const { deps, logContent } = pipelineFor(c);
+    const { deps, logContent } = pipelineFor(c, request.model);
     return c.json(await runInspection(deps, request, c.req.raw.signal, logContent));
   });
 
@@ -250,7 +312,7 @@ export function createApp({
         return writes;
       };
       try {
-        const { deps, logContent } = pipelineFor(c);
+        const { deps, logContent } = pipelineFor(c, request.model);
         const payload = await runInspection(deps, request, signal, (e) => {
           logContent(e);
           void send(e);
@@ -279,6 +341,22 @@ export function createApp({
       });
     }
     const model = parsed.data.model ?? config.model;
+    // The configured provider's counter, so this figure and the run's headroom figure agree (§19.3).
+    const provider = providerFor(model);
+    if (generationKindOf(model) !== "claude" && provider.tokenCounter) {
+      const figure = await provider.tokenCounter.count({
+        system: parsed.data.system,
+        user: parsed.data.user,
+        model,
+        signal: c.req.raw.signal,
+      });
+      return c.json({
+        inputTokens: figure.tokens,
+        model,
+        source: figure.source,
+        exact: figure.exact,
+      });
+    }
     const inputTokens = await claude.countTokens({
       system: parsed.data.system,
       user: parsed.data.user,

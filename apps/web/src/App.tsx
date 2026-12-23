@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QUERY_DEFAULTS, buildPreview, detectDrift } from "@rpi/shared";
 import type { ChunkOrdering, ClientSettings, InspectionPayload, QueryRequest } from "@rpi/shared";
-import type { AdapterSummary } from "@rpi/shared";
+import type { AdapterSummary, AttributionOptions } from "@rpi/shared";
 import type { ApiClient, ServerDefaults } from "./api/client";
 import { ErrorBanner, RunSummary } from "./components/Banners";
 import { Glossary } from "./components/Glossary";
@@ -91,6 +91,8 @@ export function App({ api }: { api: ApiClient }) {
   // Remounting the editor discards an edit still waiting out its debounce.
   const [editorRevision, setEditorRevision] = useState(0);
   const [activeChunk, setActiveChunk] = useState<string>();
+  /** Pass 2 chosen in Panel 3 for the next run; unset sends the server's default (§19.4). */
+  const [llmPass, setLlmPass] = useState<AttributionOptions["llmPass"]>();
   const [query, setQuery] = useState("");
   const template =
     templateInput ??
@@ -163,6 +165,7 @@ export function App({ api }: { api: ApiClient }) {
       ...request,
       systemPromptTemplate: template,
       ...(chunkOrdering !== undefined ? { chunkOrdering } : {}),
+      ...(llmPass !== undefined ? { attribution: { enabled: true, llmPass } } : {}),
     });
   };
   const trySample = () => {
@@ -241,6 +244,11 @@ export function App({ api }: { api: ApiClient }) {
             onRun={runFromBar}
             onCancel={cancel}
           />
+        )}
+        {defaults?.localOnly && (
+          <p className="local-only" role="status" aria-label="Local-only mode">
+            Local-only mode: nothing is sent to a public endpoint
+          </p>
         )}
         <div className="header-actions">
           <button type="button" aria-pressed={comparing} onClick={() => setComparing((on) => !on)}>
@@ -415,6 +423,8 @@ export function App({ api }: { api: ApiClient }) {
                 running={state.status === "running"}
                 stale={drift?.drifted ?? false}
                 onActiveChunk={setActiveChunk}
+                llmPass={llmPass}
+                onLlmPassChange={setLlmPass}
               />
             </div>
           </>

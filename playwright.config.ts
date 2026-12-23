@@ -8,6 +8,10 @@ const WEB_URL = `http://127.0.0.1:${WEB_PORT}`;
 // Performance budgets are for the production build, not the slower development React.
 const PREVIEW_PORT = 5175;
 export const PREVIEW_URL = `http://127.0.0.1:${PREVIEW_PORT}`;
+// A second API in local-only mode whose generation provider is test mode's fake chat server.
+const LOCAL_API_PORT = 3335;
+const LOCAL_WEB_PORT = 5176;
+export const LOCAL_WEB_URL = `http://127.0.0.1:${LOCAL_WEB_PORT}`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -37,6 +41,24 @@ export default defineConfig({
         RPI_PORT: String(API_PORT),
         RPI_CORS_ORIGINS: `${WEB_URL},${PREVIEW_URL}`,
       },
+      reuseExistingServer: false,
+    },
+    {
+      // Local model journey (TC-LGN-029/030): openai-chat served by test mode's fake, window 100.
+      command: "pnpm --filter @rpi/server start",
+      url: `http://127.0.0.1:${LOCAL_API_PORT}/health`,
+      env: {
+        RPI_TEST_MODE: "1",
+        RPI_CONFIG: resolve(import.meta.dirname, "e2e/rag-inspector.local.e2e.config.json"),
+        RPI_PORT: String(LOCAL_API_PORT),
+        RPI_CORS_ORIGINS: LOCAL_WEB_URL,
+      },
+      reuseExistingServer: false,
+    },
+    {
+      command: `pnpm --filter @rpi/web exec vite --host 127.0.0.1 --port ${LOCAL_WEB_PORT} --strictPort`,
+      url: LOCAL_WEB_URL,
+      env: { VITE_API_URL: `http://127.0.0.1:${LOCAL_API_PORT}` },
       reuseExistingServer: false,
     },
     {

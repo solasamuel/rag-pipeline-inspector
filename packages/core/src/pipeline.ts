@@ -1,6 +1,7 @@
 import {
   AdapterError,
   AppError,
+  GenerationError,
   SCHEMA_VERSION,
   ValidationError,
   buildHistogram,
@@ -18,11 +19,18 @@ import type {
   RetrievalPipelineInfo,
   RetrievedChunk,
   StageError,
+  TokenFigure,
 } from "@rpi/shared";
 import type { VectorStoreAdapter } from "./adapters";
 import { attributeResponse } from "./attribution";
 import type { AttributeResult } from "./attribution";
-import type { GenerateInput, GenerateResult, ToolCaller } from "./generation";
+import type {
+  ContextWindow,
+  GenerateInput,
+  GenerateResult,
+  GenerationProvider,
+  ToolCaller,
+} from "./generation";
 
 export type PipelineStage = "retrieval" | "prompt" | "generation" | "attribution";
 
@@ -37,18 +45,93 @@ export type StageEvent =
       fields: Record<string, string | number | null>;
     };
 
-export interface PipelineDeps {
+type Generator =
+  | {
+      /** The generator (ARCHITECTURE §19.1); each run records its id and endpoint class. */
+      generation: Pick<
+        GenerationProvider,
+        "id" | "endpointClass" | "generate" | "structured" | "tokenCounter" | "contextWindow"
+      >;
+      claude?: never;
+    }
+  | {
+      /**
+       * A bare Claude client, as before §19. callTool powers the Claude attribution pass; without
+       * it only direct quotes are attributed.
+       */
+      claude: { generate(input: GenerateInput): Promise<GenerateResult> } & Partial<ToolCaller>;
+      generation?: never;
+    };
+
+export type PipelineDeps = Generator & {
   getAdapter: (id: string) => Promise<VectorStoreAdapter>;
-  /** callTool powers the Claude attribution pass; without it only direct quotes are attributed. */
-  claude: { generate(input: GenerateInput): Promise<GenerateResult> } & Partial<ToolCaller>;
   attribution?: { model: string; minMatch?: number; timeoutMs?: number };
   /** Monotonic milliseconds. */
   clock?: () => number;
   newId?: () => string;
   now?: () => Date;
   onStage?: (event: StageEvent) => void;
-  /** Where the generation provider's endpoint is; Claude's API is public (§12.8.1). */
+  /** Where a bare Claude client's endpoint is; a provider names its own (§12.8.1). */
   generationEndpointClass?: EndpointClass;
+};
+
+export const SMALL_MODEL_WARNING =
+  "Attribution pass 2 was produced by a local model and may be unreliable";
+
+const FIGURE_SOURCE: Record<TokenFigure["source"], string> = {
+  "provider-tokeniser": "server tokeniser",
+  estimate: "estimate",
+  "claude-count": "Claude count",
+  "remote-pipeline": "remote pipeline",
+};
+const WINDOW_SOURCE: Record<ContextWindow["source"], string> = {
+  props: "server /props",
+  config: "configuration",
+};
+
+/**
+ * Context headroom (ARCHITECTURE §19.3): a prompt the server's own tokeniser puts over the window
+ * is not sent; prompt plus maxTokens over the window is a warning. An estimate never refuses.
+ */
+function checkHeadroom(
+  figure: TokenFigure | undefined,
+  window: ContextWindow | undefined,
+  maxTokens: number,
+): { refused?: GenerationError; warning?: string } | undefined {
+  if (!figure || !window) return undefined;
+  if (figure.source === "provider-tokeniser" && figure.tokens > window.tokens) {
+    return {
+      refused: new GenerationError(
+        "GENERATION_FAILED",
+        `The prompt is ${figure.tokens} tokens (${FIGURE_SOURCE[figure.source]}), over the ${window.tokens}-token context window (${WINDOW_SOURCE[window.source]}): it was not sent`,
+        {
+          hint: "Lower the threshold or Top K, or the budget for a budget-selecting pipeline, and re-run.",
+        },
+      ),
+    };
+  }
+  if (figure.tokens + maxTokens > window.tokens) {
+    return {
+      warning: `The prompt (${figure.tokens} tokens) plus maxTokens (${maxTokens}) exceeds the ${window.tokens}-token context window; the answer may be cut short.`,
+    };
+  }
+  return undefined;
+}
+
+/** Attribution pass 2 through whichever structured capability the generator offers (§19.4). */
+function toolCallerOf(deps: PipelineDeps): ToolCaller | undefined {
+  if (deps.generation) {
+    const { structured } = deps.generation;
+    if (!structured) return undefined;
+    return {
+      callTool: async (input) => {
+        const { output, stopReason } = await structured.call(input);
+        return { toolInput: output, stopReason };
+      },
+    };
+  }
+  const { claude } = deps;
+  return claude.callTool ? { callTool: (input) => claude.callTool!(input) } : undefined;
 }
 
 export type InspectionRequest = ResolvedQueryRequest & {
@@ -240,20 +323,41 @@ export async function runInspection(
   });
   onEvent({ event: "prompt", data: { prompt, warnings: promptWarnings } });
 
-  const skipped = skipReasonFor(adapter, deps.generationEndpointClass ?? "public");
+  const generator = deps.generation ?? deps.claude;
+  const endpointClass = deps.generation?.endpointClass ?? deps.generationEndpointClass ?? "public";
+  const skipped = skipReasonFor(adapter, endpointClass);
   const generationStart = clock();
   stage({ stage: "generation", phase: "start" });
   let generation: GenerateResult | undefined;
   let error: StageError | undefined;
+  let promptTokens: TokenFigure | undefined;
+  let contextWindow: ContextWindow | undefined;
+  const headroomWarnings: string[] = [];
   // A skipped run makes no generation, attribution or token-count call (§12.8.4).
-  if (!skipped) {
+  if (!skipped && deps.generation) {
+    const counted = { signal, traceId: id };
+    [promptTokens, contextWindow] = await Promise.all([
+      deps.generation.tokenCounter?.count({
+        system: prompt.systemPrompt,
+        user: prompt.userMessage,
+        model: request.model,
+        ...counted,
+      }),
+      deps.generation.contextWindow?.(counted),
+    ]);
+    const headroom = checkHeadroom(promptTokens, contextWindow, request.maxTokens);
+    if (headroom?.refused) error = toStageError(headroom.refused);
+    if (headroom?.warning) headroomWarnings.push(headroom.warning);
+  }
+  if (!skipped && !error) {
     try {
-      generation = await deps.claude.generate({
+      generation = await generator.generate({
         system: prompt.systemPrompt,
         user: prompt.userMessage,
         model: request.model,
         maxTokens: request.maxTokens,
         onDelta: (text) => onEvent({ event: "delta", data: { text } }),
+        traceId: id,
         ...(signal ? { signal } : {}),
       });
     } catch (cause) {
@@ -263,6 +367,7 @@ export async function runInspection(
   const generationDurationMs = skipped ? 0 : clock() - generationStart;
   end("generation", generationDurationMs, !error, {
     ...(skipped ? { skipped } : {}),
+    ...(deps.generation ? { provider: deps.generation.id, endpointClass } : {}),
     model: generation?.model ?? request.model,
     inputTokens: generation?.inputTokens ?? 0,
     outputTokens: generation?.outputTokens ?? 0,
@@ -278,22 +383,41 @@ export async function runInspection(
     ...(error ? { error } : {}),
     ...(skipped ? { skipped: { reason: skipped } } : {}),
   };
+  const generationInfo = deps.generation
+    ? {
+        providerId: deps.generation.id,
+        endpointClass,
+        ...(contextWindow ? { contextWindow } : {}),
+        ...(promptTokens ? { promptTokens } : {}),
+        ...(generation?.timings ? { timings: generation.timings } : {}),
+      }
+    : undefined;
+  const generationWarnings = [...headroomWarnings, ...(generation?.warnings ?? [])];
   onEvent({
     event: "generation_done",
-    data: { response: generated, generationDurationMs, warnings: generation?.warnings ?? [] },
+    data: {
+      response: generated,
+      generationDurationMs,
+      warnings: generationWarnings,
+      ...(generationInfo ? { generation: generationInfo } : {}),
+    },
   });
 
   const attributionStart = clock();
   stage({ stage: "attribution", phase: "start" });
   let attribution: AttributeResult = { attribution: [], status: "skipped", warnings: [] };
   if (generation) {
-    const { claude } = deps;
+    const caller = toolCallerOf(deps);
     attribution = await attributeResponse({
       text: generation.text,
       chunks: accepted,
       options: request.attribution,
       model: deps.attribution?.model ?? request.model,
-      ...(claude.callTool ? { caller: { callTool: (input) => claude.callTool!(input) } } : {}),
+      ...(caller ? { caller } : {}),
+      traceId: id,
+      ...(deps.generation?.structured?.kind === "openai-json-schema"
+        ? { pass2Warning: SMALL_MODEL_WARNING }
+        : {}),
       ...(deps.attribution?.minMatch ? { minMatch: deps.attribution.minMatch } : {}),
       ...(deps.attribution?.timeoutMs ? { timeoutMs: deps.attribution.timeoutMs } : {}),
       ...(signal ? { signal } : {}),
@@ -336,11 +460,12 @@ export async function runInspection(
       attributionDurationMs,
       scoreHistogram,
       ...(pipeline ? { pipeline } : {}),
+      ...(generationInfo ? { generation: generationInfo } : {}),
       warnings: [
         ...new Set([
           ...searchWarnings.warnings,
           ...promptWarnings,
-          ...(generation?.warnings ?? []),
+          ...generationWarnings,
           ...attribution.warnings,
         ]),
       ],

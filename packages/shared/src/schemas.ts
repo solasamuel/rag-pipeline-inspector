@@ -158,6 +158,7 @@ export const GenerationInfoSchema = z.object({
   providerId: z.string().min(1),
   endpointClass: z.enum(ENDPOINT_CLASSES),
   contextWindow: z.object({ tokens: positiveInt, source: z.enum(["props", "config"]) }).optional(),
+  promptTokens: TokenFigureSchema.optional(),
   timings: z
     .object({
       promptPerSecond: z.number().optional(),

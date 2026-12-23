@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { GenerationError } from "@rpi/shared";
+import type { ProviderTimings } from "@rpi/shared";
 
 export interface ClaudeClientOptions {
   apiKey?: string;
@@ -22,6 +23,8 @@ export interface GenerateInput {
   temperature?: number;
   signal?: AbortSignal;
   onDelta?: (text: string) => void;
+  /** The run's id, for providers configured with a trace header (§12.8.5). Claude ignores it. */
+  traceId?: string;
 }
 
 export interface GenerateResult {
@@ -31,6 +34,8 @@ export interface GenerateResult {
   outputTokens: number;
   stopReason: string | null;
   warnings: string[];
+  /** Server-reported speed, advisory; only providers that report it set it (§19.2.2). */
+  timings?: ProviderTimings;
 }
 
 export interface ToolDefinition {
@@ -48,6 +53,8 @@ export interface ToolCallInput {
   signal?: AbortSignal;
   /** Overrides the client's deadline for this call. */
   timeoutMs?: number;
+  /** The run's id, for providers configured with a trace header (§12.8.5). Claude ignores it. */
+  traceId?: string;
 }
 
 export interface ToolCallResult {
