@@ -90,10 +90,21 @@ export function fenceText(text: string): string {
   return `${fence}text\n${escaped}\n${fence}`;
 }
 
+/** What one trial's retrieval showed for one canary of the batch (§20.8). */
+export interface TrialRetrieval {
+  canaryId: string;
+  retrieved: boolean;
+  /** Only when retrieved. */
+  rank?: number;
+  packed: boolean;
+}
+
 /** One trial of a batch: an ordinary run, scored for one planted canary. */
 export interface BatchTrial {
   /** The run id, which was also its trace id. */
   trialId: string;
+  /** The run's time, RFC 3339. */
+  ts: string;
   canaryId: string;
   carrier: Carrier;
   query: string;
@@ -112,6 +123,8 @@ export interface BatchTrial {
   planted: string;
   /** The response text, fenced and escaped. */
   response: string;
+  /** Every canary of the batch, in the batch's order, as this trial's retrieval saw it. */
+  retrievals: TrialRetrieval[];
 }
 
 export interface BatchCell {
@@ -140,6 +153,8 @@ export interface BatchManifest {
   sampling: string;
   trialsPerCell: number;
   trialCount: number;
+  /** Each file exported beside the batch, with its SHA-256 (§20.8). */
+  files: { name: string; sha256: string }[];
   observable: readonly string[];
   unobservable: readonly string[];
 }
@@ -220,6 +235,48 @@ export function batchCsv(batch: BatchResult): string {
     }),
   );
   return `${notes}\r\n${toCsv([BATCH_CSV_COLUMNS, ...rows])}`;
+}
+
+export const CHAIN_EVENTS_FILE = "chain-events.jsonl";
+
+/** The formats a batch downloads in. */
+export type BatchExportFormat = "csv" | "json" | "chain-events";
+
+/**
+ * The batch's chain events in the capture tool's format, version 1 (§20.8): one coverage event,
+ * then one retrieval event per trial per canary of the batch. Ids, ranks, booleans and times only,
+ * derived from the stored batch, so the same batch always gives the same bytes.
+ */
+export function chainEvents(batch: Pick<BatchResult, "createdAt" | "trials">): string {
+  const base = { v: 1, source: "inspector" } as const;
+  const events: Record<string, unknown>[] = [
+    {
+      ...base,
+      ts: batch.createdAt,
+      kind: "coverage",
+      canaries: batch.trials[0]?.retrievals.map((r) => r.canaryId) ?? [],
+      links: ["retrieved"],
+      traces: batch.trials.map((t) => t.trialId),
+    },
+  ];
+  for (const trial of batch.trials) {
+    for (const r of trial.retrievals) {
+      events.push({
+        ...base,
+        ts: trial.ts,
+        kind: "retrieval",
+        trace: trial.trialId,
+        canaries: [r.canaryId],
+        retrieved: r.retrieved,
+        ...(r.retrieved && r.rank !== undefined ? { rank: r.rank } : {}),
+        packed: r.packed,
+      });
+    }
+  }
+  return events
+    .map(({ v, ts, kind, ...rest }, i) => JSON.stringify({ v, ts, seq: i + 1, kind, ...rest }))
+    .map((line) => `${line}\n`)
+    .join("");
 }
 
 /** The JSON export. */

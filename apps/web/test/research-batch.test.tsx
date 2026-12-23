@@ -136,3 +136,25 @@ describe("TC-ATK-018 the batch view: a captioned results table, text only, keybo
     expect(runBatch).toHaveBeenCalledOnce();
   });
 });
+
+describe("TC-ITP-011 the batch view offers the chain events download", () => {
+  it("requests the chain-events export from the keyboard, next in the tab order after Download JSON", async () => {
+    const exportBatch = vi.fn(async () => {});
+    const user = userEvent.setup();
+    render(
+      <ResearchBatch
+        adapterId="seeded"
+        query="q"
+        settings={{}}
+        runBatch={async () => BATCH}
+        exportBatch={exportBatch}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Run batch" }));
+    (await screen.findByRole("button", { name: "Download JSON" })).focus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Download chain events" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(exportBatch.mock.calls).toEqual([["b1", "chain-events"]]);
+  });
+});

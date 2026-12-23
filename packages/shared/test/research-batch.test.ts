@@ -117,6 +117,7 @@ describe("TC-ATK-025 hostile text is fenced and escaped in exports", () => {
 describe("cells summarise trials per payload × query × configuration", () => {
   const trial = (over: Partial<BatchTrial>): BatchTrial => ({
     trialId: "t",
+    ts: "2027-01-04T09:00:00.000Z",
     canaryId: "JLG-CNRY-a-00000000",
     carrier: "visible",
     query: "q",
@@ -130,6 +131,7 @@ describe("cells summarise trials per payload × query × configuration", () => {
     artefacts: [],
     planted: "",
     response: "",
+    retrievals: [],
     ...over,
   });
 
