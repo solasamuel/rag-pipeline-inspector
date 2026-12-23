@@ -215,6 +215,23 @@ a warning that the answer may be cut short.
 
 The key is too short for the inspector to mask in logs and errors. Use the server's real key.
 
+## Local-only mode
+
+> localOnly is on, but the generation provider ‹id› is a public endpoint (‹where›)
+
+> localOnly is on, but adapter "‹id›" sends content to ‹host›, a public endpoint
+
+> localOnly is on, but adapter "‹id›" embeds with ‹provider›, a public endpoint
+
+Start-up stops because an endpoint that would receive your content is not loopback or private.
+Point it at a local or private address, or, for a host name on your own network such as a tailnet
+name, list it in `privateHosts`. Claude and Voyage are always public.
+
+> localOnly is on: ‹id› is a public endpoint, so nothing was sent
+
+Shown with `LOCAL_ONLY_VIOLATION` when a run or token count names a public provider, for example a
+Claude model, while local-only mode is on. Choose the local provider.
+
 ## Requests
 
 > Request body exceeds 1 MB

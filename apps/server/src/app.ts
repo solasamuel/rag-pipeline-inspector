@@ -27,6 +27,7 @@ import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Config } from "./config";
+import { canonicalProviderId, contentEndpoints } from "./endpoints";
 import { silentLogger } from "./logger";
 import type { Logger } from "./logger";
 import { createScrubber, redactOptions, secretsOf } from "./redact";
@@ -155,6 +156,15 @@ export function createApp({
 
   app.on("POST", "*", limitBody);
 
+  const endpoints = contentEndpoints(config);
+  const generationEndpoint = (() => {
+    const found = endpoints.find((e) => e.role === "generation");
+    return {
+      providerId: canonicalProviderId(config.model),
+      endpointClass: found?.endpointClass ?? "public",
+    };
+  })();
+
   app.get("/health", (c) =>
     c.json({
       status: "ok",
@@ -165,6 +175,10 @@ export function createApp({
         openai: Boolean(config.openaiApiKey),
       },
       adapters: registry.list().map(({ id, kind, status }) => ({ id, kind, status })),
+      // Classes only, never URLs (§12.8.3).
+      localOnly: config.localOnly,
+      generation: generationEndpoint,
+      endpoints: endpoints.map(({ id, role, endpointClass }) => ({ id, role, endpointClass })),
     }),
   );
 
@@ -215,12 +229,27 @@ export function createApp({
   };
   /** The provider a model id names; a request may only name a configured one (§19.1). */
   const providerFor = (model: string) => {
+    let provider;
     try {
-      return createGenerationProvider(model, { claude, ...(openaiChat ? { openaiChat } : {}) });
+      provider = createGenerationProvider(model, {
+        claude,
+        ...(openaiChat ? { openaiChat } : {}),
+      });
     } catch (error) {
       if (!(error instanceof AppError)) throw error;
       throw new ValidationError(error.message, error.hint ? { hint: error.hint } : {});
     }
+    // Local-only mode, checked again per request (§12.8.3).
+    if (config.localOnly && provider.endpointClass === "public") {
+      throw new AppError(
+        "LOCAL_ONLY_VIOLATION",
+        `localOnly is on: ${provider.id} is a public endpoint, so nothing was sent`,
+        {
+          hint: "Choose a provider on a loopback or private address, or turn local-only mode off.",
+        },
+      );
+    }
+    return provider;
   };
   /** Pipeline wiring for one request: stage timings at info, content only at opted-in debug. */
   const pipelineFor = (c: Context<Env>, model: string) => {

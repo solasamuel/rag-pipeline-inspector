@@ -6,7 +6,7 @@ Settings come from four places. Later ones in this list override earlier ones:
 2. `rag-inspector.config.json` in the directory you start from, or the file named by `--config` /
    `RPI_CONFIG`
 3. Environment variables
-4. Command-line flags (`--port`, `--host`, `--config`, `--allow-remote`)
+4. Command-line flags (`--port`, `--host`, `--config`, `--allow-remote`, `--local-only`)
 
 The configuration is checked at startup. A mistake stops the server with a message naming the key:
 
@@ -51,6 +51,7 @@ cache directory) are resolved against the config file's directory.
 | `generationProviders` | `{}`                                          | Settings for non-Claude generation providers, keyed by kind. `openai-chat` takes `baseURL`, `timeoutMs` (default 10 minutes), `contextWindow`, `traceHeader` and `extraHeaders`; see the [provider guide](providers/openai-compatible.md). A `model` of `openai-chat:<model>` needs it. |
 | `timeouts`         | `{ searchMs: 15000, generationMs: 120000, attributionMs: 60000 }` | Per-stage timeouts in milliseconds.                       |
 | `corsOrigins`      | `["http://localhost:5173", "http://127.0.0.1:5173"]` | Browser origins allowed to call the API (the development UI).          |
+| `localOnly`        | `false`                                          | Local-only mode: refuse every public endpoint — generation, embeddings, remote pipelines and vector stores (below). |
 | `privateHosts`     | `[]`                                             | Host names to treat as private, for example a tailnet name. Loopback and private IP addresses are recognised without being listed. The inspector never looks a name up to decide. |
 | `insecureHttpHosts` | `[]`                                            | Hosts that may be called over plain `http:` although they are not loopback. Every run that uses one carries a warning. |
 | `logLevel`         | `info`                                           | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.            |
@@ -78,6 +79,20 @@ private certificate authority, start the inspector with `NODE_EXTRA_CA_CERTS`.
 
 Every adapter entry has an `id` (shown in the UI), a `kind`, kind-specific `options`, and an
 optional `embeddingProvider` that overrides `embeddings` for that store.
+
+### Local-only mode
+
+Local-only mode treats an endpoint as public unless it is loopback (`localhost`, `127.0.0.0/8`,
+`::1`), a private address (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`,
+`fc00::/7`) or a name in `privateHosts`. A public endpoint stops the server at startup with a
+message naming `localOnly` and the adapter or provider. Claude and Voyage are public, so they cannot
+be used in this mode.
+
+A run or token count that names a public provider is refused with `403 LOCAL_ONLY_VIOLATION`, and
+nothing is sent. `GET /health` reports `localOnly`, the active generation provider and the class
+(loopback, private or public) of each endpoint that receives content, never its URL, and the server
+prints a line at startup when the mode is on. The mode does not change the address the inspector
+binds to.
 
 ## Embedding providers
 
@@ -116,6 +131,7 @@ comparable, and a different dimension count fails with a dimension mismatch.
 | `RPI_LOG_CONTENT`            | `logContent` (`1` or `true`)  |
 | `RPI_TEST_MODE`              | `testMode` (`1` or `true`)    |
 | `RPI_PRIVATE_HOSTS`          | `privateHosts`, comma-separated |
+| `RPI_LOCAL_ONLY`             | `localOnly` (`1` or `true`)   |
 | `RPI_INSECURE_HTTP_HOSTS`    | `insecureHttpHosts`, comma-separated |
 | the variable an adapter's `tokenEnv` names | A remote pipeline's bearer token, for example `JALINGO_INSPECT_TOKEN` |
 | `NODE_EXTRA_CA_CERTS`        | Node's own variable: a private certificate authority for HTTPS endpoints |
@@ -139,7 +155,8 @@ Configured secret values never appear in logs, even inside an upstream error mes
 Nothing in this section is in release 0.1.0. It lists the settings that the OpenAI-compatible
 generation provider and research mode will add, so that the guides can refer to one place. When
 each feature is built, its rows move into the tables above; the remote pipeline adapter's settings
-and the generation provider's `model` ids, `generationProviders` and key already have. The design is in
+and the generation provider's `model` ids, `generationProviders`, key and local-only mode already
+have. The design is in
 [ARCHITECTURE.md](ARCHITECTURE.md), §12.8 and §18–§20.
 
 Guides: [remote pipeline adapter](adapters/remote-pipeline.md),
@@ -152,22 +169,14 @@ Guides: [remote pipeline adapter](adapters/remote-pipeline.md),
 | Key                   | Default | Meaning                                                                              |
 | --------------------- | ------- | ------------------------------------------------------------------------------------ |
 | `attributionModel`    | unchanged for Claude | Also accepts a provider id. With a non-Claude `model` it defaults to the same provider, and the attribution pass is off unless a run asks for it. |
-| `localOnly`           | `false` | Local-only mode: refuse every public endpoint — generation, embeddings, remote pipelines and vector stores. |
 | `research`            | `{ enabled: false }` | Optional research mode. Needs `enabled: true` **and** the `--research` flag. |
 
 A `remote-pipeline` adapter goes in `adapters` like any other; its options are in the adapter guide.
 
-Local-only mode treats an endpoint as public unless it is loopback (`localhost`, `127.0.0.0/8`,
-`::1`), a private address (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`,
-`fc00::/7`) or a name in `privateHosts`. A public endpoint stops the server at startup with a
-message naming `localOnly` and the adapter or provider. Claude and Voyage are public, so they cannot
-be used in this mode.
+Until `attributionModel` accepts a provider id, attribution pass 2 for a non-Claude `model` runs on
+that same provider, and is off unless a run asks for it.
 
 ### Environment variables
-
-| Variable                             | Sets                                                              |
-| ------------------------------------ | ----------------------------------------------------------------- |
-| `RPI_LOCAL_ONLY`                     | `localOnly` (`1` or `true`)                                       |
 
 `RPI_ATTRIBUTION_MODEL` will accept provider ids, as `attributionModel` does.
 
@@ -178,7 +187,6 @@ together.
 
 | Flag           | Sets                                                  |
 | -------------- | ----------------------------------------------------- |
-| `--local-only` | `localOnly`                                           |
 | `--research`   | Research mode, together with `research.enabled: true` |
 
 ### Logs

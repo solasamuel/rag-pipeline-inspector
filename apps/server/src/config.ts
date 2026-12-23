@@ -11,6 +11,7 @@ import {
 } from "@rpi/core";
 import { AdapterConfigSchema, generationKindOf } from "@rpi/shared";
 import { z } from "zod";
+import { contentEndpoints, localOnlyProblem } from "./endpoints";
 import { LOG_LEVELS } from "./logger";
 
 export const DEFAULT_SAMPLE_PATH = "fixtures/sample.json";
@@ -63,6 +64,8 @@ export const ConfigSchema = z.object({
     .default({}),
   /** From RPI_OPENAI_CHAT_API_KEY only. */
   openaiChatApiKey: z.string().min(1).optional(),
+  /** Local-only mode: no content to a public endpoint (§12.8.3). */
+  localOnly: z.boolean().default(false),
   timeouts: TimeoutsSchema.prefault({}),
   adapters: z
     .array(AdapterConfigSchema.extend({ options: AdapterConfigSchema.shape.options.default({}) }))
@@ -158,6 +161,8 @@ function envLayer(env: LoadConfigInput["env"]) {
     layer.insecureHttpHosts = env.RPI_INSECURE_HTTP_HOSTS.split(",").map((h) => h.trim());
   if (env.RPI_LOG_CONTENT)
     layer.logContent = env.RPI_LOG_CONTENT === "1" || env.RPI_LOG_CONTENT === "true";
+  if (env.RPI_LOCAL_ONLY)
+    layer.localOnly = env.RPI_LOCAL_ONLY === "1" || env.RPI_LOCAL_ONLY === "true";
   if (env.RPI_TEST_MODE) layer.testMode = env.RPI_TEST_MODE === "1" || env.RPI_TEST_MODE === "true";
   return compact(layer);
 }
@@ -173,6 +178,7 @@ function cliLayer(argv: string[]) {
         host: { type: "string" },
         config: { type: "string" },
         "allow-remote": { type: "boolean" },
+        "local-only": { type: "boolean" },
       },
     }));
   } catch (error) {
@@ -181,7 +187,12 @@ function cliLayer(argv: string[]) {
   }
   return {
     configPath: values.config,
-    layer: compact({ port: values.port, host: values.host, allowRemote: values["allow-remote"] }),
+    layer: compact({
+      port: values.port,
+      host: values.host,
+      allowRemote: values["allow-remote"],
+      localOnly: values["local-only"],
+    }),
   };
 }
 
@@ -267,6 +278,17 @@ export function loadConfig({
  */
 function checkAdapterOptions(config: z.infer<typeof ConfigSchema>): z.core.$ZodIssue[] {
   const issues: z.core.$ZodIssue[] = [...checkGenerationProviders(config)];
+  if (config.localOnly) {
+    for (const endpoint of contentEndpoints(config)) {
+      if (endpoint.endpointClass !== "public") continue;
+      issues.push({
+        code: "custom",
+        path: endpoint.path,
+        message: localOnlyProblem(endpoint),
+        input: undefined,
+      });
+    }
+  }
   if (config.openaiBaseUrl !== undefined) {
     try {
       checkEndpointUrl(config.openaiBaseUrl, { insecureHttpHosts: config.insecureHttpHosts });

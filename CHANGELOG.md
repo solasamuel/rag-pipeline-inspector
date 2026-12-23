@@ -108,6 +108,12 @@ All notable changes to this project are documented here. The format follows
   non-Claude providers (`attribution.llmPass` defaults to `"never"` there and stays `"auto"` for
   Claude); Panel 3 has a toggle for the next run. When it runs on a local model, the payload warns
   that it may be unreliable and the disclaimer says so.
+- Local-only mode (`localOnly`, `--local-only`, `RPI_LOCAL_ONLY`): no query, chunk, prompt or
+  response goes to a public endpoint. A public generation provider, embedding provider, remote
+  pipeline, Chroma or Supabase URL stops start-up, naming `localOnly` and the provider or adapter;
+  a run or token count that names a public provider gets `403 LOCAL_ONLY_VIOLATION`. Host names
+  count as private only when listed in `privateHosts`. `GET /health` reports the mode, the active
+  provider and each endpoint's class without URLs, and start-up prints a line when it is on.
 
 ### Security
 
