@@ -17,6 +17,8 @@ export interface ServerDefaults {
   model: string;
   maxTokens: number;
   generationEnabled: boolean;
+  /** Provider ids a compare side can pick (§19.5); absent from older servers. */
+  providers?: string[];
 }
 
 export interface TokenCountRequest {

@@ -2,10 +2,12 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { InspectionPayload, QueryRequest } from "@rpi/shared";
 import { describe, expect, it, vi } from "vitest";
+import flatsJson from "../../../fixtures/payloads/remote-flats-600.json" with { type: "json" };
 import { App } from "../src/App";
 import type { ApiClient } from "../src/api/client";
 import { defaults, fakeApi, makePayload } from "./fixtures";
 
+const FLATS = flatsJson as unknown as InspectionPayload;
 const LOCAL = "openai-chat:qwen3.5-4b";
 const CLAUDE = "claude:claude-sonnet-5-5";
 
@@ -29,10 +31,9 @@ function answer(prompts: Record<string, string> = {}, indexVersions: Record<stri
         ...(indexVersions[providerId]
           ? {
               pipeline: {
-                profile: "jalingo-v1",
-                apiVersion: "1.1",
+                ...FLATS.metadata.pipeline!,
                 indexVersion: indexVersions[providerId]!,
-              } as never,
+              },
             }
           : {}),
       },

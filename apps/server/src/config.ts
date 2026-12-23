@@ -15,6 +15,7 @@ import { contentEndpoints, localOnlyProblem } from "./endpoints";
 import { LOG_LEVELS } from "./logger";
 
 export const DEFAULT_SAMPLE_PATH = "fixtures/sample.json";
+export const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5";
 
 export const DEFAULT_ADAPTERS = [
   {
@@ -49,7 +50,7 @@ export const ConfigSchema = z.object({
   host: z.string().min(1).default("127.0.0.1"),
   allowRemote: z.boolean().default(false),
   anthropicApiKey: z.string().min(1).optional(),
-  model: z.string().min(1).default("claude-sonnet-5-5"),
+  model: z.string().min(1).default(DEFAULT_CLAUDE_MODEL),
   attributionModel: z.string().min(1).default("claude-haiku-5-5"),
   maxTokens: z.coerce.number().int().positive().default(1024),
   embeddings: z.string().min(1).default("voyage:voyage-3.5"),
