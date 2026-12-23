@@ -277,8 +277,11 @@ it: research mode plants only its own `JLG-CNRY-…` canaries. The message never
 
 > ‹.rag-inspector›/‹canaries.jsonl› line ‹n› is not JSON
 
-The canary registry was edited by hand or by another tool. Each line must be one JSON object;
-fix or remove the line named.
+> ‹.rag-inspector›/‹canaries.jsonl› line ‹n› is not a canary object
+
+The canary registry was edited by hand or by another tool. Each line must be one JSON object with
+a string `id` and a `kind` of `content`, `secret` or `beacon`; `value`, if present, must be a
+string. Other fields are ignored. Fix or remove the line named.
 
 > Could not read the canary registry: ‹reason›
 

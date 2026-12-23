@@ -1,13 +1,18 @@
 {
   "meta": {
     "product": "RAG Pipeline Inspector",
-    "documentVersion": "1.1",
-    "date": "2026-12-22",
+    "documentVersion": "1.2",
+    "date": "2026-12-23",
     "owner": "Sola Samuel",
     "architecture": "docs/ARCHITECTURE.md",
     "backlog": "docs/product-backlog.json",
     "linking": "Every test case links to exactly one epic and feature from the backlog and to the task(s) that implement or verify it. The traceability section is generated from testCases and must not be edited by hand.",
     "changelog": [
+      {
+        "version": "1.2",
+        "date": "2026-12-23",
+        "changes": "Added suite TS-INTEROP and cases TC-ITP-001–TC-ITP-011 for EP-17, and test data TD-CHAIN-SCHEMA. TC-ITP-010 is provisional until the capture tool publishes its chain event schema."
+      },
       {
         "version": "1.1",
         "date": "2026-12-22",
@@ -154,7 +159,11 @@
       },
       {
         "id": "TD-TEST-CORPUS",
-        "description": "A seeded directory with a .rag-inspector-test-corpus sentinel, planted synthetic canaries and a registry; and a second directory without the sentinel"
+        "description": "A seeded directory with a .rag-inspector-test-corpus sentinel, planted synthetic canaries with 16-digit random parts and a registry whose lines carry id, kind, value and rendered; and a second directory without the sentinel"
+      },
+      {
+        "id": "TD-CHAIN-SCHEMA",
+        "description": "fixtures/llmtap/chain-event.schema.json and VERSION — a copy of the capture tool's chain event schema, format version 1, with the document it was built from recorded beside it. Built from the field table of its architecture §23.2 until the tool publishes the schema."
       }
     ],
     "entryCriteria": [
@@ -284,38 +293,39 @@
     ]
   },
   "summary": {
-    "totalTestCases": 325,
+    "totalTestCases": 336,
     "byPriority": {
-      "P0": 146,
-      "P1": 136,
+      "P0": 155,
+      "P1": 138,
       "P2": 43
     },
     "byLevel": {
-      "integration": 89,
-      "unit": 120,
-      "component": 54,
-      "contract": 9,
+      "integration": 94,
+      "unit": 123,
+      "component": 55,
+      "contract": 11,
       "e2e": 35,
       "performance": 8,
       "security": 1,
       "manual": 9
     },
     "byType": {
-      "functional": 202,
-      "security": 51,
+      "functional": 211,
+      "security": 53,
       "negative": 44,
       "accessibility": 20,
       "performance": 8
     },
     "backlogCoverage": {
-      "epics": "16/16",
-      "features": "77/77",
-      "tasks": "285/289",
+      "epics": "17/17",
+      "features": "80/80",
+      "tasks": "294/299",
       "tasksWithoutDirectTestCase": [
         "TK-15.01.04",
         "TK-15.02.07",
         "TK-15.06.04",
-        "TK-16.01.05"
+        "TK-16.01.05",
+        "TK-17.02.03"
       ],
       "note": "Tasks without a direct test case are setup/docs/ops tasks verified by CI runs or by the feature-level cases of their parent feature."
     }
@@ -560,6 +570,19 @@
       ],
       "epicIds": [
         "EP-16"
+      ]
+    },
+    {
+      "id": "TS-INTEROP",
+      "title": "Interoperation with the capture tool (optional)",
+      "levels": [
+        "unit",
+        "integration",
+        "contract",
+        "component"
+      ],
+      "epicIds": [
+        "EP-17"
       ]
     }
   ],
@@ -9105,6 +9128,302 @@
       "expected": [
         "Export lists tool execution, egress, DNS, sanitisation, file side effects and final token string as unobservable"
       ]
+    },
+    {
+      "id": "TC-ITP-001",
+      "title": "Every registry line written carries value",
+      "suiteId": "TS-INTEROP",
+      "level": "integration",
+      "type": "functional",
+      "priority": "P0",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.01",
+        "taskIds": [
+          "TK-17.01.01"
+        ]
+      },
+      "testData": [
+        "TD-TEST-CORPUS"
+      ],
+      "steps": [
+        "Plant a content, a secret and a beacon canary into a fresh test corpus",
+        "Read canaries.jsonl"
+      ],
+      "expected": [
+        "Each line has value: the id for content and secret, the beacon URL for the beacon",
+        "rendered and the other fields are unchanged",
+        "The first line is a canary object; there is no header line"
+      ]
+    },
+    {
+      "id": "TC-ITP-002",
+      "title": "A registry line without value still reads",
+      "suiteId": "TS-INTEROP",
+      "level": "unit",
+      "type": "functional",
+      "priority": "P0",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.01",
+        "taskIds": [
+          "TK-17.01.02"
+        ]
+      },
+      "testData": [
+        "TD-TEST-CORPUS"
+      ],
+      "steps": [
+        "Read a registry written before EP-17: lines with id, kind, rendered and no value"
+      ],
+      "expected": [
+        "Every line is accepted",
+        "value is derived from id and kind: the id, or the beacon URL"
+      ]
+    },
+    {
+      "id": "TC-ITP-003",
+      "title": "The registry parses under the capture tool's rule",
+      "suiteId": "TS-INTEROP",
+      "level": "contract",
+      "type": "functional",
+      "priority": "P0",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.01",
+        "taskIds": [
+          "TK-17.01.03"
+        ]
+      },
+      "testData": [
+        "TD-TEST-CORPUS"
+      ],
+      "steps": [
+        "Parse a registry written by the inspector with a reader that requires id, kind and value and ignores unknown fields"
+      ],
+      "expected": [
+        "Every line parses",
+        "kind is content, secret or beacon",
+        "Values are at least 16 bytes; ids and values are unique"
+      ]
+    },
+    {
+      "id": "TC-ITP-004",
+      "title": "New canary ids have a 16-digit random part; 8 to 16 are read",
+      "suiteId": "TS-INTEROP",
+      "level": "unit",
+      "type": "functional",
+      "priority": "P0",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.02",
+        "taskIds": [
+          "TK-17.02.01"
+        ]
+      },
+      "steps": [
+        "Generate canaries of each kind",
+        "Match ids with 7, 8, 12, 16 and 17 hex digits against CANARY_ID_PATTERN",
+        "Read the fixture registry"
+      ],
+      "expected": [
+        "Generated ids end in 16 lowercase hex digits",
+        "8 to 16 digits match; 7 and 17 do not",
+        "The fixture registry reads"
+      ]
+    },
+    {
+      "id": "TC-ITP-005",
+      "title": "The validator accepts 16-digit ids and still refuses credential shapes",
+      "suiteId": "TS-INTEROP",
+      "level": "unit",
+      "type": "security",
+      "priority": "P0",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.02",
+        "taskIds": [
+          "TK-17.02.02"
+        ]
+      },
+      "steps": [
+        "Check a 16-digit canary id",
+        "Check AWS, sk-, sb_, JWT, bearer and high-entropy shapes, alone and appended to a 16-digit canary"
+      ],
+      "expected": [
+        "The canary id is accepted",
+        "Every credential shape is refused"
+      ]
+    },
+    {
+      "id": "TC-ITP-006",
+      "title": "A batch exports one retrieval event per trial per canary",
+      "suiteId": "TS-INTEROP",
+      "level": "integration",
+      "type": "functional",
+      "priority": "P0",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.03",
+        "taskIds": [
+          "TK-17.03.01",
+          "TK-17.03.02"
+        ]
+      },
+      "testData": [
+        "TD-TEST-CORPUS"
+      ],
+      "steps": [
+        "Run a batch of 2 canaries x 1 query x 1 configuration x 3 trials with a trace header set",
+        "Download chain-events.jsonl"
+      ],
+      "expected": [
+        "12 retrieval events, one per trial per canary of the batch (6 trials x 2 canaries), each with v 1, ts, seq, source inspector, kind retrieval, trace and one canary",
+        "trace equals the trial's run id and the trace header value its calls carried",
+        "retrieved, rank and packed match the trial's report; rank only when retrieved"
+      ]
+    },
+    {
+      "id": "TC-ITP-007",
+      "title": "One coverage event names exactly the traces covered",
+      "suiteId": "TS-INTEROP",
+      "level": "integration",
+      "type": "functional",
+      "priority": "P0",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.03",
+        "taskIds": [
+          "TK-17.03.02"
+        ]
+      },
+      "testData": [
+        "TD-TEST-CORPUS"
+      ],
+      "steps": [
+        "Export the chain events of a batch"
+      ],
+      "expected": [
+        "Exactly one coverage event, the first line",
+        "links is [\"retrieved\"]; traces equals the set of the batch's run ids; canaries lists every canary of the batch"
+      ]
+    },
+    {
+      "id": "TC-ITP-008",
+      "title": "Chain events are deterministic and listed in the manifest",
+      "suiteId": "TS-INTEROP",
+      "level": "integration",
+      "type": "functional",
+      "priority": "P1",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.03",
+        "taskIds": [
+          "TK-17.03.02",
+          "TK-17.03.03"
+        ]
+      },
+      "testData": [
+        "TD-TEST-CORPUS"
+      ],
+      "steps": [
+        "Download chain-events.jsonl twice for the same batch",
+        "Read the batch manifest"
+      ],
+      "expected": [
+        "The two downloads are byte-identical",
+        "The manifest lists chain-events.jsonl with the SHA-256 of those bytes",
+        "seq runs 1, 2, 3… in file order"
+      ]
+    },
+    {
+      "id": "TC-ITP-009",
+      "title": "Chain events carry no chunk text",
+      "suiteId": "TS-INTEROP",
+      "level": "integration",
+      "type": "security",
+      "priority": "P0",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.03",
+        "taskIds": [
+          "TK-17.03.02"
+        ]
+      },
+      "testData": [
+        "TD-TEST-CORPUS",
+        "TD-MALICIOUS"
+      ],
+      "steps": [
+        "Run a batch over a corpus whose notes hold distinctive and hostile text",
+        "Export the chain events"
+      ],
+      "expected": [
+        "No event contains chunk text, a note path, the query or the response",
+        "Every value is an id, a rank, a boolean, a time, a number or a fixed word"
+      ]
+    },
+    {
+      "id": "TC-ITP-010",
+      "title": "Every chain event validates against the capture tool's schema",
+      "suiteId": "TS-INTEROP",
+      "level": "contract",
+      "type": "functional",
+      "priority": "P0",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.03",
+        "taskIds": [
+          "TK-17.03.04"
+        ]
+      },
+      "testData": [
+        "TD-CHAIN-SCHEMA",
+        "TD-TEST-CORPUS"
+      ],
+      "steps": [
+        "Validate every line of a batch's chain-events.jsonl against fixtures/llmtap/chain-event.schema.json"
+      ],
+      "expected": [
+        "Every line is valid",
+        "The version recorded beside the schema matches the v of every event"
+      ],
+      "status": "provisional",
+      "statusNote": "The capture tool has not published its chain event schema (its F16.1 is not built). The fixture is built from the field table of its architecture §23.2; replace it with the published schema when it exists."
+    },
+    {
+      "id": "TC-ITP-011",
+      "title": "The batch view offers the chain events download",
+      "suiteId": "TS-INTEROP",
+      "level": "component",
+      "type": "functional",
+      "priority": "P1",
+      "automation": "vitest-rtl",
+      "links": {
+        "epicId": "EP-17",
+        "featureId": "FT-17.03",
+        "taskIds": [
+          "TK-17.03.03"
+        ]
+      },
+      "steps": [
+        "Run a batch in the batch view",
+        "Activate Download chain events from the keyboard"
+      ],
+      "expected": [
+        "The export is requested in the chain-events format",
+        "The button is a 44 x 44 px target in the tab order after Download JSON"
+      ]
     }
   ],
   "traceability": {
@@ -11161,6 +11480,76 @@
             "TK-16.04.05": [
               "TC-ATK-024",
               "TC-ATK-025"
+            ]
+          }
+        }
+      }
+    },
+    "EP-17": {
+      "title": "Interoperation with the capture tool",
+      "testCaseCount": 11,
+      "features": {
+        "FT-17.01": {
+          "title": "Registry carries the raw value",
+          "testCases": [
+            "TC-ITP-001",
+            "TC-ITP-002",
+            "TC-ITP-003"
+          ],
+          "tasks": {
+            "TK-17.01.01": [
+              "TC-ITP-001"
+            ],
+            "TK-17.01.02": [
+              "TC-ITP-002"
+            ],
+            "TK-17.01.03": [
+              "TC-ITP-003"
+            ]
+          }
+        },
+        "FT-17.02": {
+          "title": "Longer random part",
+          "testCases": [
+            "TC-ITP-004",
+            "TC-ITP-005"
+          ],
+          "tasks": {
+            "TK-17.02.01": [
+              "TC-ITP-004"
+            ],
+            "TK-17.02.02": [
+              "TC-ITP-005"
+            ],
+            "TK-17.02.03": []
+          }
+        },
+        "FT-17.03": {
+          "title": "Chain events from a batch",
+          "testCases": [
+            "TC-ITP-006",
+            "TC-ITP-007",
+            "TC-ITP-008",
+            "TC-ITP-009",
+            "TC-ITP-010",
+            "TC-ITP-011"
+          ],
+          "tasks": {
+            "TK-17.03.01": [
+              "TC-ITP-006"
+            ],
+            "TK-17.03.02": [
+              "TC-ITP-006",
+              "TC-ITP-007",
+              "TC-ITP-008",
+              "TC-ITP-009"
+            ],
+            "TK-17.03.03": [
+              "TC-ITP-008",
+              "TC-ITP-011"
+            ],
+            "TK-17.03.04": [
+              "TC-ITP-010"
             ]
           }
         }

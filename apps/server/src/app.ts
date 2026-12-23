@@ -15,8 +15,10 @@ import {
   QUERY_DEFAULTS,
   QueryRequestSchema,
   RESEARCH_BANNER,
+  CHAIN_EVENTS_FILE,
   batchCsv,
   batchJson,
+  chainEvents,
   observeRun,
   ValidationError,
   resolveQueryRequest,
@@ -304,14 +306,18 @@ export function createApp({
       const batch = batches.get(c.req.param("id"));
       if (!batch) throw new AppError("NOT_FOUND", "No batch with that id; run it again");
       const format = c.req.query("format");
-      if (format !== "csv" && format !== "json") {
-        throw new ValidationError('format must be "csv" or "json"');
+      const exports = {
+        csv: [batchCsv, "text/csv; charset=utf-8", `research-batch-${batch.id}.csv`],
+        json: [batchJson, "application/json; charset=utf-8", `research-batch-${batch.id}.json`],
+        "chain-events": [chainEvents, "application/x-ndjson; charset=utf-8", CHAIN_EVENTS_FILE],
+      } as const;
+      if (format !== "csv" && format !== "json" && format !== "chain-events") {
+        throw new ValidationError('format must be "csv", "json" or "chain-events"');
       }
-      const body = format === "csv" ? batchCsv(batch) : batchJson(batch);
-      return c.body(body, 200, {
-        "content-type":
-          format === "csv" ? "text/csv; charset=utf-8" : "application/json; charset=utf-8",
-        "content-disposition": `attachment; filename="research-batch-${batch.id}.${format}"`,
+      const [write, contentType, filename] = exports[format];
+      return c.body(write(batch), 200, {
+        "content-type": contentType,
+        "content-disposition": `attachment; filename="${filename}"`,
       });
     });
   }

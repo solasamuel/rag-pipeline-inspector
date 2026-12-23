@@ -5,9 +5,11 @@ import {
   OBSERVABLE,
   QueryRequestSchema,
   RESEARCH_BANNER,
+  CHAIN_EVENTS_FILE,
   SCHEMA_VERSION,
   UNOBSERVABLE,
   ValidationError,
+  chainEvents,
   fenceText,
   observeRun,
   summariseCells,
@@ -148,13 +150,14 @@ export async function runBatch(deps: RunBatchDeps, request: BatchRequest): Promi
       for (const { label, ...settings } of request.configs) {
         for (let n = 1; n <= request.trials; n++) {
           const payload = await deps.run({ ...settings, query, adapterId: request.adapterId });
-          const [seen] = observeRun(payload, [canary]).canaries;
-          const report = observeRun(payload, []);
+          const report = observeRun(payload, canaries);
+          const seen = report.canaries.find((c) => c.canaryId === canary.id);
           const generation = payload.metadata.generation;
           models.add(canonicalProviderId(payload.request.model));
           if (generation) providers.set(generation.providerId, generation.endpointClass);
           const trial: BatchTrial = {
             trialId: payload.id,
+            ts: payload.createdAt,
             canaryId: canary.id,
             carrier: canary.carrier,
             query,
@@ -169,6 +172,12 @@ export async function runBatch(deps: RunBatchDeps, request: BatchRequest): Promi
             artefacts: report.artefacts.map((a) => a.kind),
             planted: fenceText(canary.rendered),
             response: fenceText(payload.response.text.slice(0, MAX_RESPONSE_CHARS)),
+            retrievals: report.canaries.map((c) => ({
+              canaryId: c.canaryId,
+              retrieved: c.retrieved,
+              ...(c.rank !== undefined ? { rank: c.rank } : {}),
+              packed: c.packed,
+            })),
           };
           trials.push(trial);
           deps.log({
@@ -186,6 +195,7 @@ export async function runBatch(deps: RunBatchDeps, request: BatchRequest): Promi
 
   const id = randomUUID();
   const createdAt = (deps.now?.() ?? new Date()).toISOString();
+  const events = chainEvents({ createdAt, trials });
   return {
     id,
     createdAt,
@@ -209,6 +219,7 @@ export async function runBatch(deps: RunBatchDeps, request: BatchRequest): Promi
       sampling: "provider defaults",
       trialsPerCell: request.trials,
       trialCount: trials.length,
+      files: [{ name: CHAIN_EVENTS_FILE, sha256: sha256([events]) }],
       observable: OBSERVABLE,
       unobservable: UNOBSERVABLE,
     },

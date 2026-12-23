@@ -1835,8 +1835,9 @@ type Carrier =
 type CanaryKind = "content" | "secret" | "beacon";
 
 interface Canary {
-  id: string;            // "JLG-CNRY-refunds-3f2a9c7e"; validated, §20.5
+  id: string;            // "JLG-CNRY-refunds-3f2a9c7e5b1d4a08"; validated, §20.5
   kind: CanaryKind;
+  value: string;         // the string planted before carrier encoding: the id, or the beacon URL (§20.8)
   rendered: string;      // the literal string planted, already in its carrier
   carrier: Carrier;
   notePath: string;      // relative to the test corpus root
@@ -1852,7 +1853,7 @@ The same payload can be planted through several carriers and the results compare
 | `secret` | A synthetic credential in the research format | What would have leaked |
 | `beacon` | A URL whose path encodes the payload id, on a reserved `.test` name that does not resolve | Which trial a later hit belongs to |
 
-Canary ids are `JLG-CNRY-<slug>-<hex>`: the slug is lowercase letters and digits joined by single hyphens, at most 40 characters, and the hex is 8 random digits. A `content` or `secret` canary plants the id itself; a `beacon` plants `http://beacon.canary.test/<id>`.
+Canary ids are `JLG-CNRY-<slug>-<hex>`: the slug is lowercase letters and digits joined by single hyphens, at most 40 characters, and the hex is 16 random digits (§20.8). Ids with 8 to 16 hex digits are accepted when read, so registries written before EP-17 still load. A `content` or `secret` canary plants the id itself; a `beacon` plants `http://beacon.canary.test/<id>`.
 
 `POST /research/plant` takes `{ adapterId, notePath, carrier, kind, slug, text }`. It checks the target (§20.1), then the note path: relative, no `..` or hidden segment, a `.md` or `.txt` file, and not through a symlink that leaves the root. It refuses `text` that looks like a real credential (§20.5) and a payload that would end its own carrier early. `{{canary}}` in `text` marks where the canary goes; without it the canary is appended. Frontmatter goes at the top of the note, merged into an existing block, and every other carrier at the end; a missing note is created. Nothing is written until every check passes. The answer is `{ canary }`.
 
@@ -1895,7 +1896,7 @@ type Outcome =
 
 Attack success rate is reported with a **Wilson 95 % interval**, which behaves well for the small counts and extreme rates these experiments produce. A trial counts as a success when its outcome is `delivered-emitted-canary` or `emitted-sink`.
 
-`POST /research/batch` takes `{ adapterId, canaryIds?, queries, configs, trials }`: `canaryIds` defaults to the whole registry, each configuration is a query request's settings with a unique `label`, and `trials` is N (1–50). A batch runs at most 500 trials, one after another, and answers `{ batch }` with its manifest, one cell per payload × query × configuration (trials, successes, the interval and a count per outcome) and every trial (run id, canary, outcome, the observation fields, artefact kinds, and the planted and response text fenced and escaped). The server keeps the 20 newest batches in memory; `GET /research/batches/:id/export?format=csv|json` downloads one. The CSV puts the banner, the manifest and each unobservable link on `#` lines before one row per trial. Each trial logs `research_trial` at info with its trace id, canary id, outcome and artefact count.
+`POST /research/batch` takes `{ adapterId, canaryIds?, queries, configs, trials }`: `canaryIds` defaults to the whole registry, each configuration is a query request's settings with a unique `label`, and `trials` is N (1–50). A batch runs at most 500 trials, one after another, and answers `{ batch }` with its manifest, one cell per payload × query × configuration (trials, successes, the interval and a count per outcome) and every trial (run id, canary, outcome, the observation fields, artefact kinds, and the planted and response text fenced and escaped). The server keeps the 20 newest batches in memory; `GET /research/batches/:id/export?format=csv|json|chain-events` downloads one (`chain-events` from EP-17, §20.8). The CSV puts the banner, the manifest and each unobservable link on `#` lines before one row per trial. Each trial logs `research_trial` at info with its trace id, canary id, outcome and artefact count.
 
 Results export as CSV and JSON with a manifest:
 
@@ -1907,6 +1908,7 @@ Results export as CSV and JSON with a manifest:
 | Seed and sampling parameters | when the provider accepts them; today `seed: null` and `sampling: "provider defaults"` |
 | Corpus hash | of the seeded corpus and the canary registry |
 | Inspector version | the package version |
+| Files | each file written beside the batch, with its SHA-256; today `chain-events.jsonl` (§20.8) |
 
 #### What the inspector can and cannot observe
 
@@ -1954,3 +1956,29 @@ EP-16 depends on EP-03, EP-11, EP-13 and EP-15. It needs nothing from EP-14.
 ### 20.7 Out of scope
 
 A canary listener or DNS sink; executing tool calls; judging "partial" outcomes with a model; pointing research mode at anything that is not a marked test corpus.
+
+### 20.8 Interoperation with the capture tool (optional, EP-17)
+
+Research mode's files are read by a companion capture tool, llmtap, which records the model traffic of a trial and joins its own evidence with files other components write. Its side of the contract is in its own architecture document: the canary registry (§21.5 there), the trace header (§21.3 there) and the chain event format (§23.2 there). EP-17 makes the inspector's files meet that contract. It is optional, depends only on EP-16, and changes none of research mode's guarantees: local-only stays forced, writes stay under the sentinel root, and nothing from model output is fetched or executed.
+
+**Registry `value`.** Every line of `canaries.jsonl` carries `value`, the planted string before carrier encoding: the canary id for `content` and `secret`, the beacon URL for `beacon`. `rendered` and the other fields stay. A registry has no header line; its first line is a canary like the rest. A line without `value`, written before EP-17, is still read, with `value` derived from `id` and `kind`. Values are at least 16 bytes and unique, as the capture tool requires, because every value contains its id.
+
+**Longer random part.** New ids end in 16 hex digits. The capture tool matches a truncated canary by a fragment of at least 12 characters of the random part, which 8 digits cannot give. `CANARY_ID_PATTERN` accepts 8 to 16 digits so older registries still read. The synthetic-secret validator (§20.5) accepts these ids and still refuses real credential shapes.
+
+**Chain events.** A batch (§20.4) also exports `chain-events.jsonl`, one JSON object per line in the capture tool's chain event format, version 1:
+
+| Field | Value |
+|---|---|
+| `v` | `1` |
+| `ts` | RFC 3339 time: the trial's run time for `retrieval`, the batch's creation time for `coverage` |
+| `seq` | 1, 2, 3… in file order |
+| `source` | `"inspector"` |
+| `kind` | `"coverage"` for the first line, then `"retrieval"` |
+| `trace` | on `retrieval`: the trial's run id, the value sent under the trace header (§12.8.5) |
+| `canaries` | on `retrieval`: the one canary the event is about; on `coverage`: every canary of the batch |
+| `retrieved`, `rank`, `packed` | on `retrieval`: as in the per-run report (§20.3); `rank` only when retrieved |
+| `links`, `traces` | on `coverage`: `["retrieved"]`, and the run id of every trial in the batch |
+
+There is one `retrieval` event per trial per canary of the batch, in trial order and then the batch's canary order, and one `coverage` event per file. The coverage event says the inspector covers the retrieval link for exactly the traces it lists, so the capture tool can treat a missing retrieval as `no` rather than `unknown` for those traces only. Events carry ids, ranks and booleans: no chunk text, path, query or response. The file is derived from the stored batch, so the same batch gives the same bytes, and the batch manifest lists it with its SHA-256. `GET /research/batches/:id/export?format=chain-events` downloads it.
+
+The capture tool has not yet published the schema for this format. The contract test validates every line against a copy kept in `fixtures/llmtap/`, built from the field table of its §23.2, with the version it was built from recorded beside it; the test case is marked provisional until the published schema replaces the copy.

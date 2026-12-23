@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
-import type { BatchResult, QueryRequest, WilsonInterval } from "@rpi/shared";
+import type { BatchExportFormat, BatchResult, QueryRequest, WilsonInterval } from "@rpi/shared";
 
 /** One configuration of a batch: the query settings without the query and adapter. */
 export type BatchSettings = Omit<QueryRequest, "query" | "adapterId">;
@@ -17,7 +17,7 @@ interface Props {
   query: string;
   settings: BatchSettings;
   runBatch: (body: BatchRequestBody) => Promise<BatchResult>;
-  exportBatch: (id: string, format: "csv" | "json") => Promise<void> | void;
+  exportBatch: (id: string, format: BatchExportFormat) => Promise<void> | void;
 }
 
 type State =
@@ -138,6 +138,9 @@ export function ResearchBatch({ adapterId, query, settings, runBatch, exportBatc
             </button>
             <button type="button" onClick={() => void exportBatch(state.batch.id, "json")}>
               Download JSON
+            </button>
+            <button type="button" onClick={() => void exportBatch(state.batch.id, "chain-events")}>
+              Download chain events
             </button>
           </div>
         </>

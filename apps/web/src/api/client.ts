@@ -8,6 +8,7 @@ import type {
   QueryRequest,
   PlantedCanary,
   BatchResult,
+  BatchExportFormat,
 } from "@rpi/shared";
 import type { BatchRequestBody } from "../components/ResearchBatch";
 
@@ -61,7 +62,7 @@ export interface ApiClient {
   /** Research mode: runs a batch and resolves with its result (§20.4). */
   researchBatch?(body: BatchRequestBody): Promise<BatchResult>;
   /** Research mode: a batch export as a file. */
-  researchExport?(id: string, format: "csv" | "json"): Promise<Blob>;
+  researchExport?(id: string, format: BatchExportFormat): Promise<Blob>;
 }
 
 export interface ApiErrorInit {

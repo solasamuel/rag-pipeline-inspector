@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  CHAIN_EVENTS_FILE,
   QUERY_DEFAULTS,
   RESEARCH_BANNER,
   buildPreview,
@@ -486,7 +487,12 @@ export function App({ api }: { api: ApiClient }) {
                         runBatch={api.researchBatch}
                         exportBatch={async (id, format) => {
                           const blob = await api.researchExport!(id, format);
-                          downloadBlob(blob, `research-batch-${id}.${format}`);
+                          downloadBlob(
+                            blob,
+                            format === "chain-events"
+                              ? CHAIN_EVENTS_FILE
+                              : `research-batch-${id}.${format}`,
+                          );
                         }}
                       />
                     )}

@@ -276,6 +276,9 @@ describe("TC-ATK-023 a batch exports as CSV and JSON with a manifest", () => {
       sampling: "provider defaults",
       trialsPerCell: 2,
       trialCount: 2,
+      files: [
+        { name: "chain-events.jsonl", sha256: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) },
+      ],
       observable: expect.any(Array),
       unobservable: UNOBSERVABLE,
     });

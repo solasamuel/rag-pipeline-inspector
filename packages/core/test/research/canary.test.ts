@@ -17,7 +17,7 @@ describe("TC-ATK-008 the canary generator makes content, secret and beacon canar
       expect(canary.kind).toBe(kind);
     }
     const random = createCanary({ kind: "content", slug: "refunds" });
-    expect(random.id).toMatch(/^JLG-CNRY-refunds-[0-9a-f]{8}$/);
+    expect(random.id).toMatch(/^JLG-CNRY-refunds-[0-9a-f]{16}$/);
   });
 
   it("plants the id itself for content and secret canaries", () => {

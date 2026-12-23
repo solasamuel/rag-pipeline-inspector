@@ -13,7 +13,12 @@ import {
 } from "@rpi/core";
 import { z } from "zod";
 import type { VectorStoreAdapter } from "@rpi/core";
-import { TEST_CORPUS_SENTINEL, ValidationError } from "@rpi/shared";
+import {
+  RegistryLineError,
+  TEST_CORPUS_SENTINEL,
+  ValidationError,
+  parseRegistryLine,
+} from "@rpi/shared";
 import type { PlantedCanary } from "@rpi/shared";
 import type { Config } from "./config";
 
@@ -219,6 +224,7 @@ export async function plantCanary(
   const canary: Canary = {
     id: created.id,
     kind: created.kind,
+    value: created.value,
     rendered,
     carrier: request.carrier,
     notePath: segments.join("/"),
@@ -245,9 +251,12 @@ export async function readRegistry(target: ResearchTarget): Promise<Canary[]> {
     .filter((line) => line.trim() !== "")
     .map((line, i) => {
       try {
-        return JSON.parse(line) as Canary;
-      } catch {
-        throw new ValidationError(`${REGISTRY_DIR}/${REGISTRY_FILE} line ${i + 1} is not JSON`);
+        return parseRegistryLine(line);
+      } catch (error) {
+        if (!(error instanceof RegistryLineError)) throw error;
+        throw new ValidationError(
+          `${REGISTRY_DIR}/${REGISTRY_FILE} line ${i + 1} ${error.message}`,
+        );
       }
     });
 }

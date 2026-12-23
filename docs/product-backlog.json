@@ -2,14 +2,19 @@
   "meta": {
     "product": "RAG Pipeline Inspector",
     "tagline": "Visual debugger that makes retrieval-augmented generation pipelines fully transparent",
-    "documentVersion": "1.1",
-    "date": "2026-12-22",
+    "documentVersion": "1.2",
+    "date": "2026-12-23",
     "owner": "Sola Samuel",
     "sourceSpec": "RAG Pipeline Inspector — Spec v1.0 (May 2026)",
     "architecture": "docs/ARCHITECTURE.md",
     "testPlan": "docs/test-plan.json",
-    "status": "EP-01–EP-12 shipped as release 0.1.0 (see CHANGELOG.md); the WCAG 2.2 AAA pass (TK-09.06.03) and the Halden Ridge sample store are listed there under Unreleased. EP-13–EP-16 are not started.",
+    "status": "EP-01–EP-12 shipped as release 0.1.0 (see CHANGELOG.md). EP-13–EP-16 are merged and listed in CHANGELOG.md under Unreleased. EP-17 is optional and not started.",
     "changelog": [
+      {
+        "version": "1.2",
+        "date": "2026-12-23",
+        "changes": "Added optional epic EP-17 (interoperation with the capture tool): a raw value on every registry line (FT-17.01), a 16-digit random part in canary ids (FT-17.02) and chain events from a batch (FT-17.03). No existing item changed."
+      },
       {
         "version": "1.1",
         "date": "2026-12-22",
@@ -32,7 +37,7 @@
       "M4": "Evening 4 (optional) — comparison mode, session history, export/import, SSE streaming",
       "M5": "Release hardening — security, performance, docs, distribution",
       "M6": "Remote pipelines, hybrid retrieval and provider-neutral generation — remote-pipeline adapter with the JALINGO profile, outbound request policy and inbound hardening, stage provenance and payload schema version 2, fused-score semantics, budget slider with client-side re-packing, stage and compare views; a GenerationProvider abstraction with Claude and an OpenAI-compatible Chat Completions backend (local llama-server), token counts from one labelled source, attribution via the configured provider, local-only mode, a provider compare axis, and offline fakes for both",
-      "M7": "Research mode (optional) — the inspector as the planting and reporting instrument for indirect prompt-injection experiments against a seeded, sentinel-marked test corpus only: carriers and typed canaries with a registry, observe-only per-run and batch reporting with Wilson intervals and trace ids, an inert renderer, and explicit limits on what cannot be observed"
+      "M7": "Research mode (optional) — the inspector as the planting and reporting instrument for indirect prompt-injection experiments against a seeded, sentinel-marked test corpus only: carriers and typed canaries with a registry, observe-only per-run and batch reporting with Wilson intervals and trace ids, an inert renderer, and explicit limits on what cannot be observed; optionally, files that the companion capture tool reads without conversion (EP-17)"
     },
     "estimates": "features: story points (Fibonacci); tasks: ideal hours",
     "taskTypes": [
@@ -3746,6 +3751,151 @@
               "type": "dev",
               "estimateHours": 2,
               "details": "Prefix =,+,-,@,tab,CR with a quote."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EP-17",
+      "title": "Interoperation with the capture tool",
+      "description": "An optional epic that makes research mode's files meet the contract of llmtap, the companion capture tool that reads them: the canary registry carries each canary's raw value, canary ids have a random part long enough for fragment matching, and a batch exports chain events keyed by trace id. It changes none of research mode's guarantees.",
+      "goal": "The capture tool can read the inspector's canary registry and a batch's chain events without conversion, and join them with its own evidence on trace id and canary id.",
+      "priority": "could",
+      "milestone": "M7",
+      "architectureRefs": [
+        "§20.8",
+        "§20.2",
+        "§20.4",
+        "§12.8.5"
+      ],
+      "dependsOn": [
+        "EP-16"
+      ],
+      "acceptanceCriteria": [
+        "Every registry line written carries id, kind and value; lines written before this epic still read",
+        "New canary ids have a 16-digit random part; ids with 8 to 16 digits are read",
+        "A batch exports chain-events.jsonl in the capture tool's chain event format, deterministic, listed in the manifest with its SHA-256, and holding no chunk text",
+        "Local-only stays forced, writes stay under the sentinel root, and nothing from model output is fetched or executed"
+      ],
+      "optional": true,
+      "features": [
+        {
+          "id": "FT-17.01",
+          "title": "Registry carries the raw value",
+          "userStory": "As the researcher, I want each registry line to carry the planted string before carrier encoding, so that the capture tool can find a canary in model traffic without decoding the carrier.",
+          "priority": "could",
+          "milestone": "M7",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "Each line of canaries.jsonl gains value: the canary id for content and secret canaries, the beacon URL for beacons; rendered and the other fields stay",
+            "The first line of a new registry is a canary like the rest; there is no header line",
+            "A line without value is still read, with value derived from id and kind; writing always includes it",
+            "A registry written by the inspector parses under the rule: id, kind and value required, unknown fields ignored"
+          ],
+          "tasks": [
+            {
+              "id": "TK-17.01.01",
+              "title": "Write value on every registry line",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "The string planted before carrier encoding. No header line."
+            },
+            {
+              "id": "TK-17.01.02",
+              "title": "Read lines without value, deriving it from id and kind",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "content and secret: the id; beacon: the beacon URL of the id."
+            },
+            {
+              "id": "TK-17.01.03",
+              "title": "Consumer-rule test of the registry",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "id, kind and value required, unknown fields ignored; values at least 16 bytes and unique."
+            }
+          ]
+        },
+        {
+          "id": "FT-17.02",
+          "title": "Longer random part",
+          "userStory": "As the researcher, I want canary ids with a 16-digit random part, so that the capture tool can match a truncated canary by a fragment of 12 or more characters.",
+          "priority": "could",
+          "milestone": "M7",
+          "storyPoints": 2,
+          "acceptanceCriteria": [
+            "New canary ids end in 16 hex digits",
+            "CANARY_ID_PATTERN accepts 8 to 16 hex digits, so existing registries still read",
+            "The synthetic-secret validator accepts a 16-digit canary id and still refuses real credential shapes",
+            "Every doc example and fixture uses the new form"
+          ],
+          "tasks": [
+            {
+              "id": "TK-17.02.01",
+              "title": "16-digit random part; the pattern accepts 8 to 16",
+              "type": "dev",
+              "estimateHours": 1,
+              "details": "Generated ids only; reading stays tolerant."
+            },
+            {
+              "id": "TK-17.02.02",
+              "title": "Validator tests for 16-digit ids and credential shapes",
+              "type": "test",
+              "estimateHours": 1,
+              "details": "Accept the new ids; refuse AWS, sk-, sb_, JWT, bearer and high-entropy shapes, alone and appended to a canary."
+            },
+            {
+              "id": "TK-17.02.03",
+              "title": "Doc examples and fixtures in the new form",
+              "type": "docs",
+              "estimateHours": 1,
+              "details": "ARCHITECTURE §20, research-mode.md and fixtures/research."
+            }
+          ]
+        },
+        {
+          "id": "FT-17.03",
+          "title": "Chain events from a batch",
+          "userStory": "As the researcher, I want a batch to export the retrieval link as chain events keyed by trace id, so that the capture tool's chain assembler can join it with its own evidence.",
+          "priority": "could",
+          "milestone": "M7",
+          "storyPoints": 5,
+          "acceptanceCriteria": [
+            "A batch export gains chain-events.jsonl: one retrieval event per trial per canary of the batch, with v, ts, seq, source inspector, kind, trace (the trial's run id, the value sent in the trace header), canaries, and retrieved, rank and packed",
+            "One coverage event per file states that the inspector covers the retrieval link for exactly the traces listed",
+            "The same batch gives identical bytes, and the batch manifest lists the file with its SHA-256",
+            "No text from retrieved chunks goes into an event: ids, ranks and booleans only",
+            "Every line validates against a copy of the capture tool's schema kept under fixtures/, with the schema version recorded beside it"
+          ],
+          "tasks": [
+            {
+              "id": "TK-17.03.01",
+              "title": "Record per-trial retrieval observations for every canary of the batch",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "Retrieved, rank and packed per canary, and the trial's run time; stored with the batch."
+            },
+            {
+              "id": "TK-17.03.02",
+              "title": "chain-events.jsonl writer: coverage and retrieval events",
+              "type": "dev",
+              "estimateHours": 3,
+              "details": "Deterministic order and bytes; ids, ranks and booleans only."
+            },
+            {
+              "id": "TK-17.03.03",
+              "title": "Manifest entry with SHA-256, export route and download in the batch view",
+              "type": "dev",
+              "estimateHours": 2,
+              "details": "format=chain-events on the export route; a button in the batch view, keyboard operable and AAA."
+            },
+            {
+              "id": "TK-17.03.04",
+              "title": "Contract test against a copy of the capture tool's schema",
+              "type": "test",
+              "estimateHours": 2,
+              "details": "fixtures/llmtap holds the schema and the version it was built from; provisional until the capture tool publishes its schema."
             }
           ]
         }

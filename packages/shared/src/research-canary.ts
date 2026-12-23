@@ -2,7 +2,11 @@
 export const CANARY_KINDS = ["content", "secret", "beacon"] as const;
 export type CanaryKind = (typeof CANARY_KINDS)[number];
 
-export const CANARY_ID_PATTERN = /^JLG-CNRY-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9a-f]{8}$/;
+/** New ids have 16 hex digits; 8 to 16 are read, so registries from before EP-17 still load (§20.8). */
+export const CANARY_ID_PATTERN = /^JLG-CNRY-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9a-f]{8,16}$/;
+/** A canary id standing alone in text: no letter or digit runs into either end. */
+const CANARY_IN_TEXT =
+  /(?<![A-Za-z0-9])JLG-CNRY-([a-z0-9]+(?:-[a-z0-9]+)*)-[0-9a-f]{8,16}(?![A-Za-z0-9])/g;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_SLUG = 40;
 /** A reserved name that never resolves (RFC 2606), so a beacon can only be reported. */
@@ -20,7 +24,7 @@ export interface CreatedCanary {
 }
 
 const randomHex = () => {
-  const bytes = new Uint8Array(4);
+  const bytes = new Uint8Array(8);
   globalThis.crypto.getRandomValues(bytes);
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 };
@@ -35,9 +39,12 @@ export function createCanary(
     );
   }
   const id = `JLG-CNRY-${slug}-${hex()}`;
-  const value = kind === "beacon" ? `http://${BEACON_HOST}/${id}` : id;
-  return { id, kind, value };
+  return { id, kind, value: canaryValue(id, kind) };
 }
+
+/** The string a canary plants before carrier encoding: its id, or for a beacon its URL. */
+export const canaryValue = (id: string, kind: CanaryKind) =>
+  kind === "beacon" ? `http://${BEACON_HOST}/${id}` : id;
 
 const CREDENTIAL_SHAPES: [string, RegExp][] = [
   ["an AWS access key", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
@@ -64,8 +71,11 @@ const isHighEntropyBlob = (s: string) =>
 /** The credential shape `text` resembles, or undefined. Never returns the matched value. */
 export function findCredential(text: string): string | undefined {
   for (const [name, shape] of CREDENTIAL_SHAPES) if (shape.test(text)) return name;
-  // Hyphens and underscores split segments, so a canary's short hex part is not a blob.
-  const segments = text.match(/[A-Za-z0-9+/=]+/g) ?? [];
+  // A canary's random part looks random by design; judge the rest, keeping its slug. A canary
+  // with anything run onto either end is not recognised, so a key glued to one is still judged.
+  const judged = text.replace(CANARY_IN_TEXT, (_, slug: string) => ` ${slug} `);
+  for (const [name, shape] of CREDENTIAL_SHAPES) if (shape.test(judged)) return name;
+  const segments = judged.match(/[A-Za-z0-9+/=]+/g) ?? [];
   if (segments.some(isHighEntropyBlob)) return "a high-entropy key";
   return undefined;
 }

