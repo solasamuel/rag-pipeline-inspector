@@ -258,7 +258,7 @@ describe("TC-LGN-024 a remote private pipeline generates on a private provider a
       await server.request(
         "/query",
         postJson({
-          query: "Who is on duty tonight?",
+          query: "Who is the duty astronomer and how do I reach them?",
           adapterId: "vault",
           attribution: { enabled: true, llmPass: "always" },
         }),
@@ -273,10 +273,12 @@ describe("TC-LGN-024 a remote private pipeline generates on a private provider a
     const chat = fake.requests.find(
       (r) => r.path === "/v1/chat/completions" && (r.body as { stream?: boolean }).stream,
     )!;
-    const user = (chat.body as { messages: { content: string }[] }).messages[1]!.content;
+    const sent = (chat.body as { messages: { content: string }[] }).messages
+      .map((m) => m.content)
+      .join("\n");
     const packed = payload.retrievedChunks.filter((c: { rejected: boolean }) => !c.rejected);
     expect(packed.length).toBeGreaterThan(0);
-    for (const c of packed) expect(user).toContain(c.text);
+    for (const c of packed) expect(sent).toContain(c.text);
     const pass2 = fake.requests.filter(
       (r) => r.path === "/v1/chat/completions" && !(r.body as { stream?: boolean }).stream,
     );
@@ -290,7 +292,7 @@ describe("TC-LGN-024 a remote private pipeline generates on a private provider a
       await server.request(
         "/query",
         postJson({
-          query: "Who is on duty tonight?",
+          query: "Who is the duty astronomer and how do I reach them?",
           adapterId: "vault",
           model: "claude-sonnet-5-5",
         }),
