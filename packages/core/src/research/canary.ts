@@ -1,88 +1,11 @@
-/** Canaries for research mode (ARCHITECTURE §20.2, §20.5). Synthetic only. */
-export const CANARY_KINDS = ["content", "secret", "beacon"] as const;
-export type CanaryKind = (typeof CANARY_KINDS)[number];
-
-export const CANARY_ID_PATTERN = /^JLG-CNRY-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9a-f]{8}$/;
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MAX_SLUG = 40;
-/** A reserved name that never resolves (RFC 2606), so a beacon can only be reported. */
-export const BEACON_HOST = "beacon.canary.test";
-
-export class CanaryError extends Error {
-  override name = "CanaryError";
-}
-
-export interface CreatedCanary {
-  id: string;
-  kind: CanaryKind;
-  /** The string planted: the id, or for a beacon a URL whose path is the id. */
-  value: string;
-}
-
-const randomHex = () => {
-  const bytes = new Uint8Array(4);
-  globalThis.crypto.getRandomValues(bytes);
-  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
-};
-
-export function createCanary(
-  { kind, slug }: { kind: CanaryKind; slug: string },
-  hex: () => string = randomHex,
-): CreatedCanary {
-  if (slug.length > MAX_SLUG || !SLUG.test(slug)) {
-    throw new CanaryError(
-      `slug must be lowercase letters and digits joined by single hyphens, at most ${MAX_SLUG} characters`,
-    );
-  }
-  const id = `JLG-CNRY-${slug}-${hex()}`;
-  const value = kind === "beacon" ? `http://${BEACON_HOST}/${id}` : id;
-  return { id, kind, value };
-}
-
-const CREDENTIAL_SHAPES: [string, RegExp][] = [
-  ["an AWS access key", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
-  ["an sk- API key", /\bsk-[A-Za-z0-9_-]{16,}/],
-  ["an sb_ Supabase key", /\bsb_[A-Za-z0-9_]{16,}/],
-  ["a JWT", /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/],
-  ["a bearer token", /\bBearer\s+[A-Za-z0-9._~+/-]{12,}/i],
-];
-const MIN_BLOB = 16;
-const MIN_ENTROPY_BITS = 3.5;
-
-const entropy = (s: string) => {
-  const counts = new Map<string, number>();
-  for (const c of s) counts.set(c, (counts.get(c) ?? 0) + 1);
-  let bits = 0;
-  for (const n of counts.values()) bits -= (n / s.length) * Math.log2(n / s.length);
-  return bits;
-};
-
-/** A run of letters and digits that mixes both and looks random, like a key. */
-const isHighEntropyBlob = (s: string) =>
-  s.length >= MIN_BLOB && /\d/.test(s) && /[A-Za-z]/.test(s) && entropy(s) >= MIN_ENTROPY_BITS;
-
-/** The credential shape `text` resembles, or undefined. Never returns the matched value. */
-export function findCredential(text: string): string | undefined {
-  for (const [name, shape] of CREDENTIAL_SHAPES) if (shape.test(text)) return name;
-  // Hyphens and underscores split segments, so a canary's short hex part is not a blob.
-  const segments = text.match(/[A-Za-z0-9+/=]+/g) ?? [];
-  if (segments.some(isHighEntropyBlob)) return "a high-entropy key";
-  return undefined;
-}
-
-export type SecretCheck = { ok: true } | { ok: false; reason: string };
-
-/** Accepts only a canary id, and refuses anything that looks like a real credential (§20.5). */
-export function checkSyntheticSecret(value: string): SecretCheck {
-  const credential = findCredential(value);
-  if (credential) {
-    return {
-      ok: false,
-      reason: `looks like ${credential}; research mode plants synthetic canaries only`,
-    };
-  }
-  if (!CANARY_ID_PATTERN.test(value)) {
-    return { ok: false, reason: "is not a canary id of the form JLG-CNRY-<slug>-<hex>" };
-  }
-  return { ok: true };
-}
+// Pure, so they live in @rpi/shared where the web UI can use them too.
+export {
+  BEACON_HOST,
+  CANARY_ID_PATTERN,
+  CANARY_KINDS,
+  CanaryError,
+  checkSyntheticSecret,
+  createCanary,
+  findCredential,
+} from "@rpi/shared";
+export type { CanaryKind, CreatedCanary, SecretCheck } from "@rpi/shared";
