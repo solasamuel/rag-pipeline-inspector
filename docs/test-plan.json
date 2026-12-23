@@ -9284,7 +9284,7 @@
         "Download chain-events.jsonl"
       ],
       "expected": [
-        "6 retrieval events, each with v 1, ts, seq, source inspector, kind retrieval, trace and one canary",
+        "12 retrieval events, one per trial per canary of the batch (6 trials x 2 canaries), each with v 1, ts, seq, source inspector, kind retrieval, trace and one canary",
         "trace equals the trial's run id and the trace header value its calls carried",
         "retrieved, rank and packed match the trial's report; rank only when retrieved"
       ]
