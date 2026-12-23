@@ -1325,3 +1325,17 @@ th[aria-sort="descending"] .sort-button::after {
   padding: 0.5rem;
   margin: 0.25rem 0 0;
 }
+.research-batch form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 40rem;
+}
+.batch-queries {
+  display: grid;
+  gap: 0.25rem;
+}
+.batch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

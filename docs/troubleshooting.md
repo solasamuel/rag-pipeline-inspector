@@ -285,6 +285,21 @@ fix or remove the line named.
 Shown in the research report when the registry of the run's adapter cannot be read, for example
 because the adapter is not a marked test corpus.
 
+> No canaries are registered for this test corpus; plant one first
+
+> Canary ‹id› is not in this test corpus's registry
+
+A batch scores planted canaries from the target's registry. Plant first, or remove the unknown id
+from `canaryIds`.
+
+> A batch may run at most ‹500› trials; this one would run ‹n›
+
+Trials are canaries × queries × configurations × N. Lower N or split the batch.
+
+> No batch with that id; run it again
+
+Batches are kept in memory, the 20 newest only, and are lost when the server restarts.
+
 ## Requests
 
 > Request body exceeds 1 MB

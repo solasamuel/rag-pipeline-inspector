@@ -103,3 +103,23 @@ test("TC-ATK-018 the research report is reachable by keyboard and in reading ord
   }
   await expect(scroller).toBeFocused();
 });
+
+test("TC-ATK-018 axe AA and AAA scans of the batch table, run from the keyboard", async ({
+  page,
+}) => {
+  await page.goto(RESEARCH_WEB_URL);
+  await page.getByRole("spinbutton", { name: "Threshold" }).fill("0");
+  await page.getByRole("textbox", { name: "Query" }).fill("How long do refunds take?");
+  await page.getByRole("textbox", { name: "Query" }).press("Enter");
+  const report = page.getByRole("region", { name: "Research report" });
+  await expect(report).toBeVisible();
+  const trials = report.getByRole("spinbutton", { name: "Trials per cell" });
+  await trials.fill("2");
+  await report.getByRole("button", { name: "Run batch" }).focus();
+  await page.keyboard.press("Enter");
+  const table = report.getByRole("table", { name: "Batch results" });
+  await expect(table).toBeVisible();
+  await expect(table.getByRole("rowheader", { name: ID })).toBeVisible();
+  await expect(table).toContainText("Wilson");
+  expect(await aaaViolations(page)).toEqual([]);
+});

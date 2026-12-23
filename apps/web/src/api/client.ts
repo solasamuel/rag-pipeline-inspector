@@ -7,7 +7,9 @@ import type {
   InspectionStreamEvent,
   QueryRequest,
   PlantedCanary,
+  BatchResult,
 } from "@rpi/shared";
+import type { BatchRequestBody } from "../components/ResearchBatch";
 
 export interface ServerDefaults {
   topK: number;
@@ -56,6 +58,10 @@ export interface ApiClient {
   countTokens(request: TokenCountRequest, signal?: AbortSignal): Promise<TokenCount>;
   /** Research mode: the canary registry of a checked test-corpus target (§20.3). */
   researchCanaries?(adapterId: string): Promise<PlantedCanary[]>;
+  /** Research mode: runs a batch and resolves with its result (§20.4). */
+  researchBatch?(body: BatchRequestBody): Promise<BatchResult>;
+  /** Research mode: a batch export as a file. */
+  researchExport?(id: string, format: "csv" | "json"): Promise<Blob>;
 }
 
 export interface ApiErrorInit {
@@ -164,6 +170,16 @@ export function createApiClient({
           `/research/targets/${encodeURIComponent(adapterId)}/canaries`,
         )
       ).canaries,
+    researchBatch: async (body) =>
+      (
+        await request<{ batch: BatchResult }>("/research/batch", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        })
+      ).batch,
+    researchExport: async (id, format) =>
+      (await send(`/research/batches/${encodeURIComponent(id)}/export?format=${format}`)).blob(),
     countTokens: (body, signal) =>
       request<TokenCount>("/tokens/count", {
         method: "POST",

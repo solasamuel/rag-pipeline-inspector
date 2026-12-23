@@ -1,3 +1,4 @@
+import { mkdtempSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, readdir, symlink, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,6 +11,10 @@ import { createApp } from "../src/app";
 import { createRuntime } from "../src/runtime";
 import type { RuntimeOverrides } from "../src/runtime";
 import { postJson, readJson } from "./helpers";
+
+/** Each app gets its own embedding cache, so parallel test files never share one file. */
+const cacheDir = () => mkdtempSync(join(tmpdir(), "rpi-cache-"));
+const isolated = (file: Record<string, unknown>) => ({ cacheDir: cacheDir(), ...file });
 
 const TOKEN = "vault-token-0123456789";
 const LOCAL_CHAT = {
@@ -32,7 +37,8 @@ function app(file: Record<string, unknown>, overrides: RuntimeOverrides = {}) {
     argv: ["--research"],
     env: { RPI_TEST_MODE: "1", VAULT_TOKEN: TOKEN },
     cwd: new URL("../../../", import.meta.url).pathname,
-    readFile: (p) => (p.endsWith("rag-inspector.config.json") ? JSON.stringify(file) : undefined),
+    readFile: (p) =>
+      p.endsWith("rag-inspector.config.json") ? JSON.stringify(isolated(file)) : undefined,
   });
   return createApp({ config, ...createRuntime(config, () => {}, overrides) });
 }
@@ -257,6 +263,7 @@ describe("planting is a research route", () => {
       readFile: (p) =>
         p.endsWith("rag-inspector.config.json")
           ? JSON.stringify({
+              cacheDir: cacheDir(),
               ...LOCAL_CHAT,
               research: { enabled: true },
               adapters: [{ id: "seeded", kind: "file-directory", options: { root } }],
