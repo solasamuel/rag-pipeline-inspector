@@ -7,7 +7,13 @@ export type GenerationProviderId = string;
 /** Counts a whole prompt for context headroom (§19.3). */
 export interface TokenCounter {
   readonly source: TokenFigure["source"];
-  count(input: { system: string; user: string; model: string }): Promise<TokenFigure>;
+  count(input: {
+    system: string;
+    user: string;
+    model: string;
+    signal?: AbortSignal;
+    traceId?: string;
+  }): Promise<TokenFigure>;
 }
 
 export type StructuredCallInput = ToolCallInput;
@@ -25,7 +31,17 @@ export interface GenerationProvider {
   readonly endpointClass: EndpointClass;
   readonly tokenCounter?: TokenCounter;
   readonly structured?: StructuredCaller;
+  /** The model's context window when the provider can tell (§19.3). */
+  contextWindow?(options?: {
+    signal?: AbortSignal;
+    traceId?: string;
+  }): Promise<ContextWindow | undefined>;
   generate(input: GenerateInput): Promise<GenerateResult>;
+}
+
+export interface ContextWindow {
+  tokens: number;
+  source: "props" | "config";
 }
 
 /** The model part of a provider id: "claude:claude-sonnet-5-5" → "claude-sonnet-5-5". */

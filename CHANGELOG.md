@@ -97,6 +97,12 @@ All notable changes to this project are documented here. The format follows
 - For a run on an OpenAI-compatible provider, Panel 2 says that what it shows is the JSON sent to
   the server, which applies its own chat template before tokenising, and it does not offer Claude's
   exact count for that prompt.
+- With an OpenAI-compatible provider, context headroom uses the server's own tokeniser
+  (`POST /tokenize`) and context window (`GET /props`), falling back to the estimate and the
+  configured `contextWindow`. Each figure is labelled with its source, `POST /tokens/count` returns
+  the same figure, and each run records both in `metadata.generation`. A prompt the server's
+  tokeniser puts over the window is not sent; the chunks and prompt are still returned. A prompt
+  that leaves too little room for `maxTokens` runs with a warning.
 
 ### Security
 

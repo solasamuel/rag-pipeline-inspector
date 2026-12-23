@@ -1,11 +1,11 @@
-import { GenerationError, createSseParser } from "@rpi/shared";
-import type { EndpointClass, ProviderTimings } from "@rpi/shared";
+import { GenerationError, createSseParser, estimateTokens } from "@rpi/shared";
+import type { EndpointClass, ProviderTimings, TokenFigure } from "@rpi/shared";
 import { EndpointError, classifyEndpoint } from "../net/endpoint";
 import { EXTRA_HEADER_NAME, GuardedFetchError, createGuardedFetch } from "../net/guarded-fetch";
 import type { GuardedFetch, GuardedResponse } from "../net/guarded-fetch";
 import type { GenerateInput, GenerateResult } from "./claude-client";
 import { modelOfProviderId } from "./provider";
-import type { GenerationProvider } from "./provider";
+import type { ContextWindow, GenerationProvider, TokenCounter } from "./provider";
 
 /** `generationProviders["openai-chat"]` in the config file (ARCHITECTURE §19.2). */
 export interface OpenAiChatSettings {
@@ -34,6 +34,8 @@ export const DEFAULT_OPENAI_CHAT_TIMEOUT_MS = 600_000;
 /** A streamed answer is text; 16 MiB is far beyond any max_tokens a run asks for. */
 const MAX_CHAT_RESPONSE_BYTES = 16 * 1024 * 1024;
 const SNIPPET_CHARS = 200;
+/** /tokenize and /props answer at once; a slow one must not hold a run up. */
+const AUX_TIMEOUT_MS = 10_000;
 const NO_USAGE_WARNING = "The model server reported no token usage; token counts show 0.";
 
 type ChatChunk = {
@@ -79,7 +81,37 @@ export class OpenAiChatProvider implements GenerationProvider {
   readonly timeoutMs: number;
   /** host:port, as error hints name it. */
   readonly host: string;
+  private readonly serverRoot: string;
   private readonly guard: GuardedFetch;
+  /**
+   * The server's tokeniser over system + "\n" + user (§19.3). Not exact: the chat template adds
+   * tokens this count does not see. Falls back to the shared estimate; never fails the run.
+   */
+  readonly tokenCounter: TokenCounter = {
+    source: "provider-tokeniser",
+    count: async ({ system, user, signal, traceId }): Promise<TokenFigure> => {
+      const content = `${system}\n${user}`;
+      try {
+        const response = await this.guard.request({
+          method: "POST",
+          path: this.serverPath("/tokenize"),
+          body: { content, with_pieces: false },
+          timeoutMs: AUX_TIMEOUT_MS,
+          ...(signal ? { signal } : {}),
+          ...(traceId !== undefined ? { traceId } : {}),
+        });
+        if (response.ok) {
+          const body = (await response.json()) as { tokens?: unknown };
+          if (Array.isArray(body.tokens)) {
+            return { tokens: body.tokens.length, source: "provider-tokeniser", exact: false };
+          }
+        }
+      } catch {
+        // Fall back below.
+      }
+      return { tokens: estimateTokens(content), source: "estimate", exact: false };
+    },
+  };
 
   constructor(
     readonly settings: OpenAiChatSettings,
@@ -119,7 +151,45 @@ export class OpenAiChatProvider implements GenerationProvider {
         cause,
       });
     }
-    this.host = new URL(settings.baseURL).host;
+    const base = new URL(settings.baseURL);
+    this.host = base.host;
+    this.serverRoot = `${base.origin}${base.pathname.replace(/\/+$/, "").replace(/\/v1$/, "")}`;
+  }
+
+  /** GET /props n_ctx, else the configured contextWindow, else unknown; never fails (§19.3). */
+  async contextWindow(
+    options: { signal?: AbortSignal; traceId?: string } = {},
+  ): Promise<ContextWindow | undefined> {
+    try {
+      const response = await this.guard.request({
+        method: "GET",
+        path: this.serverPath("/props"),
+        timeoutMs: AUX_TIMEOUT_MS,
+        ...(options.signal ? { signal: options.signal } : {}),
+        ...(options.traceId !== undefined ? { traceId: options.traceId } : {}),
+      });
+      if (response.ok) {
+        const body = (await response.json()) as {
+          default_generation_settings?: { n_ctx?: unknown };
+        };
+        const nCtx = body.default_generation_settings?.n_ctx;
+        if (typeof nCtx === "number" && Number.isInteger(nCtx) && nCtx > 0) {
+          return { tokens: nCtx, source: "props" };
+        }
+      }
+    } catch {
+      // Fall back below.
+    }
+    const configured = this.settings.contextWindow;
+    return configured ? { tokens: configured, source: "config" } : undefined;
+  }
+
+  /**
+   * llama-server serves /tokenize and /props beside /v1, not under it: with a base URL ending in
+   * /v1 they are addressed at its parent, on the same origin, so the guard still allows them.
+   */
+  private serverPath(path: string): string {
+    return `${this.serverRoot}${path}`;
   }
 
   /** Set when the endpoint is plain http off loopback; added to the warnings of every run. */

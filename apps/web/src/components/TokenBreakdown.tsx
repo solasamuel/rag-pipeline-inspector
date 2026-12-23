@@ -1,5 +1,5 @@
-import { contextUsage } from "@rpi/shared";
-import type { TokenBreakdown as Breakdown } from "@rpi/shared";
+import { CONTEXT_WARNING_FRACTION, contextWindowFor } from "@rpi/shared";
+import type { GenerationInfo, TokenBreakdown as Breakdown, TokenFigure } from "@rpi/shared";
 
 const formatNumber = (n: number) => n.toLocaleString("en-GB");
 
@@ -30,6 +30,24 @@ export interface TokenBreakdownProps {
   /** Claude's reported input tokens; only meaningful for the executed prompt. */
   actualInputTokens?: number | undefined;
   exact?: ExactCount | undefined;
+  /** The provider's count of the executed prompt, for headroom (§19.3). */
+  figure?: TokenFigure | undefined;
+  /** The provider's context window, in place of the static map (§19.3). */
+  window?: GenerationInfo["contextWindow"];
+}
+
+const WINDOW_SOURCE = { props: "from the server", config: "from configuration" } as const;
+
+/** A token figure in words, with its source beside the number (§19.8). */
+function figureText(figure: TokenFigure): string | undefined {
+  switch (figure.source) {
+    case "provider-tokeniser":
+      return `${formatNumber(figure.tokens)} tokens by the server's tokeniser, not counting the tokens its chat template adds`;
+    case "estimate":
+      return `≈${formatNumber(figure.tokens)} tokens · server tokeniser unavailable`;
+    default:
+      return undefined;
+  }
 }
 
 /** Approximate token counts per section, the real count after a run, and context-window use. */
@@ -40,8 +58,15 @@ export function TokenBreakdown({
   model,
   actualInputTokens,
   exact,
+  figure,
+  window: providerWindow,
 }: TokenBreakdownProps) {
-  const { window, fraction, warn } = contextUsage(estimate, model);
+  // One source per question: the provider's count and window when it has them, else the estimate.
+  const used = figure?.tokens ?? estimate;
+  const window = providerWindow?.tokens ?? contextWindowFor(model);
+  const fraction = used / window;
+  const warn = fraction > CONTEXT_WARNING_FRACTION;
+  const figureLine = figure && figureText(figure);
   const percent = fraction < 0.01 ? "<1%" : `${Math.round(fraction * 100)}%`;
   const summary =
     `≈${formatNumber(estimate)} tokens · system ≈${formatNumber(breakdown.system)}` +
@@ -54,6 +79,7 @@ export function TokenBreakdown({
       <p className="token-breakdown" aria-label="Token breakdown">
         {summary}
       </p>
+      {figureLine && <p className="token-figure">{figureLine}</p>}
       {exact && (
         <p className="exact-count">
           <button
@@ -77,7 +103,7 @@ export function TokenBreakdown({
         className="context-gauge"
         role="meter"
         aria-label="Context window"
-        aria-valuenow={estimate}
+        aria-valuenow={used}
         aria-valuemin={0}
         aria-valuemax={window}
         data-warning={warn ? "true" : undefined}
@@ -85,7 +111,8 @@ export function TokenBreakdown({
         <span className="context-fill" style={{ width: `${Math.min(1, fraction) * 100}%` }} />
       </div>
       <p className={warn ? "gauge-label gauge-warning" : "gauge-label"}>
-        {percent} of the {formatNumber(window)}-token context window ({model})
+        {percent} of the {formatNumber(window)}-token context window (
+        {providerWindow ? WINDOW_SOURCE[providerWindow.source] : model})
         {warn && " — consider fewer or shorter chunks"}
       </p>
       {chunks.length > 0 && (

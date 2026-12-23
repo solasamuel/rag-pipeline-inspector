@@ -1569,6 +1569,7 @@ interface InspectionMetadata {
     providerId: GenerationProviderId;
     endpointClass: "loopback" | "private" | "public";
     contextWindow?: { tokens: number; source: "props" | "config" };
+    promptTokens?: TokenFigure;        // the whole prompt by the provider's counter (§19.3)
     timings?: ProviderTimings;
   };
 }
@@ -1679,6 +1680,8 @@ There are two questions, and each has exactly one source in a run.
 Figures from different sources are never added or subtracted. Where the UI shows both, each is labelled with its source.
 
 **Provider tokeniser.** `POST /tokenize` with `{ "content": system + "\n" + user, "with_pieces": false }` returns `{ "tokens": [...] }`; the length is the count. It is reported with `exact: false`, because the server's chat template adds tokens of its own that this count does not include; the UI says so. The context window comes from `GET /props` → `default_generation_settings.n_ctx`, in place of the static map of §8.5.
+
+Both endpoints sit beside `/v1` on `llama-server`, so with a `baseURL` ending in `/v1` they are called at its parent path, on the same origin. Each run records the count and the window in `metadata.generation` (§19.1).
 
 **Fallback.** When `/tokenize` or `/props` is missing or fails, the counter falls back to the shared estimate and the configured `contextWindow`, and the figure is labelled "≈ server tokeniser unavailable". It never fails the run.
 

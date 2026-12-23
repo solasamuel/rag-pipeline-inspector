@@ -184,6 +184,10 @@ export function PromptPanel({
                   : undefined
               }
               exact={chatTemplate ? undefined : exactCount}
+              figure={
+                prompt === payload.prompt ? payload.metadata.generation?.promptTokens : undefined
+              }
+              window={payload.metadata.generation?.contextWindow}
             />
             <CopyButton text={prompt.fullPrompt} />
           </div>

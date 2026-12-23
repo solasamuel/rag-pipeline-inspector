@@ -1,6 +1,7 @@
 import {
   AdapterError,
   AppError,
+  GenerationError,
   SCHEMA_VERSION,
   ValidationError,
   buildHistogram,
@@ -18,11 +19,18 @@ import type {
   RetrievalPipelineInfo,
   RetrievedChunk,
   StageError,
+  TokenFigure,
 } from "@rpi/shared";
 import type { VectorStoreAdapter } from "./adapters";
 import { attributeResponse } from "./attribution";
 import type { AttributeResult } from "./attribution";
-import type { GenerateInput, GenerateResult, GenerationProvider, ToolCaller } from "./generation";
+import type {
+  ContextWindow,
+  GenerateInput,
+  GenerateResult,
+  GenerationProvider,
+  ToolCaller,
+} from "./generation";
 
 export type PipelineStage = "retrieval" | "prompt" | "generation" | "attribution";
 
@@ -40,7 +48,10 @@ export type StageEvent =
 type Generator =
   | {
       /** The generator (ARCHITECTURE §19.1); each run records its id and endpoint class. */
-      generation: Pick<GenerationProvider, "id" | "endpointClass" | "generate" | "structured">;
+      generation: Pick<
+        GenerationProvider,
+        "id" | "endpointClass" | "generate" | "structured" | "tokenCounter" | "contextWindow"
+      >;
       claude?: never;
     }
   | {
@@ -63,6 +74,46 @@ export type PipelineDeps = Generator & {
   /** Where a bare Claude client's endpoint is; a provider names its own (§12.8.1). */
   generationEndpointClass?: EndpointClass;
 };
+
+const FIGURE_SOURCE: Record<TokenFigure["source"], string> = {
+  "provider-tokeniser": "server tokeniser",
+  estimate: "estimate",
+  "claude-count": "Claude count",
+  "remote-pipeline": "remote pipeline",
+};
+const WINDOW_SOURCE: Record<ContextWindow["source"], string> = {
+  props: "server /props",
+  config: "configuration",
+};
+
+/**
+ * Context headroom (ARCHITECTURE §19.3): a prompt the server's own tokeniser puts over the window
+ * is not sent; prompt plus maxTokens over the window is a warning. An estimate never refuses.
+ */
+function checkHeadroom(
+  figure: TokenFigure | undefined,
+  window: ContextWindow | undefined,
+  maxTokens: number,
+): { refused?: GenerationError; warning?: string } | undefined {
+  if (!figure || !window) return undefined;
+  if (figure.source === "provider-tokeniser" && figure.tokens > window.tokens) {
+    return {
+      refused: new GenerationError(
+        "GENERATION_FAILED",
+        `The prompt is ${figure.tokens} tokens (${FIGURE_SOURCE[figure.source]}), over the ${window.tokens}-token context window (${WINDOW_SOURCE[window.source]}): it was not sent`,
+        {
+          hint: "Lower the threshold or Top K, or the budget for a budget-selecting pipeline, and re-run.",
+        },
+      ),
+    };
+  }
+  if (figure.tokens + maxTokens > window.tokens) {
+    return {
+      warning: `The prompt (${figure.tokens} tokens) plus maxTokens (${maxTokens}) exceeds the ${window.tokens}-token context window; the answer may be cut short.`,
+    };
+  }
+  return undefined;
+}
 
 /** Attribution pass 2 through whichever structured capability the generator offers (§19.4). */
 function toolCallerOf(deps: PipelineDeps): ToolCaller | undefined {
@@ -276,8 +327,26 @@ export async function runInspection(
   stage({ stage: "generation", phase: "start" });
   let generation: GenerateResult | undefined;
   let error: StageError | undefined;
+  let promptTokens: TokenFigure | undefined;
+  let contextWindow: ContextWindow | undefined;
+  const headroomWarnings: string[] = [];
   // A skipped run makes no generation, attribution or token-count call (§12.8.4).
-  if (!skipped) {
+  if (!skipped && deps.generation) {
+    const counted = { signal, traceId: id };
+    [promptTokens, contextWindow] = await Promise.all([
+      deps.generation.tokenCounter?.count({
+        system: prompt.systemPrompt,
+        user: prompt.userMessage,
+        model: request.model,
+        ...counted,
+      }),
+      deps.generation.contextWindow?.(counted),
+    ]);
+    const headroom = checkHeadroom(promptTokens, contextWindow, request.maxTokens);
+    if (headroom?.refused) error = toStageError(headroom.refused);
+    if (headroom?.warning) headroomWarnings.push(headroom.warning);
+  }
+  if (!skipped && !error) {
     try {
       generation = await generator.generate({
         system: prompt.systemPrompt,
@@ -315,15 +384,18 @@ export async function runInspection(
     ? {
         providerId: deps.generation.id,
         endpointClass,
+        ...(contextWindow ? { contextWindow } : {}),
+        ...(promptTokens ? { promptTokens } : {}),
         ...(generation?.timings ? { timings: generation.timings } : {}),
       }
     : undefined;
+  const generationWarnings = [...headroomWarnings, ...(generation?.warnings ?? [])];
   onEvent({
     event: "generation_done",
     data: {
       response: generated,
       generationDurationMs,
-      warnings: generation?.warnings ?? [],
+      warnings: generationWarnings,
       ...(generationInfo ? { generation: generationInfo } : {}),
     },
   });
@@ -386,7 +458,7 @@ export async function runInspection(
         ...new Set([
           ...searchWarnings.warnings,
           ...promptWarnings,
-          ...(generation?.warnings ?? []),
+          ...generationWarnings,
           ...attribution.warnings,
         ]),
       ],
