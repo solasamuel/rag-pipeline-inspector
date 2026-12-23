@@ -165,7 +165,25 @@ describe("TC-LGN-019 Panel 3 toggles attribution pass 2 for a non-Claude provide
 
 describe("TC-LGN-018 the disclaimer says a local model produced pass 2", () => {
   it("strengthens the disclaimer when the small-model warning is present", () => {
-    render(<ResponsePanel payload={withLlmPass("always", [SMALL_MODEL_WARNING])} />);
+    const payload = withLlmPass("always", [SMALL_MODEL_WARNING]);
+    const text = payload.response.text;
+    payload.response = {
+      ...payload.response,
+      attributionStatus: "complete",
+      attribution: [
+        {
+          sentence: text,
+          sentenceIndex: 0,
+          start: 0,
+          end: text.length,
+          chunkIndex: 0,
+          chunkId: payload.prompt.includedChunkIds[0]!,
+          method: "llm",
+          confidence: 0.6,
+        },
+      ],
+    };
+    render(<ResponsePanel payload={payload} />);
     expect(
       screen.getByText(
         "Attribution is approximate — LLMs paraphrase and combine sources. Pass 2 was produced by a local model and may be unreliable.",

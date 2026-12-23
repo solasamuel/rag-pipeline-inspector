@@ -1,5 +1,5 @@
-import { summariseAttribution } from "@rpi/shared";
-import type { InspectionPayload } from "@rpi/shared";
+import { generationKindOf, generationProviderOf, summariseAttribution } from "@rpi/shared";
+import type { AttributionOptions, InspectionPayload } from "@rpi/shared";
 import { colourFor } from "../attribution-palette";
 import { AttributedText } from "./AttributedText";
 
@@ -14,6 +14,9 @@ const SKIPPED_NOTES = {
     how: 'This adapter only sends its chunks to a provider on a loopback or private address, so nothing was sent to Claude. To generate with Claude, set its `generation` option to "any" in the adapter\'s configuration.',
   },
 } as const;
+
+const SMALL_MODEL_WARNING =
+  "Attribution pass 2 was produced by a local model and may be unreliable";
 
 const STATUS_NOTES = {
   partial: "Attribution incomplete — Claude pass unavailable; showing direct quotes only",
@@ -68,6 +71,8 @@ function Attribution({
         </ul>
         <p className="disclaimer">
           Attribution is approximate — LLMs paraphrase and combine sources.
+          {payload.metadata.warnings.includes(SMALL_MODEL_WARNING) &&
+            " Pass 2 was produced by a local model and may be unreliable."}
         </p>
       </div>
     </>
@@ -79,8 +84,14 @@ export function ResponsePanel({
   running = false,
   stale = false,
   onActiveChunk,
+  llmPass,
+  onLlmPassChange,
 }: {
   payload?: InspectionPayload | undefined;
+  /** Pass 2 for the next run; defaults to what this run used. */
+  llmPass?: AttributionOptions["llmPass"] | undefined;
+  /** Shown as a toggle for a non-Claude provider, where pass 2 is off by default (§19.4). */
+  onLlmPassChange?: ((llmPass: AttributionOptions["llmPass"]) => void) | undefined;
   running?: boolean;
   /** The preview has drifted, so this response answers a different prompt. */
   stale?: boolean;
@@ -124,6 +135,23 @@ export function ResponsePanel({
                 {response.text}
               </p>
             )
+          )}
+          {onLlmPassChange && generationKindOf(generationProviderOf(payload)) !== "claude" && (
+            <p className="pass2-toggle">
+              <input
+                type="checkbox"
+                id="pass2-toggle"
+                aria-describedby="pass2-toggle-help"
+                checked={(llmPass ?? payload.request.attribution.llmPass) !== "never"}
+                onChange={(e) => onLlmPassChange(e.target.checked ? "always" : "never")}
+              />{" "}
+              <label htmlFor="pass2-toggle">Attribution pass 2 on the next run</label>
+              <span id="pass2-toggle-help" className="field-help">
+                {" "}
+                Asks the model which chunk each sentence comes from. It is off by default for local
+                models, because it doubles the wait.
+              </span>
+            </p>
           )}
           <dl className="response-meta" aria-label="Response details">
             <div>

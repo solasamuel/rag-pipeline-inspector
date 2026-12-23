@@ -75,6 +75,9 @@ export type PipelineDeps = Generator & {
   generationEndpointClass?: EndpointClass;
 };
 
+export const SMALL_MODEL_WARNING =
+  "Attribution pass 2 was produced by a local model and may be unreliable";
+
 const FIGURE_SOURCE: Record<TokenFigure["source"], string> = {
   "provider-tokeniser": "server tokeniser",
   estimate: "estimate",
@@ -411,6 +414,10 @@ export async function runInspection(
       options: request.attribution,
       model: deps.attribution?.model ?? request.model,
       ...(caller ? { caller } : {}),
+      traceId: id,
+      ...(deps.generation?.structured?.kind === "openai-json-schema"
+        ? { pass2Warning: SMALL_MODEL_WARNING }
+        : {}),
       ...(deps.attribution?.minMatch ? { minMatch: deps.attribution.minMatch } : {}),
       ...(deps.attribution?.timeoutMs ? { timeoutMs: deps.attribution.timeoutMs } : {}),
       ...(signal ? { signal } : {}),

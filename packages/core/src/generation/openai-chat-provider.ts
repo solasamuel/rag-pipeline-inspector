@@ -5,7 +5,7 @@ import { EXTRA_HEADER_NAME, GuardedFetchError, createGuardedFetch } from "../net
 import type { GuardedFetch, GuardedResponse } from "../net/guarded-fetch";
 import type { GenerateInput, GenerateResult } from "./claude-client";
 import { modelOfProviderId } from "./provider";
-import type { ContextWindow, GenerationProvider, TokenCounter } from "./provider";
+import type { ContextWindow, GenerationProvider, StructuredCaller, TokenCounter } from "./provider";
 
 /** `generationProviders["openai-chat"]` in the config file (ARCHITECTURE §19.2). */
 export interface OpenAiChatSettings {
@@ -155,6 +155,60 @@ export class OpenAiChatProvider implements GenerationProvider {
     this.host = base.host;
     this.serverRoot = `${base.origin}${base.pathname.replace(/\/+$/, "").replace(/\/v1$/, "")}`;
   }
+
+  /**
+   * Attribution pass 2 as JSON-schema output (§19.4): the tool's input schema becomes
+   * response_format, which llama-server turns into a grammar. Output that is not JSON comes back
+   * as undefined, so the caller's retry-once applies.
+   */
+  readonly structured: StructuredCaller = {
+    kind: "openai-json-schema",
+    call: async (input) => {
+      let response: GuardedResponse;
+      try {
+        response = await this.guard.request({
+          method: "POST",
+          path: "/chat/completions",
+          body: {
+            model: this.model,
+            messages: [
+              { role: "system", content: input.system },
+              { role: "user", content: input.user },
+            ],
+            max_tokens: input.maxTokens,
+            stream: false,
+            response_format: {
+              type: "json_schema",
+              json_schema: { name: input.tool.name, schema: input.tool.input_schema },
+            },
+          },
+          ...(input.timeoutMs ? { timeoutMs: input.timeoutMs } : {}),
+          ...(input.signal ? { signal: input.signal } : {}),
+          ...(input.traceId !== undefined ? { traceId: input.traceId } : {}),
+        });
+      } catch (cause) {
+        throw this.classify(cause);
+      }
+      if (!response.ok) throw await this.httpError(response);
+      let body: { choices?: { message?: { content?: unknown }; finish_reason?: unknown }[] };
+      try {
+        body = (await response.json()) as typeof body;
+      } catch (cause) {
+        throw this.classify(cause);
+      }
+      const choice = body.choices?.[0];
+      const finish = typeof choice?.finish_reason === "string" ? choice.finish_reason : null;
+      let output: unknown;
+      if (typeof choice?.message?.content === "string") {
+        try {
+          output = JSON.parse(choice.message.content);
+        } catch {
+          output = undefined;
+        }
+      }
+      return { output, stopReason: finish === null ? null : (STOP_REASONS[finish] ?? finish) };
+    },
+  };
 
   /** GET /props n_ctx, else the configured contextWindow, else unknown; never fails (§19.3). */
   async contextWindow(
