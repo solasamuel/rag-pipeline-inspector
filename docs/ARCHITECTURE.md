@@ -1193,7 +1193,7 @@ interface AdapterCapabilities {
   embeddingDimensions?: number;
   queryEmbedding?: "inspector" | "remote";     // absent = "inspector"
   selection?: SelectionRule;                   // absent = "threshold"
-  budget?: { unit: "tokens"; default: number; min: number; max: number };
+  budget?: { unit: "tokens"; default: number; min: number; max: number }; // each 1..32 000; a profile clamps a larger max and refuses a larger min or default at connect
   stages?: StageDescriptor[];                  // candidate lists the adapter reports
 }
 

@@ -68,7 +68,7 @@ with a list of 0.
 | H-02 | Must   | `index_version`, changing whenever chunking, embeddings or indexed content change.           | Compare and history cannot tell two indexes apart. |
 | H-03 | Must   | `pipeline.keyword` and `pipeline.vector` with metric and limit. A limit is a whole number from 0; a stage with limit 0 is declared but not in use, as a keyword-only build reports `vector.limit` 0, and its list in the search response is empty. | Connect fails: the adapter builds its stage list from them. A negative or fractional limit fails at connect. |
 | H-04 | Must   | `pipeline.fusion` with `method`, `k`, `boosts` and the formula for `final`.                  | Connect fails.                                   |
-| H-05 | Must   | `pipeline.pack` with `strategy` (`greedy_skip` or `greedy_stop`), `overhead_tokens`, `default_budget`, `min_budget` and `max_budget`. See P-01. | Connect fails: the budget slider's range and the client-side packer read these. |
+| H-05 | Must   | `pipeline.pack` with `strategy` (`greedy_skip` or `greedy_stop`), `overhead_tokens`, `default_budget`, `min_budget` and `max_budget`. See P-01. `min_budget` and `default_budget` are at most 32 000, the inspector's budget limit. | Connect fails: the budget slider's range and the client-side packer read these. A `min_budget` or `default_budget` above 32 000 fails at connect; a larger `max_budget` is accepted and the slider stops at 32 000. |
 | H-06 | Should | `embedding_model` and `pipeline.pack.tokeniser`, for display.                                | Shown as unknown.                                |
 
 ## 3. Search request
@@ -111,7 +111,7 @@ with a list of 0.
 
 | Id   | Level | Requirement                                                                                    | If not met                                       |
 | ---- | ----- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| S-01 | Must  | Echo `query` verbatim and the budget actually used as `budget_tokens`.                         | Warning on the run.                              |
+| S-01 | Must  | Echo `query` verbatim and the budget actually used as `budget_tokens`, a whole number from 1 to 32 000. | A different budget: warning on the run. A `budget_tokens` outside 1 to 32 000: the run fails. |
 | S-02 | Must  | `keyword[]` with `chunk_id`, `rank` and `bm25`; `vector[]` with `chunk_id`, `rank` and `cosine`. Ranks are 1-based and dense within each list. | The run fails.                                   |
 | S-03 | Must  | `fused[]` contains every chunk in `keyword[]` ∪ `vector[]`, each once, with `rrf`, `link_boost` and `final`. | The run fails on a repeated or unknown id.       |
 | S-04 | Must  | `fused[]` sorted by `final` descending with a stated, deterministic tie-break (for example `chunk_id` ascending). | Warning; the adapter sorts.                      |

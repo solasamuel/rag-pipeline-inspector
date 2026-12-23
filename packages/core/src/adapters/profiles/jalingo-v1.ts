@@ -1,3 +1,4 @@
+import { LIMITS } from "@rpi/shared";
 import type { PackDropReason, StageHit } from "@rpi/shared";
 import { z } from "zod";
 import { RemoteProtocolError } from "./types";
@@ -9,6 +10,8 @@ import type { RemoteCandidate, RemoteHealth, RemotePipelineProfile } from "./typ
 const MAX_CANDIDATES = 200;
 const MAX_CHUNK_CHARS = 100_000;
 const PROFILE_ID = "jalingo-v1";
+/** The inspector's budget limit: every budget a run records is a whole number from 1 to this. */
+const BUDGET_MAX = LIMITS.budgetTokensMax;
 
 const finite = z.number().refine(Number.isFinite, "must be a finite number");
 const count = z.number().int().nonnegative();
@@ -50,7 +53,8 @@ const SearchSchema = z.object({
   api_version: z.string(),
   index_version: z.string().min(1),
   query: z.string(),
-  budget_tokens: count,
+  // Held to 1..BUDGET_MAX in parseSearch, with a message naming the range.
+  budget_tokens: finite,
   tokens_used: count,
   keyword: z.array(z.object({ chunk_id: id, rank: z.number().int().positive(), bm25: finite })),
   vector: z.array(z.object({ chunk_id: id, rank: z.number().int().positive(), cosine: finite })),
@@ -119,6 +123,23 @@ export const jalingoV1: RemotePipelineProfile = {
   parseHealth(json): RemoteHealth {
     const health = parse(HealthSchema, json);
     const { keyword, vector, fusion, pack } = health.pipeline;
+    // A run at the default or minimum budget must be one the inspector can record, so either
+    // above the limit fails here, at connect. A larger max only narrows the slider's range.
+    const over = (
+      [
+        ["min_budget", pack.min_budget],
+        ["default_budget", pack.default_budget],
+      ] as const
+    ).filter(([, value]) => value > BUDGET_MAX);
+    if (over.length > 0) {
+      const fields = over
+        .map(([field, value]) => `pipeline.pack.${field} (${value})`)
+        .join(" and ");
+      throw new RemoteProtocolError(
+        `The pipeline's ${fields} ${over.length > 1 ? "are" : "is"} above the inspector's budget limit of ${BUDGET_MAX} tokens`,
+        `Set ${over.map(([field]) => field).join(" and ")} to ${BUDGET_MAX} or less on the inspection API`,
+      );
+    }
     const engine = keyword.engine ? `${keyword.engine.toUpperCase()} ` : "";
     return {
       apiVersion: health.api_version,
@@ -151,7 +172,7 @@ export const jalingoV1: RemotePipelineProfile = {
         unit: "tokens",
         default: pack.default_budget,
         min: pack.min_budget,
-        max: pack.max_budget,
+        max: Math.min(pack.max_budget, BUDGET_MAX),
       },
       ...(health.embedding_model !== undefined ? { embeddingModel: health.embedding_model } : {}),
       ...(pack.tokeniser !== undefined ? { tokeniser: pack.tokeniser } : {}),
@@ -161,6 +182,13 @@ export const jalingoV1: RemotePipelineProfile = {
 
   parseSearch(json, warn) {
     const body = parse(SearchSchema, json);
+    const budget = body.budget_tokens;
+    if (!Number.isInteger(budget) || budget < 1 || budget > BUDGET_MAX) {
+      throw new RemoteProtocolError(
+        `The response's budget_tokens of ${budget} is not a whole number from 1 to ${BUDGET_MAX}`,
+        "The inspection API must echo the budget it packed to, within the range its health document declares",
+      );
+    }
 
     const fusedIds = body.fused.map((f) => f.chunk_id);
     const fusedSet = new Set(fusedIds);
