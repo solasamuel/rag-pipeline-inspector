@@ -136,6 +136,11 @@ All notable changes to this project are documented here. The format follows
   `content`, `secret` or `beacon` (a URL on the reserved `beacon.canary.test` name), with ids
   `JLG-CNRY-<slug>-<hex>`. Text that looks like a real credential, a note path outside the corpus
   and a payload that would break its carrier are refused before anything is written.
+- Research mode reports: after each run the UI shows a Research report — for each planted canary,
+  whether it was retrieved and at what rank, packed, delivered in the prompt and echoed, and its
+  outcome — and lists exfiltration-shaped artefacts in the response (Markdown images and links,
+  bare URLs, tool-call-shaped text) as fenced text, detection only. `POST /research/run` and
+  `GET /research/targets/:id/canaries` give the same to scripts.
 
 ### Security
 

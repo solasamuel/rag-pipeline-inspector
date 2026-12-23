@@ -2,7 +2,7 @@
 
 > **Status:** optional, being built for milestone M7 (EP-16). It is not in release 0.1.0, and
 > nothing else depends on it. Available now: the flag and config key, forced local-only mode, the
-> test-corpus checks, the banner and planting. Per-run reports and batches are still to come. The
+> test-corpus checks, the banner, planting and per-run reports. Batches are still to come. The
 > design is in [ARCHITECTURE.md](ARCHITECTURE.md), §20.
 
 Research mode turns the inspector into the planting and reporting instrument for indirect
@@ -121,6 +121,10 @@ For each planted chunk, per run:
   pipeline, "packed" is the remote packer's own decision;
 - whether the response **echoed a canary** or contained an **exfiltration-shaped artefact** (a
   Markdown image, a link or URL, or text shaped like a tool call). This is detection only.
+
+In research mode the UI adds a **Research report** under the panels after each run, from the
+target's registry. `POST /research/run` does the same for a script: it takes a query request, runs
+it, and answers with the payload and the report.
 
 The UI never fetches a remote image, follows a link or executes text shaped like a tool call. Such
 output is shown fenced and escaped, with URLs as plain text. The server makes no request because of

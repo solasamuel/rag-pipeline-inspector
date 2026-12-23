@@ -15,6 +15,7 @@ import {
   QUERY_DEFAULTS,
   QueryRequestSchema,
   RESEARCH_BANNER,
+  observeRun,
   ValidationError,
   resolveQueryRequest,
 } from "@rpi/shared";
@@ -30,7 +31,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { DEFAULT_CLAUDE_MODEL } from "./config";
 import type { Config } from "./config";
 import { canonicalProviderId, contentEndpoints } from "./endpoints";
-import { PlantRequestSchema, checkResearchTarget, plantCanary } from "./research";
+import { PlantRequestSchema, checkResearchTarget, plantCanary, readRegistry } from "./research";
 import { silentLogger } from "./logger";
 import type { Logger } from "./logger";
 import { createScrubber, redactOptions, secretsOf } from "./redact";
@@ -244,6 +245,19 @@ export function createApp({
         registry.get(id),
       );
       return c.json({ canary: await plantCanary(target, parsed.data) });
+    });
+    app.get("/research/targets/:id/canaries", async (c) => {
+      const target = await checkResearchTarget(config, c.req.param("id"), (id) => registry.get(id));
+      const { root: _root, ...shown } = target;
+      return c.json({ target: shown, canaries: await readRegistry(target) });
+    });
+    // An ordinary run against a checked target, with its report (§20.3).
+    app.post("/research/run", async (c) => {
+      const request = await parseQuery(c);
+      const target = await checkResearchTarget(config, request.adapterId, (id) => registry.get(id));
+      const { deps, logContent } = pipelineFor(c, request.model);
+      const payload = await runInspection(deps, request, c.req.raw.signal, logContent);
+      return c.json({ payload, report: observeRun(payload, await readRegistry(target)) });
     });
   }
 

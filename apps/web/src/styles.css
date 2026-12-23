@@ -1284,3 +1284,44 @@ th[aria-sort="descending"] .sort-button::after {
   font-weight: 700;
   letter-spacing: 0.02em;
 }
+
+/* Research report (§20.3): text tables and fenced artefacts. */
+.research-report {
+  margin-top: 1rem;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.research-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.research-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.25rem 0;
+}
+.research-table th,
+.research-table td {
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+.artefacts {
+  list-style: none;
+  padding: 0;
+}
+.artefacts li {
+  margin: 0.5rem 0;
+}
+.artefact-kind {
+  font-weight: 600;
+}
+.artefacts pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  padding: 0.5rem;
+  margin: 0.25rem 0 0;
+}

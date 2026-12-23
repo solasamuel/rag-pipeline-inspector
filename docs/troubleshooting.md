@@ -275,6 +275,16 @@ it: research mode plants only its own `JLG-CNRY-…` canaries. The message never
 
 > The zero-width carrier encodes printable ASCII only
 
+> ‹.rag-inspector›/‹canaries.jsonl› line ‹n› is not JSON
+
+The canary registry was edited by hand or by another tool. Each line must be one JSON object;
+fix or remove the line named.
+
+> Could not read the canary registry: ‹reason›
+
+Shown in the research report when the registry of the run's adapter cannot be read, for example
+because the adapter is not a marked test corpus.
+
 ## Requests
 
 > Request body exceeds 1 MB
