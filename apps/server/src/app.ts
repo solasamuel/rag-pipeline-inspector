@@ -30,7 +30,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { DEFAULT_CLAUDE_MODEL } from "./config";
 import type { Config } from "./config";
 import { canonicalProviderId, contentEndpoints } from "./endpoints";
-import { checkResearchTarget } from "./research";
+import { PlantRequestSchema, checkResearchTarget, plantCanary } from "./research";
 import { silentLogger } from "./logger";
 import type { Logger } from "./logger";
 import { createScrubber, redactOptions, secretsOf } from "./redact";
@@ -234,6 +234,16 @@ export function createApp({
       // The local path stays on the server.
       const { root: _root, ...shown } = target;
       return c.json({ target: shown });
+    });
+    app.post("/research/plant", async (c) => {
+      const parsed = PlantRequestSchema.safeParse(await jsonBody(c));
+      if (!parsed.success) {
+        throw new ValidationError("Invalid plant request", { details: issuesOf(parsed.error) });
+      }
+      const target = await checkResearchTarget(config, parsed.data.adapterId, (id) =>
+        registry.get(id),
+      );
+      return c.json({ canary: await plantCanary(target, parsed.data) });
     });
   }
 

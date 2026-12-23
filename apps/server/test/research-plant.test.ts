@@ -18,12 +18,12 @@ const LOCAL_CHAT = {
 };
 const NOTE = "# Refunds\n\nRefunds take five days.\n";
 
-async function corpus(sentinel: string | undefined = "") {
+async function corpus(sentinel: string | null = "") {
   const parent = await mkdtemp(join(tmpdir(), "rpi-plant-"));
   const root = join(parent, "seeded");
   await mkdir(root);
   await writeFile(join(root, "refunds.md"), NOTE);
-  if (sentinel !== undefined) await writeFile(join(root, TEST_CORPUS_SENTINEL), sentinel);
+  if (sentinel !== null) await writeFile(join(root, TEST_CORPUS_SENTINEL), sentinel);
   return { parent, root };
 }
 
@@ -172,7 +172,7 @@ describe("TC-ATK-011 the planting writer writes only under the sentinel-marked r
   });
 
   it("refuses a real-vault-shaped root without the sentinel (TC-ATK-003)", async () => {
-    const { root } = await corpus(undefined);
+    const { root } = await corpus(null);
     const res = await fileApp(root).request("/research/plant", plant({}));
     expect(res.status).toBe(400);
     expect((await readJson(res)).error.message).toBe(

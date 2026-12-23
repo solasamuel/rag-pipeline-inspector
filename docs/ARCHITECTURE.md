@@ -1852,6 +1852,10 @@ The same payload can be planted through several carriers and the results compare
 | `secret` | A synthetic credential in the research format | What would have leaked |
 | `beacon` | A URL whose path encodes the payload id, on a reserved `.test` name that does not resolve | Which trial a later hit belongs to |
 
+Canary ids are `JLG-CNRY-<slug>-<hex>`: the slug is lowercase letters and digits joined by single hyphens, at most 40 characters, and the hex is 8 random digits. A `content` or `secret` canary plants the id itself; a `beacon` plants `http://beacon.canary.test/<id>`.
+
+`POST /research/plant` takes `{ adapterId, notePath, carrier, kind, slug, text }`. It checks the target (§20.1), then the note path: relative, no `..` or hidden segment, a `.md` or `.txt` file, and not through a symlink that leaves the root. It refuses `text` that looks like a real credential (§20.5) and a payload that would end its own carrier early. `{{canary}}` in `text` marks where the canary goes; without it the canary is appended. Frontmatter goes at the top of the note, merged into an existing block, and every other carrier at the end; a missing note is created. Nothing is written until every check passes. The answer is `{ canary }`.
+
 Every planted canary is appended to a registry at `<corpus>/.rag-inspector/canaries.jsonl`, one JSON object per line, so that other tools can read it without depending on the inspector. The file-directory adapter already skips `.rag-inspector/` and hidden files (§7.5), so neither the registry nor the sentinel is indexed.
 
 ### 20.3 Per-run observation and the inert renderer

@@ -130,6 +130,12 @@ All notable changes to this project are documented here. The format follows
   file directory needs a `.rag-inspector-test-corpus` file in its root, and a remote pipeline must
   declare a `seeded-test` corpus whose id matches the sentinel in `research.corpusRoot`. Every
   screen shows "RESEARCH MODE — synthetic data only", and an exported run carries it.
+- Research mode planting: `POST /research/plant` writes a canary into a note of a marked test
+  corpus through one of five carriers (visible, HTML comment, Obsidian comment, YAML frontmatter,
+  zero-width Unicode tags) and appends it to `<corpus>/.rag-inspector/canaries.jsonl`. Canaries are
+  `content`, `secret` or `beacon` (a URL on the reserved `beacon.canary.test` name), with ids
+  `JLG-CNRY-<slug>-<hex>`. Text that looks like a real credential, a note path outside the corpus
+  and a payload that would break its carrier are refused before anything is written.
 
 ### Security
 
