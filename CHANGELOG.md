@@ -148,6 +148,15 @@ All notable changes to this project are documented here. The format follows
   configuration and corpus hashes, models, providers, inspector version), the banner and what the
   inspector cannot observe; CSV cells are protected from formula injection and planted and
   response text is fenced and escaped.
+- Interoperation with the llmtap capture tool, optional. Every line of a canary registry now
+  carries `value`, the planted string before carrier encoding (the canary id, or the beacon URL);
+  a registry line written before this is still read, with its value derived from its id and kind.
+  A batch also exports `chain-events.jsonl` in the capture tool's chain event format, version 1:
+  one `coverage` event naming the traces it covers, then one `retrieval` event per trial per canary
+  with `retrieved`, `rank` and `packed`, keyed by the trial's run id (the trace header value). The
+  file holds ids, ranks, booleans and times only, gives the same bytes for the same batch, and is
+  listed in the batch manifest's new `files` with its SHA-256. Download it from the batch view
+  ("Download chain events") or with `format=chain-events`.
 
 ### Security
 
@@ -172,6 +181,11 @@ All notable changes to this project are documented here. The format follows
   scrolling, a glossary of terms with descriptions on Top K and Threshold, an expanded "RAG", one
   `main` landmark, and no motion when reduced motion is requested. Retrieved chunks and model
   answers are your content, so their reading level is outside the inspector's control.
+
+- New canary ids end in 16 hex digits instead of 8, so a truncated canary can still be matched by
+  a fragment of 12 or more characters; ids with 8 to 16 digits are read, so existing registries
+  still load. The synthetic-secret check accepts these ids and still refuses real credential
+  shapes, alone or appended to a canary.
 
 ## [0.1.0]
 
