@@ -1,9 +1,14 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { LOCAL_WEB_URL, RESEARCH_WEB_URL } from "../../playwright.config";
 
 // Writes the PNGs under docs/images/ that the README and guides show. Run with
-// `pnpm docs:screenshots`; every server is in test mode, so the images are the same on each run.
+// `pnpm docs:screenshots`; every server is in test mode, so the images show the same data on each run;
+// only timings differ. The demo GIF also needs ffmpeg.
 const OUT = new URL("../../docs/images/", import.meta.url).pathname;
 const HUBBLE = "What value of the Hubble constant should I use?";
 const FLATS = "What exposure time should I use for flat fields?";
@@ -102,4 +107,67 @@ test("research mode: the banner, the report and a batch", async ({ page }) => {
   await report.getByRole("button", { name: "Download chain events" }).scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   await shoot(page, "research-batch");
+});
+
+const hasFfmpeg = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
+
+test("the README demo: diagnosing a threshold cut-off", async ({ browser, baseURL }) => {
+  test.skip(!hasFfmpeg, "ffmpeg is needed to turn the recording into docs/images/demo.gif");
+  const size = { width: 1440, height: 900 };
+  const dir = mkdtempSync(join(tmpdir(), "rpi-demo-"));
+  try {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: size,
+      recordVideo: { dir, size },
+      colorScheme: "light",
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const pause = (ms = 900) => page.waitForTimeout(ms);
+    await page.goto("/");
+    await pause();
+    await page.getByRole("textbox", { name: "Query" }).pressSequentially(FLATS, { delay: 25 });
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    const panel = chunks(page);
+    await expect(panel).toContainText("No chunk scored above the threshold.");
+    await pause(1500);
+    await panel.getByText(/^Below threshold/).click();
+    await pause(1800);
+    const slider = panel.getByRole("slider", { name: /threshold/i });
+    await slider.focus();
+    // Two steps of 0.05: 0.70 to 0.60, past the answer's 0.62.
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press("ArrowLeft");
+      await pause(700);
+    }
+    await expect(slider).toHaveValue("0.6");
+    await expect(region(page, /injected prompt/i).getByTestId("full-prompt")).toContainText("flat");
+    await pause(2200);
+    await page.getByRole("button", { name: "Re-run with these settings" }).click();
+    await expect(region(page, /^response$/i).getByText(/sentences attributed/)).toBeVisible();
+    await pause(2500);
+    const video = page.video()!;
+    await context.close();
+    const webm = join(dir, "demo.webm");
+    await video.saveAs(webm);
+    const ffmpeg = spawnSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-loglevel",
+        "error",
+        "-i",
+        webm,
+        "-vf",
+        // Flat UI colours: a 128-colour palette without dithering keeps the file small.
+        "fps=8,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
+        `${OUT}demo.gif`,
+      ],
+      { stdio: "inherit" },
+    );
+    expect(ffmpeg.status).toBe(0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

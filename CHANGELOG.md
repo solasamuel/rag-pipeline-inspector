@@ -187,8 +187,11 @@ All notable changes to this project are documented here. The format follows
   still load. The synthetic-secret check accepts these ids and still refuses real credential
   shapes, alone or appended to a canary.
 - The README and the remote pipeline, OpenAI-compatible provider and research mode guides show
-  screenshots of the views they describe. `pnpm docs:screenshots` retakes them from the app in test
-  mode, so they need no keys and come out the same each time.
+  screenshots of the views they describe, and the README's demo is re-recorded in the current UI.
+  `pnpm docs:screenshots` retakes them all from the app in test mode, so they need no keys and show
+  the same data each time; only timings differ. The demo GIF needs `ffmpeg`.
+- The README describes generation with a local model, the views added since release 0.1.0 and the
+  outbound request policy.
 
 ### Fixed
 
