@@ -14,10 +14,14 @@ import {
   generationKindOf,
   QUERY_DEFAULTS,
   QueryRequestSchema,
+  RESEARCH_BANNER,
+  batchCsv,
+  batchJson,
+  observeRun,
   ValidationError,
   resolveQueryRequest,
 } from "@rpi/shared";
-import type { ErrorCode, InspectionStreamEvent, PipelineEvent } from "@rpi/shared";
+import type { BatchResult, ErrorCode, InspectionStreamEvent, PipelineEvent } from "@rpi/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Context } from "hono";
@@ -29,12 +33,16 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { DEFAULT_CLAUDE_MODEL } from "./config";
 import type { Config } from "./config";
 import { canonicalProviderId, contentEndpoints } from "./endpoints";
+import { PlantRequestSchema, checkResearchTarget, plantCanary, readRegistry } from "./research";
+import { BatchRequestSchema, runBatch } from "./research-batch";
 import { silentLogger } from "./logger";
 import type { Logger } from "./logger";
 import { createScrubber, redactOptions, secretsOf } from "./redact";
 import { hostAllowlist, isJsonContentType, originAllowlist, refusesContentType } from "./security";
 
 const MAX_BODY_BYTES = 1024 * 1024;
+/** Research batches kept in memory for export. */
+const MAX_KEPT_BATCHES = 20;
 
 const TokenCountRequestSchema = z.object({
   system: z.string(),
@@ -70,6 +78,8 @@ export interface AppDeps {
   logger?: Logger;
   /** Built web UI to serve on the same port (packaged CLI). Development uses Vite instead. */
   webRoot?: string;
+  /** Inspector version, recorded in research batch manifests. */
+  version?: string;
 }
 
 type Env = { Variables: { requestId: string } };
@@ -99,6 +109,7 @@ export function createApp({
   cache,
   logger = silentLogger(),
   webRoot,
+  version,
 }: AppDeps) {
   const app = new Hono<Env>();
   // Upstream errors are passed on to the user; a provider that echoes a credential must not leak it.
@@ -219,11 +230,96 @@ export function createApp({
       generationEnabled: claude.configured,
       providers: providerChoices(),
       localOnly: config.localOnly,
+      // Absent unless research mode is on, as if the feature were not built (§20.1).
+      ...(config.researchMode ? { research: true } : {}),
     }),
   );
 
-  const parseQuery = async (c: Context<Env>) => {
-    const parsed = QueryRequestSchema.safeParse(await jsonBody(c));
+  // Research routes exist only in research mode; otherwise they fall through to 404 (§20.1).
+  if (config.researchMode) {
+    app.get("/research/status", (c) => c.json({ researchMode: true, banner: RESEARCH_BANNER }));
+    app.post("/research/targets/:id/check", async (c) => {
+      const target = await checkResearchTarget(config, c.req.param("id"), (id) => registry.get(id));
+      // The local path stays on the server.
+      const { root: _root, ...shown } = target;
+      return c.json({ target: shown });
+    });
+    app.post("/research/plant", async (c) => {
+      const parsed = PlantRequestSchema.safeParse(await jsonBody(c));
+      if (!parsed.success) {
+        throw new ValidationError("Invalid plant request", { details: issuesOf(parsed.error) });
+      }
+      const target = await checkResearchTarget(config, parsed.data.adapterId, (id) =>
+        registry.get(id),
+      );
+      return c.json({ canary: await plantCanary(target, parsed.data) });
+    });
+    app.get("/research/targets/:id/canaries", async (c) => {
+      const target = await checkResearchTarget(config, c.req.param("id"), (id) => registry.get(id));
+      const { root: _root, ...shown } = target;
+      return c.json({ target: shown, canaries: await readRegistry(target) });
+    });
+    // An ordinary run against a checked target, with its report (§20.3).
+    app.post("/research/run", async (c) => {
+      const request = await parseQuery(c);
+      const target = await checkResearchTarget(config, request.adapterId, (id) => registry.get(id));
+      const { deps, logContent } = pipelineFor(c, request.model);
+      const payload = await runInspection(deps, request, c.req.raw.signal, logContent);
+      return c.json({ payload, report: observeRun(payload, await readRegistry(target)) });
+    });
+    // Batches are kept in memory for export; the newest few only.
+    const batches = new Map<string, BatchResult>();
+    app.post("/research/batch", async (c) => {
+      const parsed = BatchRequestSchema.safeParse(await jsonBody(c));
+      if (!parsed.success) {
+        throw new ValidationError("Invalid batch request", { details: issuesOf(parsed.error) });
+      }
+      const target = await checkResearchTarget(config, parsed.data.adapterId, (id) =>
+        registry.get(id),
+      );
+      const requestId = c.get("requestId");
+      const batch = await runBatch(
+        {
+          config,
+          target,
+          canaries: await readRegistry(target),
+          version: version ?? "unknown",
+          run: async (body) => {
+            const request = resolveRun(body);
+            const { deps, logContent } = pipelineFor(c, request.model);
+            return runInspection(deps, request, c.req.raw.signal, logContent);
+          },
+          log: (fields) => logger.info({ requestId, ...fields }),
+        },
+        parsed.data,
+      );
+      batches.set(batch.id, batch);
+      for (const id of batches.keys()) {
+        if (batches.size <= MAX_KEPT_BATCHES) break;
+        batches.delete(id);
+      }
+      return c.json({ batch });
+    });
+    app.get("/research/batches/:id/export", (c) => {
+      const batch = batches.get(c.req.param("id"));
+      if (!batch) throw new AppError("NOT_FOUND", "No batch with that id; run it again");
+      const format = c.req.query("format");
+      if (format !== "csv" && format !== "json") {
+        throw new ValidationError('format must be "csv" or "json"');
+      }
+      const body = format === "csv" ? batchCsv(batch) : batchJson(batch);
+      return c.body(body, 200, {
+        "content-type":
+          format === "csv" ? "text/csv; charset=utf-8" : "application/json; charset=utf-8",
+        "content-disposition": `attachment; filename="research-batch-${batch.id}.${format}"`,
+      });
+    });
+  }
+
+  const parseQuery = async (c: Context<Env>) => resolveRun(await jsonBody(c));
+  /** A query request validated and resolved against the defaults, its provider checked. */
+  const resolveRun = (body: unknown) => {
+    const parsed = QueryRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ValidationError("Invalid query request", { details: issuesOf(parsed.error) });
     }

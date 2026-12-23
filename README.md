@@ -92,15 +92,16 @@ rag-pipeline-inspector
 
 Then open <http://127.0.0.1:3333>. Options:
 
-| Option            | Meaning                                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `--port <n>`      | Port to listen on (default `3333`)                                                                                             |
-| `--host <name>`   | Address to bind (default `127.0.0.1`)                                                                                          |
-| `--config <path>` | Config file (default `./rag-inspector.config.json`)                                                                            |
-| `--allow-remote`  | Allow binding to a non-loopback address — anyone who can reach it can query your stores                                        |
-| `--local-only`    | Local-only mode: refuse every public endpoint, so nothing is sent to a hosted API (see [configuration](docs/configuration.md)) |
-| `--version`       | Print the version                                                                                                              |
-| `--help`          | Show all options and environment variables                                                                                     |
+| Option            | Meaning                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `--port <n>`      | Port to listen on (default `3333`)                                                                                              |
+| `--host <name>`   | Address to bind (default `127.0.0.1`)                                                                                           |
+| `--config <path>` | Config file (default `./rag-inspector.config.json`)                                                                             |
+| `--allow-remote`  | Allow binding to a non-loopback address — anyone who can reach it can query your stores                                         |
+| `--local-only`    | Local-only mode: refuse every public endpoint, so nothing is sent to a hosted API (see [configuration](docs/configuration.md))  |
+| `--research`      | Research mode, with `research.enabled: true` in the config file; forces local-only (see [research mode](docs/research-mode.md)) |
+| `--version`       | Print the version                                                                                                               |
+| `--help`          | Show all options and environment variables                                                                                      |
 
 ## Security
 

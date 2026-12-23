@@ -1,4 +1,4 @@
-import { InspectionPayloadSchema, READABLE_SCHEMA_VERSIONS } from "@rpi/shared";
+import { InspectionPayloadSchema, READABLE_SCHEMA_VERSIONS, RESEARCH_BANNER } from "@rpi/shared";
 import type { InspectionPayload } from "@rpi/shared";
 
 /** Exports are a few hundred KB; anything this large is not one. */
@@ -15,14 +15,28 @@ export function exportFileName(date: Date): string {
   return `rag-inspection-${d}-${t}.json`;
 }
 
-/** Starts a download of the payload as JSON. Payloads never contain API keys (ARCHITECTURE §12.2). */
-export function downloadInspection(payload: InspectionPayload, now = new Date()) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+/**
+ * Starts a download of the payload as JSON. Payloads never contain API keys (ARCHITECTURE §12.2).
+ * In research mode the banner is written into the file (§20.1); importing ignores it.
+ */
+export function downloadInspection(
+  payload: InspectionPayload,
+  now = new Date(),
+  { research = false }: { research?: boolean } = {},
+) {
+  const body = research ? { ...payload, research: RESEARCH_BANNER } : payload;
+  downloadBlob(
+    new Blob([JSON.stringify(body, null, 2)], { type: "application/json" }),
+    exportFileName(now),
   );
+}
+
+/** Saves a blob under a file name through a temporary link. */
+export function downloadBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = exportFileName(now);
+  link.download = fileName;
   link.click();
   URL.revokeObjectURL(url);
 }

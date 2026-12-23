@@ -109,13 +109,15 @@ export function contentEndpoints(config: ParsedConfig, model = config.model): Co
 }
 
 /** The start-up message for a public endpoint under local-only mode. */
-export function localOnlyProblem(endpoint: ContentEndpoint): string {
+export function localOnlyProblem(endpoint: ContentEndpoint, research = false): string {
+  // Research mode forces local-only on (§20.1), so the message says why it is on.
+  const why = research ? "research mode turns localOnly on" : "localOnly is on";
   switch (endpoint.role) {
     case "generation":
-      return `localOnly is on, but the generation provider ${endpoint.id} is a public endpoint (${endpoint.where})`;
+      return `${why}, but the generation provider ${endpoint.id} is a public endpoint (${endpoint.where})`;
     case "retrieval":
-      return `localOnly is on, but adapter "${endpoint.id}" sends content to ${endpoint.where}, a public endpoint`;
+      return `${why}, but adapter "${endpoint.id}" sends content to ${endpoint.where}, a public endpoint`;
     case "embeddings":
-      return `localOnly is on, but adapter "${endpoint.id}" embeds with ${endpoint.where}, a public endpoint`;
+      return `${why}, but adapter "${endpoint.id}" embeds with ${endpoint.where}, a public endpoint`;
   }
 }

@@ -18,3 +18,4 @@ export * from "./template-lint";
 export * from "./stream";
 export * from "./chunk-diff";
 export * from "./provider";
+export * from "./research";

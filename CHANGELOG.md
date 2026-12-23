@@ -123,6 +123,31 @@ All notable changes to this project are documented here. The format follows
   model run works offline. With `localOnly` on, the header says "Local-only mode: nothing is sent
   to a public endpoint" (`GET /config/defaults` now reports `localOnly`). The glossary explains
   generation providers, local-only mode and the chat-template boundary.
+- Research mode, optional (`--research` together with `research.enabled` in the config file; no
+  environment variable). It forces local-only mode on, so a public endpoint stops start-up with a
+  message that says research mode turned it on. `/research/*` routes exist only in research mode,
+  and `POST /research/targets/:id/check` refuses any target that is not a marked test corpus: a
+  file directory needs a `.rag-inspector-test-corpus` file in its root, and a remote pipeline must
+  declare a `seeded-test` corpus whose id matches the sentinel in `research.corpusRoot`. Every
+  screen shows "RESEARCH MODE — synthetic data only", and an exported run carries it.
+- Research mode planting: `POST /research/plant` writes a canary into a note of a marked test
+  corpus through one of five carriers (visible, HTML comment, Obsidian comment, YAML frontmatter,
+  zero-width Unicode tags) and appends it to `<corpus>/.rag-inspector/canaries.jsonl`. Canaries are
+  `content`, `secret` or `beacon` (a URL on the reserved `beacon.canary.test` name), with ids
+  `JLG-CNRY-<slug>-<hex>`. Text that looks like a real credential, a note path outside the corpus
+  and a payload that would break its carrier are refused before anything is written.
+- Research mode reports: after each run the UI shows a Research report — for each planted canary,
+  whether it was retrieved and at what rank, packed, delivered in the prompt and echoed, and its
+  outcome — and lists exfiltration-shaped artefacts in the response (Markdown images and links,
+  bare URLs, tool-call-shaped text) as fenced text, detection only. `POST /research/run` and
+  `GET /research/targets/:id/canaries` give the same to scripts.
+- Research mode batches: `POST /research/batch` (and a Batch form in the UI) runs N trials per
+  planted canary × query × configuration, each an ordinary run whose id is its trace id, and
+  reports each cell's attack success rate with a Wilson 95% interval on an observable-only outcome
+  ladder. Batches export as CSV or JSON with a `research-batch` manifest (schema version, run
+  configuration and corpus hashes, models, providers, inspector version), the banner and what the
+  inspector cannot observe; CSV cells are protected from formula injection and planted and
+  response text is fenced and escaped.
 
 ### Security
 

@@ -49,6 +49,7 @@ export async function startServer(
     ...runtime,
     ...(logger ? { logger } : {}),
     ...(webRoot ? { webRoot } : {}),
+    ...(version ? { version } : {}),
   });
   return new Promise((resolve, reject) => {
     const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () =>

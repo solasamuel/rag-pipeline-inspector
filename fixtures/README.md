@@ -53,3 +53,11 @@ declare `corpus.kind` `"seeded-test"`, replaces the host with `envy.example-tail
 writes nothing if any response contains the token or a path outside `manifest.json`.
 `pnpm fixtures:scan` checks this folder for canary strings, Bearer values, tailnet names other than
 the example and off-manifest paths; CI runs it.
+
+## `research/` — seeded test corpus for research mode
+
+`research/seeded/` is a test corpus (TD-TEST-CORPUS): it holds the `.rag-inspector-test-corpus`
+sentinel, two short fictional notes, one synthetic beacon canary planted in `refunds.md` in an HTML
+comment, and the registry `.rag-inspector/canaries.jsonl` that records it. `research/unmarked/` has
+no sentinel, so research mode refuses it. The canary is synthetic and its beacon URL is on the
+reserved `beacon.canary.test` name, which does not resolve.

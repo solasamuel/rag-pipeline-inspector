@@ -1,5 +1,6 @@
 import type { AddressInfo } from "node:net";
 import type { ServerType } from "@hono/node-server";
+import { RESEARCH_BANNER } from "@rpi/shared";
 import { ConfigError, loadConfig } from "./config";
 import { createLogger } from "./logger";
 import { canonicalProviderId, contentEndpoints } from "./endpoints";
@@ -18,6 +19,8 @@ Options:
                     can query your vector stores.
   --local-only      Refuse every public endpoint: nothing is sent to a hosted API
                     (env RPI_LOCAL_ONLY)
+  --research        Research mode, with research.enabled in the config file; forces
+                    --local-only (no environment variable)
   --version         Print the version
   --help            Show this help
 
@@ -105,6 +108,7 @@ export async function main({
         `Local-only mode is on: generation ${canonicalProviderId(config.model)} (${generation?.endpointClass ?? "public"}); nothing is sent to a public endpoint`,
       );
     }
+    if (config.researchMode) out(`Research mode is on: ${RESEARCH_BANNER}`);
     return { server };
   } catch (error) {
     if (error instanceof ConfigError) {
