@@ -131,6 +131,8 @@ with their token counts; the first one over the budget is marked "next in line" 
 The histogram shows the relative fused scores with each bar marked packed, mixed or dropped; it has
 no threshold marker, because a budget decides.
 
+![Panel 1 on a remote pipeline at a 600-token budget: under Dropped by the packer, Over budget, chunk #3 notes/calibration.md, badged Keyword #2 · Vector #4, needs 443 tokens and is marked next in line, needing 173 more tokens](../images/remote-budget.png)
+
 If the inspector's packer does not reproduce the remote packer's result for a run, the preview is
 labelled "approximate" and the run carries a warning. The packed set shown for the executed budget
 is always the remote side's own.
@@ -164,10 +166,14 @@ Each chunk is badged with the lists that found it ("Keyword #3 · Vector #11"), 
 only" or "Vector only". Those are often the interesting ones: an exact term the vector search
 missed, or a paraphrase the keyword search missed.
 
+![The Provenance table of a dropped chunk, facilities/site.md, marked Keyword only: keyword rank 1 with BM25 −9.400, lower is better; not in the vector top 20; RRF 0.0164 with no link boost; 60 tokens, dropped because it did not fit the budget](../images/remote-provenance.png)
+
 The **Stage table** under the chunks lists every candidate against keyword rank, BM25, vector rank,
 cosine, RRF, boost, final, fused rank, tokens and decision, with a summary line of counts. Sort it
 by any column; a chunk absent from a list sorts last either way. When Panel 1 is too narrow for
 eleven columns, each chunk is shown as a block of labelled values instead.
+
+![The stage table sorted by keyword rank, shown as blocks of labelled values: the wind-limit chunk is keyword #1 but absent from the vector list, fused rank 7, and dropped over budget; the dome-operations chunk below it is keyword #2 and vector #1](../images/remote-stage-table.png)
 
 ## Comparing
 
