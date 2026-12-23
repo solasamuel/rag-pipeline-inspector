@@ -11,7 +11,7 @@ import {
   SupabaseAdapter,
   createEmbeddingProvider,
 } from "@rpi/core";
-import { createFakeRemotePipeline } from "@rpi/testing";
+import { createFakeOpenAiChat, createFakeRemotePipeline } from "@rpi/testing";
 import type { EmbeddingProvider, OpenAiChatSettings, VectorStoreAdapter } from "@rpi/core";
 import type { AdapterConfig } from "@rpi/shared";
 import type { Config } from "./config";
@@ -130,6 +130,19 @@ export function createRuntime(
   });
 
   const chat = config.generationProviders["openai-chat"];
+  // Test mode answers an openai-chat provider from the in-process fake, offline; its /props
+  // reports the configured contextWindow so a journey can reach the window (§19.7).
+  const chatFetch =
+    overrides.openaiChatFetch ??
+    (config.testMode && chat
+      ? createFakeOpenAiChat({
+          nCtx: chat.contextWindow ?? 4096,
+          script: {
+            deltas: ["This answer comes ", "from the local test model."],
+            structured: { attributions: [] },
+          },
+        }).fetch
+      : undefined);
   const openaiChat: OpenAiChatSettings | undefined = chat && {
     baseURL: chat.baseURL,
     timeoutMs: chat.timeoutMs,
@@ -140,7 +153,7 @@ export function createRuntime(
     privateHosts: config.privateHosts,
     insecureHttpHosts: config.insecureHttpHosts,
     ...(overrides.version ? { version: overrides.version } : {}),
-    ...(overrides.openaiChatFetch ? { fetch: overrides.openaiChatFetch } : {}),
+    ...(chatFetch ? { fetch: chatFetch } : {}),
   };
 
   return { registry, claude, cache, ...(openaiChat ? { openaiChat } : {}) };

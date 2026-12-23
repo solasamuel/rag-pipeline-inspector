@@ -245,6 +245,11 @@ export function App({ api }: { api: ApiClient }) {
             onCancel={cancel}
           />
         )}
+        {defaults?.localOnly && (
+          <p className="local-only" role="status" aria-label="Local-only mode">
+            Local-only mode: nothing is sent to a public endpoint
+          </p>
+        )}
         <div className="header-actions">
           <button type="button" aria-pressed={comparing} onClick={() => setComparing((on) => !on)}>
             Compare

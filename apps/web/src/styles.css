@@ -1245,3 +1245,27 @@ th[aria-sort="descending"] .sort-button::after {
     overflow-x: visible;
   }
 }
+
+/* Local-only mode indicator (§19.8): text, not colour alone. */
+.local-only {
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  font-weight: 600;
+}
+.pass2-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pass2-toggle input[type="checkbox"] {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.token-figure {
+  margin: 0.2rem 0;
+}

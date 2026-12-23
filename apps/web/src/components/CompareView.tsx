@@ -149,7 +149,7 @@ function ConfigFields({
         Generation provider
         <input
           aria-label="Generation provider"
-          aria-describedby={`${helpId}-provider`}
+          aria-describedby={`${helpId}-provider ${helpId}-provider-term`}
           list={`${helpId}-providers`}
           spellCheck={false}
           autoComplete="off"
@@ -162,6 +162,7 @@ function ConfigFields({
             <option key={p} value={p} />
           ))}
         </datalist>
+        <TermHelp id={`${helpId}-provider-term`} term="Generation provider" />
         <span id={`${helpId}-provider`} className="field-help">
           A provider id such as claude:claude-sonnet-5-5 or openai-chat:‹model›; empty uses the
           server's default.
