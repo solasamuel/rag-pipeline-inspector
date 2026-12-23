@@ -57,11 +57,16 @@ works but warns or loses a feature.
 The numbers in the example are placeholders except the limits of 20, `k` of 60 and the default
 budget of 600.
 
+A build that does not use one of the lists still declares the stage, with limit 0. The inspector
+accepts it at connect and in every run, and describes the pipeline by the stages in use: a
+keyword-only build is shown as keyword-only retrieval with no vector list, not as hybrid retrieval
+with a list of 0.
+
 | Id   | Level  | Requirement                                                                                   | If not met                                       |
 | ---- | ------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | H-01 | Must   | `api_version` as `"major.minor"`. The adapter pins the major.                                | Connect fails.                                   |
 | H-02 | Must   | `index_version`, changing whenever chunking, embeddings or indexed content change.           | Compare and history cannot tell two indexes apart. |
-| H-03 | Must   | `pipeline.keyword` and `pipeline.vector` with metric and limit.                              | Connect fails: the adapter builds its stage list from them. |
+| H-03 | Must   | `pipeline.keyword` and `pipeline.vector` with metric and limit. A limit is a whole number from 0; a stage with limit 0 is declared but not in use, as a keyword-only build reports `vector.limit` 0, and its list in the search response is empty. | Connect fails: the adapter builds its stage list from them. A negative or fractional limit fails at connect. |
 | H-04 | Must   | `pipeline.fusion` with `method`, `k`, `boosts` and the formula for `final`.                  | Connect fails.                                   |
 | H-05 | Must   | `pipeline.pack` with `strategy` (`greedy_skip` or `greedy_stop`), `overhead_tokens`, `default_budget`, `min_budget` and `max_budget`. See P-01. | Connect fails: the budget slider's range and the client-side packer read these. |
 | H-06 | Should | `embedding_model` and `pipeline.pack.tokeniser`, for display.                                | Shown as unknown.                                |
