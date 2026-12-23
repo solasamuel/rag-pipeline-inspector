@@ -2,6 +2,8 @@ node_modules/
 dist/
 coverage/
 .rag-inspector/
+# The seeded test corpus's registry is fixture data (TD-TEST-CORPUS).
+!fixtures/research/seeded/.rag-inspector/
 .env
 .env.*
 !.env.example
