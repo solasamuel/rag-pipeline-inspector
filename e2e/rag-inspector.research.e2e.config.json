@@ -1,0 +1,15 @@
+{
+  "model": "openai-chat:test-model",
+  "generationProviders": {
+    "openai-chat": { "baseURL": "http://127.0.0.1:7070/v1" }
+  },
+  "research": { "enabled": true },
+  "adapters": [
+    {
+      "id": "seeded",
+      "kind": "file-directory",
+      "options": { "root": "../fixtures/research/seeded" },
+      "embeddingProvider": "fake:256"
+    }
+  ]
+}

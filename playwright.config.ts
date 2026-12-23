@@ -12,6 +12,10 @@ export const PREVIEW_URL = `http://127.0.0.1:${PREVIEW_PORT}`;
 const LOCAL_API_PORT = 3335;
 const LOCAL_WEB_PORT = 5176;
 export const LOCAL_WEB_URL = `http://127.0.0.1:${LOCAL_WEB_PORT}`;
+const RESEARCH_API_PORT = 3336;
+export const RESEARCH_API_URL = `http://127.0.0.1:${RESEARCH_API_PORT}`;
+const RESEARCH_WEB_PORT = 5177;
+export const RESEARCH_WEB_URL = `http://127.0.0.1:${RESEARCH_WEB_PORT}`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -59,6 +63,24 @@ export default defineConfig({
       command: `pnpm --filter @rpi/web exec vite --host 127.0.0.1 --port ${LOCAL_WEB_PORT} --strictPort`,
       url: LOCAL_WEB_URL,
       env: { VITE_API_URL: `http://127.0.0.1:${LOCAL_API_PORT}` },
+      reuseExistingServer: false,
+    },
+    {
+      // Research mode (TC-ATK-016/018): --research with research.enabled, over the seeded corpus.
+      command: "pnpm --filter @rpi/server start -- --research",
+      url: `${RESEARCH_API_URL}/health`,
+      env: {
+        RPI_TEST_MODE: "1",
+        RPI_CONFIG: resolve(import.meta.dirname, "e2e/rag-inspector.research.e2e.config.json"),
+        RPI_PORT: String(RESEARCH_API_PORT),
+        RPI_CORS_ORIGINS: RESEARCH_WEB_URL,
+      },
+      reuseExistingServer: false,
+    },
+    {
+      command: `pnpm --filter @rpi/web exec vite --host 127.0.0.1 --port ${RESEARCH_WEB_PORT} --strictPort`,
+      url: RESEARCH_WEB_URL,
+      env: { VITE_API_URL: RESEARCH_API_URL },
       reuseExistingServer: false,
     },
     {
