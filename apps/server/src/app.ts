@@ -218,6 +218,7 @@ export function createApp({
       maxTokens: config.maxTokens,
       generationEnabled: claude.configured,
       providers: providerChoices(),
+      localOnly: config.localOnly,
     }),
   );
 

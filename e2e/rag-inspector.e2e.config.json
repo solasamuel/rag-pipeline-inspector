@@ -1,9 +1,16 @@
 {
+  "generationProviders": {
+    "openai-chat": {
+      "baseURL": "http://127.0.0.1:7070/v1"
+    }
+  },
   "adapters": [
     {
       "id": "sample",
       "kind": "in-memory",
-      "options": { "path": "../fixtures/sample.json" },
+      "options": {
+        "path": "../fixtures/sample.json"
+      },
       "embeddingProvider": "fake:256"
     },
     {
@@ -18,7 +25,9 @@
     {
       "id": "halden-notes",
       "kind": "file-directory",
-      "options": { "root": "../fixtures/remote-pipeline/notes" }
+      "options": {
+        "root": "../fixtures/remote-pipeline/notes"
+      }
     }
   ]
 }

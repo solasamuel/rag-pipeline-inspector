@@ -84,6 +84,21 @@ export const GLOSSARY: { term: string; definition: string }[] = [
       "Candidates the pipeline left out, with the reason: over the budget, a duplicate, filtered, or another reason it gives.",
   },
   {
+    term: "Generation provider",
+    definition:
+      "The model server that writes the answer: Claude, or an OpenAI-compatible server such as a local llama-server, chosen by an id like openai-chat:qwen3.5-4b.",
+  },
+  {
+    term: "Local-only mode",
+    definition:
+      "A server setting that refuses every public endpoint, so no query, chunk, prompt or answer leaves your own machine or network.",
+  },
+  {
+    term: "Chat-template boundary",
+    definition:
+      "Where the inspector's view stops: it sends the messages as JSON, and the server applies its own chat template to turn them into tokens the inspector never sees.",
+  },
+  {
     term: "JSON",
     definition: "JavaScript Object Notation: the text file format used to export and import a run.",
   },

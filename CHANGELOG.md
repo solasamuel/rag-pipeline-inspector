@@ -119,6 +119,10 @@ All notable changes to this project are documented here. The format follows
   shows the provider that generated it. With two providers, the view says "Same prompt on both
   sides — only the generator differs" when the server built identical prompts from the same index,
   and otherwise says the pair is not a comparison of the generators alone.
+- Test mode answers a configured `openai-chat` provider from an in-process fake server, so a local
+  model run works offline. With `localOnly` on, the header says "Local-only mode: nothing is sent
+  to a public endpoint" (`GET /config/defaults` now reports `localOnly`). The glossary explains
+  generation providers, local-only mode and the chat-template boundary.
 
 ### Security
 

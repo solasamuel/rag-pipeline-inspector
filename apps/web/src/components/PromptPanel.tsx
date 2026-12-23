@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { findPromptConflicts, generationKindOf, generationProviderOf } from "@rpi/shared";
 import type { InspectionPayload, PromptPayload, PromptSection } from "@rpi/shared";
+import { TermHelp } from "./Glossary";
 import { TokenBreakdown } from "./TokenBreakdown";
 import type { ExactCount } from "./TokenBreakdown";
 
@@ -163,9 +164,16 @@ export function PromptPanel({
             <p className="field-help">Built by the inspector from the packed chunks</p>
           )}
           {chatTemplate && (
-            <p className="field-help" data-note="chat-template">
+            <p
+              className="field-help"
+              data-note="chat-template"
+              role="note"
+              aria-label="Chat-template boundary"
+              aria-describedby="chat-template-help"
+            >
               This is the JSON sent to the server. The server applies its own chat template before
               tokenising; the inspector does not see the final token string.
+              <TermHelp id="chat-template-help" term="Chat-template boundary" />
             </p>
           )}
           <div className="panel-toolbar">
