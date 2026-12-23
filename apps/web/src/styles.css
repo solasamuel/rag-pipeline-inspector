@@ -252,9 +252,12 @@ button.danger {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* Scrolls only when something below the panels, such as the research report, needs room. */
+  overflow-y: auto;
 }
 .panels {
-  flex: 1;
+  /* Each panel at least 28rem tall, plus this block's own padding. */
+  flex: 1 0 calc(28rem + 1.75rem);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
@@ -290,6 +293,7 @@ button.danger {
 }
 .chunk-header {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
   font-size: 0.85rem;
@@ -301,7 +305,9 @@ button.danger {
 .source {
   font-family: ui-monospace, monospace;
   overflow-wrap: anywhere;
-  flex: 1;
+  /* Room for a path before badges and counts move to the next line. */
+  flex: 1 1 auto;
+  min-width: 12ch;
 }
 .score {
   display: inline-flex;
@@ -883,6 +889,13 @@ mark.conflict {
 .compare-config input {
   width: 5rem;
 }
+.compare-config .compare-provider {
+  flex-basis: 100%;
+}
+.compare-config .compare-provider input {
+  width: 100%;
+  max-width: 40ch;
+}
 .compare-template {
   flex-basis: 100%;
 }
@@ -1287,7 +1300,9 @@ th[aria-sort="descending"] .sort-button::after {
 
 /* Research report (§20.3): text tables and fenced artefacts. */
 .research-report {
-  margin-top: 1rem;
+  flex: none;
+  overflow: visible;
+  margin: 1rem 1rem 1rem;
 }
 .table-scroll {
   overflow-x: auto;

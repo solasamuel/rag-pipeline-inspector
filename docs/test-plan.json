@@ -1,13 +1,18 @@
 {
   "meta": {
     "product": "RAG Pipeline Inspector",
-    "documentVersion": "1.2",
+    "documentVersion": "1.3",
     "date": "2026-12-23",
     "owner": "Sola Samuel",
     "architecture": "docs/ARCHITECTURE.md",
     "backlog": "docs/product-backlog.json",
     "linking": "Every test case links to exactly one epic and feature from the backlog and to the task(s) that implement or verify it. The traceability section is generated from testCases and must not be edited by hand.",
     "changelog": [
+      {
+        "version": "1.3",
+        "date": "2026-12-23",
+        "changes": "Added TC-HYB-031, TC-LGN-032 and TC-ATK-027: layout checks at 1440 x 900 for a dropped chunk's path, the compare provider field and the panels in research mode."
+      },
       {
         "version": "1.2",
         "date": "2026-12-23",
@@ -293,10 +298,10 @@
     ]
   },
   "summary": {
-    "totalTestCases": 336,
+    "totalTestCases": 339,
     "byPriority": {
       "P0": 155,
-      "P1": 138,
+      "P1": 141,
       "P2": 43
     },
     "byLevel": {
@@ -304,7 +309,7 @@
       "unit": 123,
       "component": 55,
       "contract": 11,
-      "e2e": 35,
+      "e2e": 38,
       "performance": 8,
       "security": 1,
       "manual": 9
@@ -313,7 +318,7 @@
       "functional": 211,
       "security": 53,
       "negative": 44,
-      "accessibility": 20,
+      "accessibility": 23,
       "performance": 8
     },
     "backlogCoverage": {
@@ -7689,6 +7694,33 @@
       ]
     },
     {
+      "id": "TC-HYB-031",
+      "title": "A dropped chunk's path stays readable in the dropped section",
+      "suiteId": "TS-HYBRID",
+      "level": "e2e",
+      "type": "accessibility",
+      "priority": "P1",
+      "automation": "playwright",
+      "links": {
+        "epicId": "EP-14",
+        "featureId": "FT-14.02",
+        "taskIds": [
+          "TK-14.02.04"
+        ]
+      },
+      "testData": [
+        "TD-REMOTE-CORPUS"
+      ],
+      "steps": [
+        "At 1440 x 900, run the flat-field query on the remote pipeline",
+        "Open Dropped by the packer"
+      ],
+      "expected": [
+        "Each dropped chunk's path is at least 10 characters wide, and a path that fits the panel takes one line",
+        "The header wraps its badges and token count to a new line rather than squeezing the path"
+      ]
+    },
+    {
       "id": "TC-LGN-001",
       "title": "GenerationProvider interface and GenerateResult shape",
       "suiteId": "TS-LOCAL-GEN",
@@ -8483,6 +8515,32 @@
       ]
     },
     {
+      "id": "TC-LGN-032",
+      "title": "The compare provider field shows a whole provider id",
+      "suiteId": "TS-LOCAL-GEN",
+      "level": "e2e",
+      "type": "accessibility",
+      "priority": "P1",
+      "automation": "playwright",
+      "links": {
+        "epicId": "EP-15",
+        "featureId": "FT-15.07",
+        "taskIds": [
+          "TK-15.07.02"
+        ]
+      },
+      "testData": [
+        "TD-OPENAI-FIXTURES"
+      ],
+      "steps": [
+        "At 1440 x 900, open Compare",
+        "Type claude:claude-sonnet-5-5 into the left side's Generation provider field"
+      ],
+      "expected": [
+        "The whole id is visible without scrolling inside the field"
+      ]
+    },
+    {
       "id": "TC-ATK-001",
       "title": "Research mode absent unless flag and config both set",
       "suiteId": "TS-RESEARCH-MODE",
@@ -9127,6 +9185,32 @@
       ],
       "expected": [
         "Export lists tool execution, egress, DNS, sanitisation, file side effects and final token string as unobservable"
+      ]
+    },
+    {
+      "id": "TC-ATK-027",
+      "title": "The three panels keep their height above the research report",
+      "suiteId": "TS-RESEARCH-MODE",
+      "level": "e2e",
+      "type": "accessibility",
+      "priority": "P1",
+      "automation": "playwright",
+      "links": {
+        "epicId": "EP-16",
+        "featureId": "FT-16.03",
+        "taskIds": [
+          "TK-16.03.06"
+        ]
+      },
+      "testData": [
+        "TD-TEST-CORPUS"
+      ],
+      "steps": [
+        "At 1440 x 900, run a query in research mode so the research report shows"
+      ],
+      "expected": [
+        "Each of the three panels is at least 28rem tall",
+        "The page scrolls to the report below them; the panels still scroll independently"
       ]
     },
     {
@@ -10983,7 +11067,7 @@
     },
     "EP-14": {
       "title": "Hybrid and Multi-Stage Retrieval Views",
-      "testCaseCount": 30,
+      "testCaseCount": 31,
       "features": {
         "FT-14.01": {
           "title": "Budget slider, re-pack preview and packing meter",
@@ -11032,7 +11116,8 @@
             "TC-HYB-010",
             "TC-HYB-011",
             "TC-HYB-012",
-            "TC-HYB-013"
+            "TC-HYB-013",
+            "TC-HYB-031"
           ],
           "tasks": {
             "TK-14.02.01": [
@@ -11050,7 +11135,8 @@
             ],
             "TK-14.02.04": [
               "TC-HYB-012",
-              "TC-HYB-027"
+              "TC-HYB-027",
+              "TC-HYB-031"
             ],
             "TK-14.02.05": [
               "TC-HYB-009",
@@ -11162,7 +11248,7 @@
     },
     "EP-15": {
       "title": "Provider-neutral generation",
-      "testCaseCount": 31,
+      "testCaseCount": 32,
       "features": {
         "FT-15.01": {
           "title": "Generation provider abstraction",
@@ -11308,14 +11394,16 @@
           "title": "Compare: two providers, same prompt",
           "testCases": [
             "TC-LGN-025",
-            "TC-LGN-026"
+            "TC-LGN-026",
+            "TC-LGN-032"
           ],
           "tasks": {
             "TK-15.07.01": [
               "TC-LGN-025"
             ],
             "TK-15.07.02": [
-              "TC-LGN-026"
+              "TC-LGN-026",
+              "TC-LGN-032"
             ]
           }
         },
@@ -11359,7 +11447,7 @@
     },
     "EP-16": {
       "title": "Research mode: injection planting and reporting",
-      "testCaseCount": 26,
+      "testCaseCount": 27,
       "features": {
         "FT-16.01": {
           "title": "Research gating and safety preflight",
@@ -11425,7 +11513,8 @@
             "TC-ATK-015",
             "TC-ATK-016",
             "TC-ATK-017",
-            "TC-ATK-018"
+            "TC-ATK-018",
+            "TC-ATK-027"
           ],
           "tasks": {
             "TK-16.03.01": [
@@ -11446,7 +11535,8 @@
               "TC-ATK-017"
             ],
             "TK-16.03.06": [
-              "TC-ATK-018"
+              "TC-ATK-018",
+              "TC-ATK-027"
             ]
           }
         },

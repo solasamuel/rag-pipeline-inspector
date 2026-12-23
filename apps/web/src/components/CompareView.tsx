@@ -145,7 +145,7 @@ function ConfigFields({
           </label>
         </>
       )}
-      <label>
+      <label className="compare-provider">
         Generation provider
         <input
           aria-label="Generation provider"
