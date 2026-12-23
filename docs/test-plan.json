@@ -1,13 +1,18 @@
 {
   "meta": {
     "product": "RAG Pipeline Inspector",
-    "documentVersion": "1.4",
+    "documentVersion": "1.5",
     "date": "2026-12-23",
     "owner": "Sola Samuel",
     "architecture": "docs/ARCHITECTURE.md",
     "backlog": "docs/product-backlog.json",
     "linking": "Every test case links to exactly one epic and feature from the backlog and to the task(s) that implement or verify it. The traceability section is generated from testCases and must not be edited by hand.",
     "changelog": [
+      {
+        "version": "1.5",
+        "date": "2026-12-23",
+        "changes": "Added TC-RMT-065 and TC-RMT-066: the health document's budgets and a search response's budget_tokens are held to the inspector's budget limit of 32 000 tokens at the profile, so no value it accepts fails the payload schema later."
+      },
       {
         "version": "1.4",
         "date": "2026-12-23",
@@ -303,15 +308,15 @@
     ]
   },
   "summary": {
-    "totalTestCases": 344,
+    "totalTestCases": 346,
     "byPriority": {
       "P0": 155,
-      "P1": 146,
+      "P1": 148,
       "P2": 43
     },
     "byLevel": {
       "integration": 95,
-      "unit": 125,
+      "unit": 127,
       "component": 57,
       "contract": 11,
       "e2e": 38,
@@ -322,7 +327,7 @@
     "byType": {
       "functional": 215,
       "security": 53,
-      "negative": 45,
+      "negative": 47,
       "accessibility": 23,
       "performance": 8
     },
@@ -6981,6 +6986,62 @@
       ]
     },
     {
+      "id": "TC-RMT-065",
+      "title": "Health budgets above the inspector's budget limit are clamped or refused at connect",
+      "suiteId": "TS-REMOTE",
+      "level": "unit",
+      "type": "negative",
+      "priority": "P1",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-13",
+        "featureId": "FT-13.06",
+        "taskIds": [
+          "TK-13.06.02",
+          "TK-13.06.03",
+          "TK-13.06.06"
+        ]
+      },
+      "testData": [
+        "TD-REMOTE-CORPUS"
+      ],
+      "steps": [
+        "Connect to a pipeline whose max_budget is 50 000, then run at the default and ask for 32 050",
+        "Connect to one whose default_budget is 40 000, and to one whose min_budget is 40 000"
+      ],
+      "expected": [
+        "Connect succeeds with a budget range ending at 32 000; the capabilities validate against AdapterCapabilitiesSchema",
+        "The run at the default validates against InspectionPayloadSchema; 32 050 is refused before any request, naming the range up to 32 000",
+        "Both others fail at connect with ADAPTER_CONNECT_FAILED naming the field and the limit of 32 000"
+      ]
+    },
+    {
+      "id": "TC-RMT-066",
+      "title": "A search response's budget_tokens outside 1 to 32 000 fails at the profile",
+      "suiteId": "TS-REMOTE",
+      "level": "unit",
+      "type": "negative",
+      "priority": "P1",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-13",
+        "featureId": "FT-13.06",
+        "taskIds": [
+          "TK-13.06.04",
+          "TK-13.06.06"
+        ]
+      },
+      "testData": [
+        "TD-REMOTE-CORPUS"
+      ],
+      "steps": [
+        "Search while the response's budget_tokens is rewritten to 0, to 32 001 and to 1.5"
+      ],
+      "expected": [
+        "Each run fails with RETRIEVAL_FAILED naming budget_tokens and the range 1 to 32 000, not with a payload that fails the schema"
+      ]
+    },
+    {
       "id": "TC-HYB-001",
       "title": "Budget preview: executed prompt at the executed budget, rebuilt prompt otherwise",
       "suiteId": "TS-HYBRID",
@@ -10858,7 +10919,7 @@
     },
     "EP-13": {
       "title": "Remote Retrieval Pipeline Adapter",
-      "testCaseCount": 64,
+      "testCaseCount": 66,
       "features": {
         "FT-13.01": {
           "title": "Adapter contract extensions for remote pipelines",
@@ -11042,7 +11103,9 @@
             "TC-RMT-037",
             "TC-RMT-038",
             "TC-RMT-039",
-            "TC-RMT-063"
+            "TC-RMT-063",
+            "TC-RMT-065",
+            "TC-RMT-066"
           ],
           "tasks": {
             "TK-13.06.01": [
@@ -11052,11 +11115,13 @@
               "TC-RMT-032",
               "TC-RMT-033",
               "TC-RMT-036",
-              "TC-RMT-063"
+              "TC-RMT-063",
+              "TC-RMT-065"
             ],
             "TK-13.06.03": [
               "TC-RMT-031",
-              "TC-RMT-032"
+              "TC-RMT-032",
+              "TC-RMT-065"
             ],
             "TK-13.06.04": [
               "TC-RMT-033",
@@ -11064,7 +11129,8 @@
               "TC-RMT-035",
               "TC-RMT-036",
               "TC-RMT-038",
-              "TC-RMT-039"
+              "TC-RMT-039",
+              "TC-RMT-066"
             ],
             "TK-13.06.05": [
               "TC-RMT-037",
@@ -11077,7 +11143,9 @@
               "TC-RMT-035",
               "TC-RMT-037",
               "TC-RMT-039",
-              "TC-RMT-063"
+              "TC-RMT-063",
+              "TC-RMT-065",
+              "TC-RMT-066"
             ]
           }
         },
