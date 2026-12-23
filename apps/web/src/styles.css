@@ -1269,3 +1269,18 @@ th[aria-sort="descending"] .sort-button::after {
 .token-figure {
   margin: 0.2rem 0;
 }
+
+/* Research mode banner (§20.1): text in a landmark, not colour alone. */
+.research-banner {
+  border: 3px solid var(--text);
+  background: var(--notice-bg);
+  color: var(--text);
+  padding: 0.5rem 1rem;
+  margin: 0 0 0.75rem;
+  text-align: center;
+}
+.research-banner p {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}

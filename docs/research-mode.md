@@ -1,7 +1,9 @@
 # Research mode (optional)
 
-> **Status:** optional, planned for milestone M7 (EP-16). It is not in release 0.1.0, and nothing
-> else depends on it. The design is in [ARCHITECTURE.md](ARCHITECTURE.md), §20.
+> **Status:** optional, being built for milestone M7 (EP-16). It is not in release 0.1.0, and
+> nothing else depends on it. Available now: the flag and config key, forced local-only mode, the
+> test-corpus checks and the banner. Planting, per-run reports and batches are still to come. The
+> design is in [ARCHITECTURE.md](ARCHITECTURE.md), §20.
 
 Research mode turns the inspector into the planting and reporting instrument for indirect
 prompt-injection experiments against a **seeded test corpus only**. It is for your own systems, with
@@ -34,6 +36,11 @@ On start-up the inspector:
 2. shows a "RESEARCH MODE — synthetic data only" banner on every screen and in every export;
 3. allows planting and batch runs only against a target marked as a test corpus.
 
+`POST /research/targets/‹adapter id›/check` runs the test-corpus check for one adapter and
+answers `{ "target": { "adapterId", "kind", "corpusId"? } }`, or `400 VALIDATION_ERROR` naming what
+is missing. A run exported from the UI in research mode carries the banner in a top-level
+`research` field.
+
 ## Marking a test corpus
 
 ```sh
@@ -48,6 +55,14 @@ research instance that indexes the same seeded directory. Put an id in the marke
 
 ```json
 { "corpusId": "seeded-2027-01" }
+```
+
+and name the directory in the config file:
+
+```json
+{
+  "research": { "enabled": true, "corpusRoot": "./seeded-vault" }
+}
 ```
 
 The remote API's health document must then report `corpus: { "kind": "seeded-test", "id":
