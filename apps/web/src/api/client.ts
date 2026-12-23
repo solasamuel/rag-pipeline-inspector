@@ -206,23 +206,46 @@ export function createApiClient({
         ...(signal ? { signal } : {}),
       });
       let payload: InspectionPayload | undefined;
-      let failure: ApiError | undefined;
+      // An error from handling an event (the server's error event, an invalid payload, the
+      // caller's handler) is the run's outcome; only a body that stops early is an interruption.
+      let failure: { error: unknown } | undefined;
+      let ending = false;
       const parser = createSseParser(({ event, data }) => {
         if (payload || failure) return;
-        const parsed = { event, data: JSON.parse(data) } as InspectionStreamEvent;
-        if (parsed.event === "error") {
-          const { code, message, hint, requestId } = parsed.data.error;
-          failure = new ApiError({
-            status: response.status,
-            code,
-            message,
-            ...(hint ? { hint } : {}),
-            ...(requestId ? { requestId } : {}),
-          });
+        let parsed: InspectionStreamEvent;
+        try {
+          parsed = { event, data: JSON.parse(data) } as InspectionStreamEvent;
+        } catch {
+          // An unterminated event at the end of the body was cut off: STREAM_INTERRUPTED below.
+          if (ending) return;
+          failure = {
+            error: new ApiError({
+              status: response.status,
+              code: "INVALID_RESPONSE",
+              message: `The "${event}" event of the inspection stream is not JSON`,
+            }),
+          };
           return;
         }
-        if (parsed.event === "done") payload = checked(parsed.data.payload);
-        onEvent(parsed);
+        if (parsed.event === "error") {
+          const { code, message, hint, requestId } = parsed.data.error;
+          failure = {
+            error: new ApiError({
+              status: response.status,
+              code,
+              message,
+              ...(hint ? { hint } : {}),
+              ...(requestId ? { requestId } : {}),
+            }),
+          };
+          return;
+        }
+        try {
+          if (parsed.event === "done") payload = checked(parsed.data.payload);
+          onEvent(parsed);
+        } catch (error) {
+          failure = { error };
+        }
       });
       const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
       try {
@@ -231,11 +254,13 @@ export function createApiClient({
           if (done) break;
           parser.push(value);
         }
+        ending = true;
         parser.end();
       } catch (error) {
+        // The body failed while being read: an interruption, unless the caller aborted.
         if (isAbort(error) || signal?.aborted) throw error;
       }
-      if (failure) throw failure;
+      if (failure) throw failure.error;
       if (!payload) {
         throw new ApiError({
           status: response.status,
