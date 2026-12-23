@@ -95,20 +95,25 @@ describe("TC-LGN-027 fake chat server answers chat, tokenize and props offline",
         },
       }),
     );
-    const body = await res.json();
+    const body = (await res.json()) as {
+      object: string;
+      choices: { message: { content: string } }[];
+    };
     expect(body.object).toBe("chat.completion");
-    expect(JSON.parse(body.choices[0].message.content)).toEqual({ attributions: [] });
+    expect(JSON.parse(body.choices[0]!.message.content)).toEqual({ attributions: [] });
   });
 
   it("answers /tokenize with one id per token and /props with n_ctx", async () => {
     fake = createFakeOpenAiChat({ nCtx: 8192 });
     const base = await fake.listen();
-    const tokens = await (
+    const tokens = (await (
       await fetch(`${base}/tokenize`, post({ content: "one two three", with_pieces: false }))
-    ).json();
+    ).json()) as { tokens: unknown[] };
     expect(tokens.tokens).toHaveLength(3);
     expect(tokens.tokens.every((t: unknown) => Number.isInteger(t))).toBe(true);
-    const props = await (await fetch(`${base}/props`)).json();
+    const props = (await (await fetch(`${base}/props`)).json()) as {
+      default_generation_settings: { n_ctx: number };
+    };
     expect(props.default_generation_settings.n_ctx).toBe(8192);
   });
 
