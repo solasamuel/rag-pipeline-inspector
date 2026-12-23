@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { QUERY_DEFAULTS, buildPreview, detectDrift } from "@rpi/shared";
+import { QUERY_DEFAULTS, RESEARCH_BANNER, buildPreview, detectDrift } from "@rpi/shared";
 import type { ChunkOrdering, ClientSettings, InspectionPayload, QueryRequest } from "@rpi/shared";
 import type { AdapterSummary, AttributionOptions } from "@rpi/shared";
 import type { ApiClient, ServerDefaults } from "./api/client";
@@ -227,6 +227,11 @@ export function App({ api }: { api: ApiClient }) {
         void importFile(file);
       }}
     >
+      {defaults?.research && (
+        <section className="research-banner" aria-label="Research mode">
+          <p>{RESEARCH_BANNER}</p>
+        </section>
+      )}
       <header className="app-header">
         <h1>
           <abbr title="Retrieval-augmented generation">RAG</abbr> Pipeline Inspector
@@ -306,7 +311,7 @@ export function App({ api }: { api: ApiClient }) {
             query={payload.query}
             remoteIndex={Boolean(payload.metadata.pipeline)}
             onDownload={() => {
-              downloadInspection(payload);
+              downloadInspection(payload, new Date(), { research: defaults?.research === true });
               setExporting(false);
             }}
             onCancel={() => setExporting(false)}

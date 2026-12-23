@@ -14,6 +14,7 @@ import {
   generationKindOf,
   QUERY_DEFAULTS,
   QueryRequestSchema,
+  RESEARCH_BANNER,
   ValidationError,
   resolveQueryRequest,
 } from "@rpi/shared";
@@ -29,6 +30,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { DEFAULT_CLAUDE_MODEL } from "./config";
 import type { Config } from "./config";
 import { canonicalProviderId, contentEndpoints } from "./endpoints";
+import { checkResearchTarget } from "./research";
 import { silentLogger } from "./logger";
 import type { Logger } from "./logger";
 import { createScrubber, redactOptions, secretsOf } from "./redact";
@@ -219,8 +221,21 @@ export function createApp({
       generationEnabled: claude.configured,
       providers: providerChoices(),
       localOnly: config.localOnly,
+      // Absent unless research mode is on, as if the feature were not built (§20.1).
+      ...(config.researchMode ? { research: true } : {}),
     }),
   );
+
+  // Research routes exist only in research mode; otherwise they fall through to 404 (§20.1).
+  if (config.researchMode) {
+    app.get("/research/status", (c) => c.json({ researchMode: true, banner: RESEARCH_BANNER }));
+    app.post("/research/targets/:id/check", async (c) => {
+      const target = await checkResearchTarget(config, c.req.param("id"), (id) => registry.get(id));
+      // The local path stays on the server.
+      const { root: _root, ...shown } = target;
+      return c.json({ target: shown });
+    });
+  }
 
   const parseQuery = async (c: Context<Env>) => {
     const parsed = QueryRequestSchema.safeParse(await jsonBody(c));

@@ -217,13 +217,13 @@ The key is too short for the inspector to mask in logs and errors. Use the serve
 
 ## Local-only mode
 
-> localOnly is on, but the generation provider ‹id› is a public endpoint (‹where›)
+> ‹localOnly is on›, but the generation provider ‹id› is a public endpoint (‹where›)
 
-> localOnly is on, but adapter "‹id›" sends content to ‹host›, a public endpoint
+> ‹localOnly is on›, but adapter "‹id›" sends content to ‹host›, a public endpoint
 
-> localOnly is on, but adapter "‹id›" embeds with ‹provider›, a public endpoint
+> ‹localOnly is on›, but adapter "‹id›" embeds with ‹provider›, a public endpoint
 
-Start-up stops because an endpoint that would receive your content is not loopback or private.
+In research mode these begin "research mode turns localOnly on" instead. Start-up stops because an endpoint that would receive your content is not loopback or private.
 Point it at a local or private address, or, for a host name on your own network such as a tailnet
 name, list it in `privateHosts`. Claude and Voyage are always public.
 
@@ -231,6 +231,33 @@ name, list it in `privateHosts`. Claude and Voyage are always public.
 
 Shown with `LOCAL_ONLY_VIOLATION` when a run or token count names a public provider, for example a
 Claude model, while local-only mode is on. Choose the local provider.
+
+## Research mode
+
+> --research is set, but research.enabled is not true in the config file: research mode is off
+
+Research mode needs the flag and `"research": { "enabled": true }` in the config file. There is no
+environment variable for it.
+
+> Adapter "‹id›" is not a marked test corpus: ‹.rag-inspector-test-corpus› is missing from ‹where›
+
+The target directory has no `.rag-inspector-test-corpus` file: the adapter's `root` for a file
+directory adapter, `research.corpusRoot` for a remote pipeline (where the file must also hold a
+`corpusId`). Planting and batches run only against a marked test corpus, never a real vault.
+
+> ‹.rag-inspector-test-corpus› must be empty or JSON like { "corpusId": "…" }
+
+> Adapter "‹id›": research.corpusRoot is not set; a remote-pipeline target needs the local seeded directory it indexes
+
+> Adapter "‹id›": the remote instance does not declare a seeded test corpus
+
+> Adapter "‹id›": the remote instance declares corpus "‹remote id›", but the local sentinel holds "‹local id›"
+
+A remote pipeline is a research target only when its health document reports
+`corpus: { "kind": "seeded-test", "id": … }` with the id in the local sentinel file. Point the
+adapter at the research instance that indexes the seeded directory, or fix the id.
+
+> Adapter "‹id›" (‹kind›) cannot be a research target: only file-directory and remote-pipeline adapters can
 
 ## Requests
 

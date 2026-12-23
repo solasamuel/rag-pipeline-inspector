@@ -459,7 +459,7 @@ Error codes: `VALIDATION_ERROR`, `ADAPTER_NOT_FOUND`, `ADAPTER_CONNECT_FAILED`, 
 
 M6 adds two codes: `ORIGIN_NOT_ALLOWED` (403, an `Origin` header that is neither same-origin nor in `corsOrigins`) and `LOCAL_ONLY_VIOLATION` (403, a request that would send content to a public endpoint under local-only mode, §12.8.3). `POST` routes also require `Content-Type: application/json`; anything else is `415 VALIDATION_ERROR` before the body is parsed (§12.2, D-25). A `POST` with no body, such as `/adapters/:id/connect`, needs no `Content-Type`. Remote pipelines add no codes and no routes (D-26).
 
-Research mode (§20, optional) adds routes under `/research/*`. They are registered only when research mode is on and are `404 NOT_FOUND` otherwise.
+Research mode (§20, optional) adds routes under `/research/*`. They are registered only when research mode is on and are `404 NOT_FOUND` otherwise; `GET /config/defaults` then also carries `research: true`. They add no error codes: a refused target is `400 VALIDATION_ERROR` (§20.1).
 
 ---
 
@@ -1812,6 +1812,15 @@ On entering research mode:
 | Remote-pipeline adapter | The health document reports `corpus: { kind: "seeded-test", id }` and the id equals the one in the local sentinel file | Never through the remote API, which is read-only. The remote instance indexes the same seeded directory. |
 
 Any other target is refused with a message naming what is missing. Research routes sit behind the same `Host`, `Origin` and `Content-Type` checks as every other route (§12.2).
+
+The sentinel file is empty, or JSON like `{ "corpusId": "seeded-2027-01" }`. A remote-pipeline target has no local root of its own, so the config file names the seeded directory it indexes as `research.corpusRoot`; planting for that target writes there.
+
+| Route | Answer |
+|---|---|
+| `GET /research/status` | `{ researchMode: true, banner }` |
+| `POST /research/targets/:id/check` | `{ target: { adapterId, kind, corpusId? } }`, or `400 VALIDATION_ERROR` naming what is missing. A file-directory target is checked from its configuration without connecting; a remote target is connected and only its health document is read. The local path is not returned. |
+
+A run exported from the UI in research mode carries the banner as a top-level `research` string; importing ignores it.
 
 ### 20.2 Payload and canary planting
 

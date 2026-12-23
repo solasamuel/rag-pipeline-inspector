@@ -123,6 +123,13 @@ All notable changes to this project are documented here. The format follows
   model run works offline. With `localOnly` on, the header says "Local-only mode: nothing is sent
   to a public endpoint" (`GET /config/defaults` now reports `localOnly`). The glossary explains
   generation providers, local-only mode and the chat-template boundary.
+- Research mode, optional (`--research` together with `research.enabled` in the config file; no
+  environment variable). It forces local-only mode on, so a public endpoint stops start-up with a
+  message that says research mode turned it on. `/research/*` routes exist only in research mode,
+  and `POST /research/targets/:id/check` refuses any target that is not a marked test corpus: a
+  file directory needs a `.rag-inspector-test-corpus` file in its root, and a remote pipeline must
+  declare a `seeded-test` corpus whose id matches the sentinel in `research.corpusRoot`. Every
+  screen shows "RESEARCH MODE — synthetic data only", and an exported run carries it.
 
 ### Security
 

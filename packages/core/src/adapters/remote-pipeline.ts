@@ -136,6 +136,11 @@ export class RemotePipelineAdapter implements VectorStoreAdapter {
     this.name = `Remote pipeline (${profile.id})`;
   }
 
+  /** The corpus the connected instance declares in its health document, if any (§20.1). */
+  declaredCorpus(): { kind: string; id: string } | undefined {
+    return this.connection?.health.corpus;
+  }
+
   capabilities(): AdapterCapabilities {
     const health = this.connection?.health;
     return {

@@ -67,6 +67,17 @@ export const ConfigSchema = z.object({
   openaiChatApiKey: z.string().min(1).optional(),
   /** Local-only mode: no content to a public endpoint (§12.8.3). */
   localOnly: z.boolean().default(false),
+  /**
+   * Research mode (§20): on only with `--research` as well; no environment variable. `corpusRoot`
+   * is the local seeded directory a remote-pipeline target indexes.
+   */
+  research: z
+    .object({
+      enabled: z.boolean().default(false),
+      corpusRoot: z.string().min(1).optional(),
+    })
+    .strict()
+    .default({ enabled: false }),
   timeouts: TimeoutsSchema.prefault({}),
   adapters: z
     .array(AdapterConfigSchema.extend({ options: AdapterConfigSchema.shape.options.default({}) }))
@@ -95,6 +106,8 @@ export type Config = z.infer<typeof ConfigSchema> & {
   adapterSecrets?: Readonly<Record<string, string>>;
   /** Why an adapter has no credential: the variable is unset or too short. Never holds a value. */
   adapterSecretProblems?: Readonly<Record<string, string>>;
+  /** True only with both `--research` and `research.enabled` (§20.1). */
+  researchMode?: boolean;
 };
 
 export class ConfigError extends Error {
@@ -180,6 +193,7 @@ function cliLayer(argv: string[]) {
         config: { type: "string" },
         "allow-remote": { type: "boolean" },
         "local-only": { type: "boolean" },
+        research: { type: "boolean" },
       },
     }));
   } catch (error) {
@@ -188,6 +202,7 @@ function cliLayer(argv: string[]) {
   }
   return {
     configPath: values.config,
+    research: values.research === true,
     layer: compact({
       port: values.port,
       host: values.host,
@@ -246,15 +261,27 @@ export function loadConfig({
   };
   const parsed = ConfigSchema.safeParse(merged);
   if (!parsed.success) throw invalid(parsed.error.issues);
-  const adapterIssues = checkAdapterOptions(parsed.data);
+  // Research mode needs the flag and the config file key together, and forces local-only (§20.1).
+  const researchMode = cli.research && parsed.data.research.enabled;
+  if (researchMode) parsed.data.localOnly = true;
+  const adapterIssues = checkAdapterOptions(parsed.data, researchMode);
   if (adapterIssues.length) throw invalid(adapterIssues);
 
-  const config: Config = { ...parsed.data, baseDir: file.found ? dirname(path) : cwd };
+  const config: Config = {
+    ...parsed.data,
+    baseDir: file.found ? dirname(path) : cwd,
+    researchMode,
+  };
   const secrets = resolveAdapterSecrets(config.adapters, env);
   if (config.adapters.length === 0)
     config.adapters = DEFAULT_ADAPTERS.map((a) => ({ ...a, options: { path: samplePath } }));
 
   const warnings: string[] = [];
+  if (cli.research && !researchMode) {
+    warnings.push(
+      "--research is set, but research.enabled is not true in the config file: research mode is off",
+    );
+  }
   // Test mode uses an offline Claude transport, so no key is needed.
   if (!config.anthropicApiKey && !config.testMode) {
     warnings.push(
@@ -277,7 +304,10 @@ export function loadConfig({
  * Kind-specific option checks that depend on other settings, with defaults filled in place.
  * Today only `remote-pipeline` has them (ARCHITECTURE §18.2).
  */
-function checkAdapterOptions(config: z.infer<typeof ConfigSchema>): z.core.$ZodIssue[] {
+function checkAdapterOptions(
+  config: z.infer<typeof ConfigSchema>,
+  researchMode = false,
+): z.core.$ZodIssue[] {
   const issues: z.core.$ZodIssue[] = [...checkGenerationProviders(config)];
   if (config.localOnly) {
     for (const endpoint of contentEndpoints(config)) {
@@ -285,7 +315,7 @@ function checkAdapterOptions(config: z.infer<typeof ConfigSchema>): z.core.$ZodI
       issues.push({
         code: "custom",
         path: endpoint.path,
-        message: localOnlyProblem(endpoint),
+        message: localOnlyProblem(endpoint, researchMode),
         input: undefined,
       });
     }

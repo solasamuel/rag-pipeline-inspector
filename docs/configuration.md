@@ -6,7 +6,8 @@ Settings come from four places. Later ones in this list override earlier ones:
 2. `rag-inspector.config.json` in the directory you start from, or the file named by `--config` /
    `RPI_CONFIG`
 3. Environment variables
-4. Command-line flags (`--port`, `--host`, `--config`, `--allow-remote`, `--local-only`)
+4. Command-line flags (`--port`, `--host`, `--config`, `--allow-remote`, `--local-only`,
+   `--research`)
 
 The configuration is checked at startup. A mistake stops the server with a message naming the key:
 
@@ -52,6 +53,7 @@ cache directory) are resolved against the config file's directory.
 | `timeouts`         | `{ searchMs: 15000, generationMs: 120000, attributionMs: 60000 }` | Per-stage timeouts in milliseconds.                       |
 | `corsOrigins`      | `["http://localhost:5173", "http://127.0.0.1:5173"]` | Browser origins allowed to call the API (the development UI).          |
 | `localOnly`        | `false`                                          | Local-only mode: refuse every public endpoint — generation, embeddings, remote pipelines and vector stores (below). |
+| `research`         | `{ "enabled": false }`                           | Optional [research mode](research-mode.md): on only with `enabled: true` **and** the `--research` flag, which also forces `localOnly` on. `corpusRoot` is the local seeded directory a `remote-pipeline` research target indexes. No environment variable sets it. |
 | `privateHosts`     | `[]`                                             | Host names to treat as private, for example a tailnet name. Loopback and private IP addresses are recognised without being listed. The inspector never looks a name up to decide. |
 | `insecureHttpHosts` | `[]`                                            | Hosts that may be called over plain `http:` although they are not loopback. Every run that uses one carries a warning. |
 | `logLevel`         | `info`                                           | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.            |
@@ -93,6 +95,9 @@ nothing is sent. `GET /health` reports `localOnly`, the active generation provid
 (loopback, private or public) of each endpoint that receives content, never its URL, and the server
 prints a line at startup when the mode is on. The mode does not change the address the inspector
 binds to.
+
+Research mode turns local-only mode on, whatever `localOnly` says, and its start-up messages say
+"research mode turns localOnly on" instead of "localOnly is on".
 
 ## Embedding providers
 
@@ -136,6 +141,9 @@ comparable, and a different dimension count fails with a dimension mismatch.
 | the variable an adapter's `tokenEnv` names | A remote pipeline's bearer token, for example `JALINGO_INSPECT_TOKEN` |
 | `NODE_EXTRA_CA_CERTS`        | Node's own variable: a private certificate authority for HTTPS endpoints |
 
+Research mode has no environment variable. That is deliberate: it takes the `--research` flag and
+the config file's `research.enabled` together.
+
 ## Logs
 
 The server writes one JSON object per line to stdout:
@@ -155,8 +163,8 @@ Configured secret values never appear in logs, even inside an upstream error mes
 Nothing in this section is in release 0.1.0. It lists the settings that the OpenAI-compatible
 generation provider and research mode will add, so that the guides can refer to one place. When
 each feature is built, its rows move into the tables above; the remote pipeline adapter's settings
-and the generation provider's `model` ids, `generationProviders`, key and local-only mode already
-have. The design is in
+and the generation provider's `model` ids, `generationProviders`, key and local-only mode, and
+research mode's `research` key and `--research` flag, already have. The design is in
 [ARCHITECTURE.md](ARCHITECTURE.md), §12.8 and §18–§20.
 
 Guides: [remote pipeline adapter](adapters/remote-pipeline.md),
@@ -169,7 +177,6 @@ Guides: [remote pipeline adapter](adapters/remote-pipeline.md),
 | Key                   | Default | Meaning                                                                              |
 | --------------------- | ------- | ------------------------------------------------------------------------------------ |
 | `attributionModel`    | unchanged for Claude | Also accepts a provider id. With a non-Claude `model` it defaults to the same provider, and the attribution pass is off unless a run asks for it. |
-| `research`            | `{ enabled: false }` | Optional research mode. Needs `enabled: true` **and** the `--research` flag. |
 
 A `remote-pipeline` adapter goes in `adapters` like any other; its options are in the adapter guide.
 
@@ -179,15 +186,6 @@ that same provider, and is off unless a run asks for it.
 ### Environment variables
 
 `RPI_ATTRIBUTION_MODEL` will accept provider ids, as `attributionModel` does.
-
-Research mode has no environment variable. That is deliberate: it takes the flag and the config key
-together.
-
-### Command-line flags
-
-| Flag           | Sets                                                  |
-| -------------- | ----------------------------------------------------- |
-| `--research`   | Research mode, together with `research.enabled: true` |
 
 ### Logs
 

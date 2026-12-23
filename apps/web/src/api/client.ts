@@ -21,6 +21,8 @@ export interface ServerDefaults {
   providers?: string[];
   /** Local-only mode (§12.8.3); absent from older servers. */
   localOnly?: boolean;
+  /** Research mode (§20.1); present only when it is on. */
+  research?: boolean;
 }
 
 export interface TokenCountRequest {
