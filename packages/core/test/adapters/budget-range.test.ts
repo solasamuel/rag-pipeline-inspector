@@ -41,7 +41,7 @@ function withBudgets(pack: Partial<SeededCorpus["pipeline"]["pack"]>): SeededCor
 function serve(corpus: SeededCorpus, rewriteSearch?: (body: Record<string, unknown>) => void) {
   const remote = createFakeRemotePipeline({ token: TOKEN, corpus });
   fakes.push(remote);
-  const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+  const rewriting = (async (input: string | URL | Request, init?: RequestInit) => {
     const response = await remote.fetch(input, init);
     const url = String(input instanceof Request ? input.url : input);
     if (!rewriteSearch || !url.endsWith("/search")) return response;
@@ -52,7 +52,7 @@ function serve(corpus: SeededCorpus, rewriteSearch?: (body: Record<string, unkno
       headers: { "content-type": "application/json" },
     });
   }) as typeof fetch;
-  return new RemotePipelineAdapter({ token: TOKEN, fetch });
+  return new RemotePipelineAdapter({ token: TOKEN, fetch: rewriting });
 }
 
 const opts = { topK: 5, threshold: 0.5, includeRejected: true };
