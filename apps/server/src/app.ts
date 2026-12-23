@@ -11,6 +11,7 @@ import type {
 import { createGenerationProvider, runInspection } from "@rpi/core";
 import {
   AppError,
+  generationKindOf,
   QUERY_DEFAULTS,
   QueryRequestSchema,
   ValidationError,
@@ -299,6 +300,22 @@ export function createApp({
       });
     }
     const model = parsed.data.model ?? config.model;
+    // The configured provider's counter, so this figure and the run's headroom figure agree (§19.3).
+    const provider = providerFor(model);
+    if (generationKindOf(model) !== "claude" && provider.tokenCounter) {
+      const figure = await provider.tokenCounter.count({
+        system: parsed.data.system,
+        user: parsed.data.user,
+        model,
+        signal: c.req.raw.signal,
+      });
+      return c.json({
+        inputTokens: figure.tokens,
+        model,
+        source: figure.source,
+        exact: figure.exact,
+      });
+    }
     const inputTokens = await claude.countTokens({
       system: parsed.data.system,
       user: parsed.data.user,

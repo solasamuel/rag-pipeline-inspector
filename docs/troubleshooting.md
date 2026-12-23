@@ -199,6 +199,13 @@ or fix the port in `baseURL`.
 A slow local model needs a longer deadline: raise `generationProviders["openai-chat"].timeoutMs`
 (10 minutes by default), or lower `maxTokens`.
 
+> The prompt is ‹n› tokens (‹source›), over the ‹w›-token context window (‹source›): it was not sent
+
+The server's own tokeniser counted more tokens than the model's context window holds, so nothing was
+sent; the chunks and the prompt are still shown. Lower the threshold or Top K, or the budget for a
+remote pipeline, and re-run. A prompt that fits but leaves too little room for `maxTokens` runs with
+a warning that the answer may be cut short.
+
 > openai-chat is not configured
 
 `model` (or the run's model) names an `openai-chat:` provider but the config file has no

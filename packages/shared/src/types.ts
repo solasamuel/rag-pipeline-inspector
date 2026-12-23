@@ -171,6 +171,8 @@ export interface GenerationInfo {
   providerId: string;
   endpointClass: EndpointClass;
   contextWindow?: { tokens: number; source: "props" | "config" };
+  /** The whole prompt, counted by the provider's counter for headroom (§19.3). */
+  promptTokens?: TokenFigure;
   timings?: ProviderTimings;
 }
 

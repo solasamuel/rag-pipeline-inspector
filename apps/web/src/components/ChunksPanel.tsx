@@ -268,7 +268,8 @@ function BudgetBody({
   const approximateReason = payload.metadata.warnings
     .find((w) => w.startsWith(APPROXIMATE_PREFIX))
     ?.slice(APPROXIMATE_PREFIX.length);
-  const window = contextWindowFor(payload.request.model);
+  const window =
+    payload.metadata.generation?.contextWindow?.tokens ?? contextWindowFor(payload.request.model);
   const lists = pipeline.stages.map((stage) => `${stage.limit} ${stage.id}`).join(" + ");
   const packer: PackerDropContext = {
     stages: pipeline.stages,
