@@ -1,0 +1,3 @@
+chain event format: 1
+built from: llmtap docs/architecture.md §23.2 (version 1.3, 23 December 2026)
+status: provisional, until the capture tool publishes its schema
