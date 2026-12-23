@@ -1,0 +1,595 @@
+{
+  "schemaVersion": "2",
+  "id": "00000000-0000-4000-8000-000000000009",
+  "createdAt": "2027-01-04T09:30:09.000Z",
+  "query": "What is the dome's wind limit?",
+  "request": {
+    "adapterId": "remote-sample",
+    "topK": 5,
+    "threshold": 0.7,
+    "systemPromptTemplate": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n{{chunks}}\n</context>",
+    "model": "claude-sonnet-5-5",
+    "maxTokens": 1024,
+    "chunkOrdering": "pipeline",
+    "attribution": {
+      "enabled": true,
+      "llmPass": "auto"
+    },
+    "budgetTokens": 600
+  },
+  "retrievedChunks": [
+    {
+      "id": "c-site-wind-limit",
+      "text": "Close the dome when the sustained wind exceeds 15 m/s or gusts exceed 20 m/s.",
+      "score": 1,
+      "rawScore": 0.01639344262295082,
+      "rawMetric": "rank_fusion",
+      "rank": 1,
+      "source": "facilities/site.md",
+      "metadata": {
+        "path": "facilities/site.md",
+        "headingPath": [
+          "Site",
+          "Weather limits",
+          "Wind"
+        ],
+        "tags": [
+          "weather",
+          "dome",
+          "safety"
+        ],
+        "hash": "6094b35d69fb13ee",
+        "tokens": 60
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 1,
+            "rawScore": -9.4
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.01639344262295082,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.01639344262295082,
+          "rank": 1
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 60,
+          "order": 1,
+          "runningTotal": 60
+        }
+      }
+    },
+    {
+      "id": "c-site-dome-ops",
+      "text": "The dome is opened and closed from the control room. Never leave the dome open unattended, and check the weather display before opening it.",
+      "score": 0.8433179723502298,
+      "rawScore": 0.016129032258064516,
+      "rawMetric": "rank_fusion",
+      "rank": 2,
+      "source": "facilities/site.md",
+      "metadata": {
+        "path": "facilities/site.md",
+        "headingPath": [
+          "Dome",
+          "Operation"
+        ],
+        "tags": [
+          "dome"
+        ],
+        "hash": "b45f25c72ba86116",
+        "tokens": 120
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 2,
+            "rawScore": -6.1
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.016129032258064516,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.016129032258064516,
+          "rank": 2
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 120,
+          "order": 2,
+          "runningTotal": 180
+        }
+      }
+    },
+    {
+      "id": "c-site-dome-shutter",
+      "text": "The dome shutter takes 90 seconds to close fully. In rising wind, start closing early: the shutter motor stalls if the wind loads the leaf.",
+      "score": 0.6916099773242622,
+      "rawScore": 0.015873015873015872,
+      "rawMetric": "rank_fusion",
+      "rank": 3,
+      "source": "facilities/site.md",
+      "metadata": {
+        "path": "facilities/site.md",
+        "headingPath": [
+          "Dome",
+          "Shutter"
+        ],
+        "tags": [
+          "dome"
+        ],
+        "hash": "0bfd4eb56e818759",
+        "tokens": 110
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 3,
+            "rawScore": -5.9
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015873015873015872,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015873015873015872,
+          "rank": 3
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 110,
+          "order": 3,
+          "runningTotal": 290
+        }
+      }
+    },
+    {
+      "id": "c-site-weather-station",
+      "text": "The weather station reports wind speed and gusts, humidity, temperature, dew point and cloud cover. Readings refresh every ten seconds on the control room display.",
+      "score": 0.5446428571428569,
+      "rawScore": 0.015625,
+      "rawMetric": "rank_fusion",
+      "rank": 4,
+      "source": "facilities/site.md",
+      "metadata": {
+        "path": "facilities/site.md",
+        "headingPath": [
+          "Site",
+          "Weather station"
+        ],
+        "tags": [
+          "weather"
+        ],
+        "hash": "649fcd0a756d6296",
+        "tokens": 100
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 4,
+            "rawScore": -5.2
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015625,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015625,
+          "rank": 4
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 100,
+          "order": 4,
+          "runningTotal": 390
+        }
+      }
+    },
+    {
+      "id": "c-site-closing-procedure",
+      "text": "To close for weather: stop the exposure, park the telescope at zenith, close the mirror covers, then close the shutter and the dome slit. Log the time and the reason.",
+      "score": 0.40219780219780255,
+      "rawScore": 0.015384615384615385,
+      "rawMetric": "rank_fusion",
+      "rank": 5,
+      "source": "facilities/site.md",
+      "metadata": {
+        "path": "facilities/site.md",
+        "headingPath": [
+          "Dome",
+          "Closing procedure"
+        ],
+        "tags": [
+          "dome",
+          "safety"
+        ],
+        "hash": "412b19951d3abef3",
+        "tokens": 95
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 5,
+            "rawScore": -4.8
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015384615384615385,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015384615384615385,
+          "rank": 5
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 95,
+          "order": 5,
+          "runningTotal": 485
+        }
+      }
+    },
+    {
+      "id": "c-site-storm-safety",
+      "text": "During a thunderstorm, close the dome, disconnect the telescope from mains and stay inside the control building.",
+      "score": 0.2640692640692643,
+      "rawScore": 0.015151515151515152,
+      "rawMetric": "rank_fusion",
+      "rank": 6,
+      "source": "facilities/site.md",
+      "metadata": {
+        "path": "facilities/site.md",
+        "headingPath": [
+          "Site",
+          "Storms"
+        ],
+        "tags": [
+          "weather",
+          "safety"
+        ],
+        "hash": "f3650e20a35de9ca",
+        "tokens": 90
+      },
+      "rejected": false,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 6,
+            "rawScore": -4.1
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.015151515151515152,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.015151515151515152,
+          "rank": 6
+        },
+        "pack": {
+          "decision": "packed",
+          "tokens": 90,
+          "order": 6,
+          "runningTotal": 575
+        }
+      }
+    },
+    {
+      "id": "c-site-overview",
+      "text": "Halden Ridge Observatory stands at 2,140 m on an exposed ridge. Weather changes quickly; the weather station on the north mast is the reference for every limit.",
+      "score": 0.13006396588486127,
+      "rawScore": 0.014925373134328358,
+      "rawMetric": "rank_fusion",
+      "rank": 7,
+      "source": "facilities/site.md",
+      "metadata": {
+        "path": "facilities/site.md",
+        "headingPath": [
+          "Site",
+          "Overview"
+        ],
+        "tags": [
+          "site"
+        ],
+        "hash": "5ad063c941ce8c4c",
+        "tokens": 85
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 7,
+            "rawScore": -3.1
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014925373134328358,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014925373134328358,
+          "rank": 7
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 85,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    },
+    {
+      "id": "c-site-access-road",
+      "text": "The access road is closed to cars when the wind exceeds 25 m/s; use the lower car park.",
+      "score": 0,
+      "rawScore": 0.014705882352941176,
+      "rawMetric": "rank_fusion",
+      "rank": 8,
+      "source": "facilities/access.md",
+      "metadata": {
+        "path": "facilities/access.md",
+        "headingPath": [
+          "Access",
+          "Road"
+        ],
+        "tags": [
+          "site"
+        ],
+        "hash": "2bf5bc19b8cc591e",
+        "tokens": 70
+      },
+      "rejected": true,
+      "provenance": {
+        "hits": [
+          {
+            "stage": "keyword",
+            "rank": 8,
+            "rawScore": -2.9
+          }
+        ],
+        "fusion": {
+          "method": "rrf",
+          "base": 0.014705882352941176,
+          "boosts": [
+            {
+              "name": "link",
+              "value": 0
+            }
+          ],
+          "final": 0.014705882352941176,
+          "rank": 8
+        },
+        "pack": {
+          "decision": "dropped",
+          "tokens": 70,
+          "reason": "budget",
+          "remoteReason": "budget"
+        }
+      }
+    }
+  ],
+  "prompt": {
+    "systemPrompt": "You are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: facilities/site.md]\nClose the dome when the sustained wind exceeds 15 m/s or gusts exceed 20 m/s.\n\n[Source: facilities/site.md]\nThe dome is opened and closed from the control room. Never leave the dome open unattended, and check the weather display before opening it.\n\n[Source: facilities/site.md]\nThe dome shutter takes 90 seconds to close fully. In rising wind, start closing early: the shutter motor stalls if the wind loads the leaf.\n\n[Source: facilities/site.md]\nThe weather station reports wind speed and gusts, humidity, temperature, dew point and cloud cover. Readings refresh every ten seconds on the control room display.\n\n[Source: facilities/site.md]\nTo close for weather: stop the exposure, park the telescope at zenith, close the mirror covers, then close the shutter and the dome slit. Log the time and the reason.\n\n[Source: facilities/site.md]\nDuring a thunderstorm, close the dome, disconnect the telescope from mains and stay inside the control building.\n</context>",
+    "chunksBlock": "[Source: facilities/site.md]\nClose the dome when the sustained wind exceeds 15 m/s or gusts exceed 20 m/s.\n\n[Source: facilities/site.md]\nThe dome is opened and closed from the control room. Never leave the dome open unattended, and check the weather display before opening it.\n\n[Source: facilities/site.md]\nThe dome shutter takes 90 seconds to close fully. In rising wind, start closing early: the shutter motor stalls if the wind loads the leaf.\n\n[Source: facilities/site.md]\nThe weather station reports wind speed and gusts, humidity, temperature, dew point and cloud cover. Readings refresh every ten seconds on the control room display.\n\n[Source: facilities/site.md]\nTo close for weather: stop the exposure, park the telescope at zenith, close the mirror covers, then close the shutter and the dome slit. Log the time and the reason.\n\n[Source: facilities/site.md]\nDuring a thunderstorm, close the dome, disconnect the telescope from mains and stay inside the control building.",
+    "userQuery": "What is the dome's wind limit?",
+    "userMessage": "What is the dome's wind limit?",
+    "fullPrompt": "[SYSTEM]\nYou are a helpful assistant. Answer the user's question using only the context below.\nIf the context does not contain the answer, say so.\n\n<context>\n[Source: facilities/site.md]\nClose the dome when the sustained wind exceeds 15 m/s or gusts exceed 20 m/s.\n\n[Source: facilities/site.md]\nThe dome is opened and closed from the control room. Never leave the dome open unattended, and check the weather display before opening it.\n\n[Source: facilities/site.md]\nThe dome shutter takes 90 seconds to close fully. In rising wind, start closing early: the shutter motor stalls if the wind loads the leaf.\n\n[Source: facilities/site.md]\nThe weather station reports wind speed and gusts, humidity, temperature, dew point and cloud cover. Readings refresh every ten seconds on the control room display.\n\n[Source: facilities/site.md]\nTo close for weather: stop the exposure, park the telescope at zenith, close the mirror covers, then close the shutter and the dome slit. Log the time and the reason.\n\n[Source: facilities/site.md]\nDuring a thunderstorm, close the dome, disconnect the telescope from mains and stay inside the control building.\n</context>\n\n[USER]\nWhat is the dome's wind limit?",
+    "sections": [
+      {
+        "kind": "system",
+        "start": 9,
+        "end": 158,
+        "tokenEstimate": 38
+      },
+      {
+        "kind": "chunks",
+        "start": 158,
+        "end": 1138,
+        "tokenEstimate": 245
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-site-wind-limit",
+        "start": 158,
+        "end": 264,
+        "tokenEstimate": 27
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-site-dome-ops",
+        "start": 266,
+        "end": 434,
+        "tokenEstimate": 42
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-site-dome-shutter",
+        "start": 436,
+        "end": 604,
+        "tokenEstimate": 42
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-site-weather-station",
+        "start": 606,
+        "end": 798,
+        "tokenEstimate": 48
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-site-closing-procedure",
+        "start": 800,
+        "end": 995,
+        "tokenEstimate": 49
+      },
+      {
+        "kind": "chunk",
+        "chunkId": "c-site-storm-safety",
+        "start": 997,
+        "end": 1138,
+        "tokenEstimate": 36
+      },
+      {
+        "kind": "system",
+        "start": 1138,
+        "end": 1149,
+        "tokenEstimate": 3
+      },
+      {
+        "kind": "query",
+        "start": 1158,
+        "end": 1188,
+        "tokenEstimate": 8
+      }
+    ],
+    "tokenEstimate": 293,
+    "tokenBreakdown": {
+      "system": 40,
+      "chunks": 245,
+      "query": 8
+    },
+    "includedChunkIds": [
+      "c-site-wind-limit",
+      "c-site-dome-ops",
+      "c-site-dome-shutter",
+      "c-site-weather-station",
+      "c-site-closing-procedure",
+      "c-site-storm-safety"
+    ]
+  },
+  "response": {
+    "text": "",
+    "model": "claude-sonnet-5-5",
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "stopReason": null,
+    "skipped": {
+      "reason": "provider_not_private"
+    },
+    "attribution": [],
+    "attributionStatus": "skipped"
+  },
+  "metadata": {
+    "adapterName": "Remote pipeline (jalingo-v1)",
+    "adapterKind": "remote-pipeline",
+    "nativeMetric": "rank_fusion",
+    "searchDurationMs": 0,
+    "generationDurationMs": 0,
+    "attributionDurationMs": 0,
+    "scoreHistogram": [
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1
+    ],
+    "pipeline": {
+      "profile": "jalingo-v1",
+      "apiVersion": "1.1",
+      "indexVersion": "seeded-2027-01-04T09:12:44Z-a1",
+      "queryEmbedding": "remote",
+      "embeddingModel": "seeded-scripted-vectors",
+      "stages": [
+        {
+          "id": "keyword",
+          "kind": "keyword",
+          "label": "Keyword (FTS5 BM25)",
+          "metric": "bm25",
+          "better": "lower",
+          "limit": 20,
+          "returned": 8
+        },
+        {
+          "id": "vector",
+          "kind": "vector",
+          "label": "Vector (cosine)",
+          "metric": "cosine_similarity",
+          "better": "higher",
+          "limit": 0,
+          "returned": 0
+        }
+      ],
+      "fusion": {
+        "method": "rrf",
+        "k": 60,
+        "boosts": [
+          "link"
+        ]
+      },
+      "selection": "budget",
+      "budget": {
+        "unit": "tokens",
+        "requested": 600,
+        "used": 575,
+        "min": 100,
+        "max": 4000,
+        "tokeniser": "seeded-fixed-counts"
+      },
+      "pack": {
+        "strategy": "greedy_skip",
+        "overheadTokens": 0
+      },
+      "repack": "exact",
+      "score": {
+        "kind": "rank_fusion",
+        "normalisation": "min_max",
+        "min": 0.014705882352941176,
+        "max": 0.01639344262295082
+      }
+    },
+    "warnings": []
+  }
+}

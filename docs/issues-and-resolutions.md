@@ -159,6 +159,29 @@ documents of release 0.1.0.
   characters; the provider field spans its side; the panels keep at least 28rem and the page
   scrolls to the report. TC-HYB-031, TC-LGN-032 and TC-ATK-027 check each at 1440 × 900.
 
+### A keyword-only pipeline connected, then every run failed validation
+
+- **Cause:** the jalingo-v1 profile accepted a stage limit of 0 from the health document, as a
+  keyword-only build reports its vector stage, but the shared `StageDescriptorSchema` required a
+  limit of at least 1. Connect succeeded and every run's payload then failed the client's schema
+  check. The views would also have called the pipeline hybrid retrieval with a vector list of 0.
+- **Resolution:** one rule in both places: a limit is a whole number from 0, and 0 means declared
+  but not in use. The views leave such a stage out of the stage lists, badges, provenance and stage
+  table, and a pipeline with one list in use is described as, for example, keyword-only
+  retrieval. The fake remote pipeline serves a keyword-only build (`keywordOnlyRemoteCorpus()`)
+  and `fixtures/payloads/remote-keyword-only-600.json` records one of its runs. TC-RMT-062,
+  TC-RMT-063, TC-RMT-064 and TC-HYB-032.
+
+### An invalid streamed payload was reported as an interrupted stream
+
+- **Cause:** in `queryStream`, an error thrown while handling a stream event, such as
+  `INVALID_RESPONSE` from validating the `done` payload, escaped the parser into the catch around
+  the read loop, which discarded it. With no payload, the client then reported
+  `STREAM_INTERRUPTED`, hiding the schema issue.
+- **Resolution:** errors from handling an event are kept and rethrown with their own code and
+  message. A complete event whose data is not JSON is `INVALID_RESPONSE`. Only a body that stops
+  early, before `done` or in the middle of an event, is `STREAM_INTERRUPTED`. TC-API-017.
+
 ## Documentation corrections
 
 The first drafts had errors, now fixed:

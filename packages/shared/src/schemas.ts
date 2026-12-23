@@ -46,8 +46,13 @@ export const StageDescriptorSchema = z.object({
   label: z.string(),
   metric: z.enum(["bm25", "cosine_similarity"]),
   better: z.enum(["higher", "lower"]),
-  limit: z.number().int().min(1),
+  /** How many candidates the stage returns at most; 0 means declared but not in use. */
+  limit: nonNegativeInt,
 });
+
+/** The stages that return candidates: a stage with limit 0 is declared but not in use. */
+export const stagesInUse = <T extends { limit: number }>(stages: readonly T[]): T[] =>
+  stages.filter((stage) => stage.limit > 0);
 
 export const BudgetRangeSchema = z
   .object({

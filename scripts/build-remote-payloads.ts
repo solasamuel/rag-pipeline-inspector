@@ -11,6 +11,7 @@ import { resolveQueryRequest } from "../packages/shared/src";
 import type { InspectionPayload } from "../packages/shared/src";
 import {
   createFakeRemotePipeline,
+  keywordOnlyRemoteCorpus,
   maliciousRemoteCorpus,
   SYNTHETIC_QUERY,
   syntheticRemoteCorpus,
@@ -47,6 +48,11 @@ export const REMOTE_PAYLOADS: Record<
     query: SYNTHETIC_QUERY,
     budgetTokens: 1500,
     corpus: () => syntheticRemoteCorpus(40),
+  },
+  // A keyword-only build: the vector stage is declared with limit 0 (TC-RMT-064, TC-HYB-032).
+  "remote-keyword-only-600": {
+    query: "What is the dome's wind limit?",
+    corpus: keywordOnlyRemoteCorpus,
   },
 };
 

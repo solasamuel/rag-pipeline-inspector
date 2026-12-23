@@ -1223,7 +1223,7 @@ interface StageDescriptor {
   label: string;                               // "Keyword (FTS5 BM25)"
   metric: "bm25" | "cosine_similarity";
   better: "higher" | "lower";                  // SQLite bm25(): lower (more negative) is better
-  limit: number;                               // 20
+  limit: number;                               // 20; 0: declared but not in use
 }
 
 interface StageHit { stage: string; rank: number; rawScore: number }

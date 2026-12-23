@@ -1,13 +1,18 @@
 {
   "meta": {
     "product": "RAG Pipeline Inspector",
-    "documentVersion": "1.3",
+    "documentVersion": "1.4",
     "date": "2026-12-23",
     "owner": "Sola Samuel",
     "architecture": "docs/ARCHITECTURE.md",
     "backlog": "docs/product-backlog.json",
     "linking": "Every test case links to exactly one epic and feature from the backlog and to the task(s) that implement or verify it. The traceability section is generated from testCases and must not be edited by hand.",
     "changelog": [
+      {
+        "version": "1.4",
+        "date": "2026-12-23",
+        "changes": "Added TC-RMT-062, TC-RMT-063, TC-RMT-064, TC-HYB-032 and TC-API-017: a pipeline stage with limit 0 is declared but not in use, from the schemas through the profile, the fake and the views; an error while handling a stream event reaches the user instead of STREAM_INTERRUPTED."
+      },
       {
         "version": "1.3",
         "date": "2026-12-23",
@@ -298,16 +303,16 @@
     ]
   },
   "summary": {
-    "totalTestCases": 339,
+    "totalTestCases": 344,
     "byPriority": {
       "P0": 155,
-      "P1": 141,
+      "P1": 146,
       "P2": 43
     },
     "byLevel": {
-      "integration": 94,
-      "unit": 123,
-      "component": 55,
+      "integration": 95,
+      "unit": 125,
+      "component": 57,
       "contract": 11,
       "e2e": 38,
       "performance": 8,
@@ -315,9 +320,9 @@
       "manual": 9
     },
     "byType": {
-      "functional": 211,
+      "functional": 215,
       "security": 53,
-      "negative": 44,
+      "negative": 45,
       "accessibility": 23,
       "performance": 8
     },
@@ -1258,6 +1263,32 @@
       "expected": [
         "Panels 1 and 2 render before Panel 3 completes",
         "Panel 3 text grows with deltas"
+      ]
+    },
+    {
+      "id": "TC-API-017",
+      "title": "An error while handling a stream event reaches the user with its own code",
+      "suiteId": "TS-API",
+      "level": "component",
+      "type": "negative",
+      "priority": "P1",
+      "automation": "vitest-rtl",
+      "links": {
+        "epicId": "EP-02",
+        "featureId": "FT-02.05",
+        "taskIds": [
+          "TK-02.05.03"
+        ]
+      },
+      "steps": [
+        "With validation on, stream events whose done payload breaks the inspection schema",
+        "Stream a complete event whose data is not JSON",
+        "End a stream in the middle of an event, and end one after a complete event but before done"
+      ],
+      "expected": [
+        "The client rejects with INVALID_RESPONSE naming the schema issue, and the app shows that code and message",
+        "The event that is not JSON rejects with INVALID_RESPONSE naming the event",
+        "Only the two truncated streams reject with STREAM_INTERRUPTED"
       ]
     },
     {
@@ -6867,6 +6898,89 @@
       ]
     },
     {
+      "id": "TC-RMT-062",
+      "title": "A stage with limit 0 is valid in the capability and payload schemas",
+      "suiteId": "TS-REMOTE",
+      "level": "unit",
+      "type": "functional",
+      "priority": "P1",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-13",
+        "featureId": "FT-13.02",
+        "taskIds": [
+          "TK-13.02.01",
+          "TK-13.02.06"
+        ]
+      },
+      "steps": [
+        "Parse capabilities and pipeline info whose vector stage has limit 0",
+        "Parse the same with limit -1 and 1.5"
+      ],
+      "expected": [
+        "Limit 0 parses in StageDescriptorSchema, AdapterCapabilitiesSchema and RetrievalPipelineInfoSchema: declared but not in use",
+        "A negative or fractional limit is rejected"
+      ]
+    },
+    {
+      "id": "TC-RMT-063",
+      "title": "The jalingo-v1 profile and the shared schemas apply the same stage limit rule",
+      "suiteId": "TS-REMOTE",
+      "level": "unit",
+      "type": "functional",
+      "priority": "P1",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-13",
+        "featureId": "FT-13.06",
+        "taskIds": [
+          "TK-13.06.02",
+          "TK-13.06.06"
+        ]
+      },
+      "testData": [
+        "TD-REMOTE-CORPUS"
+      ],
+      "steps": [
+        "Connect to a health document whose vector stage has limit 0, then search",
+        "Connect to one whose keyword stage has limit -1"
+      ],
+      "expected": [
+        "Connect succeeds; the capabilities validate against AdapterCapabilitiesSchema with the vector stage at limit 0",
+        "The reported pipeline info validates against RetrievalPipelineInfoSchema, with 0 vector results",
+        "A negative limit fails at connect, not at the first run"
+      ]
+    },
+    {
+      "id": "TC-RMT-064",
+      "title": "The fake remote pipeline serves a keyword-only build whose runs validate",
+      "suiteId": "TS-REMOTE",
+      "level": "integration",
+      "type": "functional",
+      "priority": "P1",
+      "automation": "vitest",
+      "links": {
+        "epicId": "EP-13",
+        "featureId": "FT-13.08",
+        "taskIds": [
+          "TK-13.08.02",
+          "TK-13.08.04"
+        ]
+      },
+      "testData": [
+        "TD-REMOTE-CORPUS"
+      ],
+      "steps": [
+        "Serve keywordOnlyRemoteCorpus() from the fake and run the wind-limit query through the real adapter and pipeline",
+        "Run the adapter contract suite against the keyword-only build"
+      ],
+      "expected": [
+        "Health declares vector limit 0 and every search returns an empty vector list",
+        "The payload validates against InspectionPayloadSchema and equals fixtures/payloads/remote-keyword-only-600.json",
+        "The contract suite passes"
+      ]
+    },
+    {
       "id": "TC-HYB-001",
       "title": "Budget preview: executed prompt at the executed budget, rebuilt prompt otherwise",
       "suiteId": "TS-HYBRID",
@@ -7718,6 +7832,36 @@
       "expected": [
         "Each dropped chunk's path is at least 10 characters wide, and a path that fits the panel takes one line",
         "The header wraps its badges and token count to a new line rather than squeezing the path"
+      ]
+    },
+    {
+      "id": "TC-HYB-032",
+      "title": "A keyword-only pipeline is described as keyword only, with no vector list",
+      "suiteId": "TS-HYBRID",
+      "level": "component",
+      "type": "functional",
+      "priority": "P1",
+      "automation": "vitest-rtl",
+      "links": {
+        "epicId": "EP-14",
+        "featureId": "FT-14.02",
+        "taskIds": [
+          "TK-14.02.01",
+          "TK-14.02.03",
+          "TK-14.02.05"
+        ]
+      },
+      "testData": [
+        "TD-REMOTE-CORPUS"
+      ],
+      "steps": [
+        "Render the remote-keyword-only-600 payload",
+        "Open a chunk's provenance and the stage table"
+      ],
+      "expected": [
+        "The pipeline line reads keyword-only retrieval and says the vector stage is declared but not in use; it does not say hybrid, a vector list or top 0",
+        "Provenance and the stage table have no vector row or column, and the summary does not count a vector list",
+        "Stage badges do not say Keyword only, since no other list is in use"
       ]
     },
     {
@@ -9603,7 +9747,7 @@
     },
     "EP-02": {
       "title": "API Server & Query Orchestration",
-      "testCaseCount": 19,
+      "testCaseCount": 20,
       "features": {
         "FT-02.01": {
           "title": "Hono server bootstrap and middleware",
@@ -9704,7 +9848,8 @@
           "testCases": [
             "TC-API-014",
             "TC-API-015",
-            "TC-API-016"
+            "TC-API-016",
+            "TC-API-017"
           ],
           "tasks": {
             "TK-02.05.01": [
@@ -9715,7 +9860,8 @@
               "TC-API-015"
             ],
             "TK-02.05.03": [
-              "TC-API-016"
+              "TC-API-016",
+              "TC-API-017"
             ]
           }
         }
@@ -10712,7 +10858,7 @@
     },
     "EP-13": {
       "title": "Remote Retrieval Pipeline Adapter",
-      "testCaseCount": 61,
+      "testCaseCount": 64,
       "features": {
         "FT-13.01": {
           "title": "Adapter contract extensions for remote pipelines",
@@ -10747,11 +10893,13 @@
             "TC-RMT-006",
             "TC-RMT-007",
             "TC-RMT-008",
-            "TC-RMT-009"
+            "TC-RMT-009",
+            "TC-RMT-062"
           ],
           "tasks": {
             "TK-13.02.01": [
-              "TC-RMT-004"
+              "TC-RMT-004",
+              "TC-RMT-062"
             ],
             "TK-13.02.02": [
               "TC-RMT-004",
@@ -10773,7 +10921,8 @@
               "TC-RMT-005",
               "TC-RMT-007",
               "TC-RMT-008",
-              "TC-RMT-009"
+              "TC-RMT-009",
+              "TC-RMT-062"
             ]
           }
         },
@@ -10892,7 +11041,8 @@
             "TC-RMT-036",
             "TC-RMT-037",
             "TC-RMT-038",
-            "TC-RMT-039"
+            "TC-RMT-039",
+            "TC-RMT-063"
           ],
           "tasks": {
             "TK-13.06.01": [
@@ -10901,7 +11051,8 @@
             "TK-13.06.02": [
               "TC-RMT-032",
               "TC-RMT-033",
-              "TC-RMT-036"
+              "TC-RMT-036",
+              "TC-RMT-063"
             ],
             "TK-13.06.03": [
               "TC-RMT-031",
@@ -10925,7 +11076,8 @@
               "TC-RMT-034",
               "TC-RMT-035",
               "TC-RMT-037",
-              "TC-RMT-039"
+              "TC-RMT-039",
+              "TC-RMT-063"
             ]
           }
         },
@@ -10975,7 +11127,8 @@
             "TC-RMT-049",
             "TC-RMT-050",
             "TC-RMT-051",
-            "TC-RMT-052"
+            "TC-RMT-052",
+            "TC-RMT-064"
           ],
           "tasks": {
             "TK-13.08.01": [
@@ -10985,7 +11138,8 @@
             "TK-13.08.02": [
               "TC-RMT-047",
               "TC-RMT-050",
-              "TC-RMT-052"
+              "TC-RMT-052",
+              "TC-RMT-064"
             ],
             "TK-13.08.03": [
               "TC-RMT-049",
@@ -10994,7 +11148,8 @@
             "TK-13.08.04": [
               "TC-RMT-047",
               "TC-RMT-048",
-              "TC-RMT-049"
+              "TC-RMT-049",
+              "TC-RMT-064"
             ],
             "TK-13.08.05": [
               "TC-RMT-051",
@@ -11067,7 +11222,7 @@
     },
     "EP-14": {
       "title": "Hybrid and Multi-Stage Retrieval Views",
-      "testCaseCount": 31,
+      "testCaseCount": 32,
       "features": {
         "FT-14.01": {
           "title": "Budget slider, re-pack preview and packing meter",
@@ -11117,13 +11272,15 @@
             "TC-HYB-011",
             "TC-HYB-012",
             "TC-HYB-013",
-            "TC-HYB-031"
+            "TC-HYB-031",
+            "TC-HYB-032"
           ],
           "tasks": {
             "TK-14.02.01": [
               "TC-HYB-009",
               "TC-HYB-010",
-              "TC-HYB-013"
+              "TC-HYB-013",
+              "TC-HYB-032"
             ],
             "TK-14.02.02": [
               "TC-HYB-008"
@@ -11131,7 +11288,8 @@
             "TK-14.02.03": [
               "TC-HYB-011",
               "TC-HYB-013",
-              "TC-HYB-028"
+              "TC-HYB-028",
+              "TC-HYB-032"
             ],
             "TK-14.02.04": [
               "TC-HYB-012",
@@ -11142,7 +11300,8 @@
               "TC-HYB-009",
               "TC-HYB-011",
               "TC-HYB-012",
-              "TC-HYB-013"
+              "TC-HYB-013",
+              "TC-HYB-032"
             ]
           }
         },

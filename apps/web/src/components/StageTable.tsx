@@ -154,7 +154,9 @@ export function stageSummary(
   const packed = candidates.filter((chunk) => prov(chunk).pack.decision === "packed").length;
   const lists = stages.map((stage) => `${stage.returned} ${stage.kind}`).join(" · ");
   const both = stages.length === 2 ? "in both" : "in every list";
-  return `${lists} · ${candidates.length} fused (${inEvery} ${both}) · ${packed} packed · ${tokensUsed} / ${budgetTokens} tokens`;
+  // With one list in use, every candidate is in it: no overlap to count.
+  const overlap = stages.length > 1 ? ` (${inEvery} ${both})` : "";
+  return `${lists} · ${candidates.length} fused${overlap} · ${packed} packed · ${tokensUsed} / ${budgetTokens} tokens`;
 }
 
 /** Every fused candidate against every stage (ARCHITECTURE §18.9). Collapsed by default. */

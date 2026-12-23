@@ -14,6 +14,8 @@ const finite = z.number().refine(Number.isFinite, "must be a finite number");
 const count = z.number().int().nonnegative();
 const id = z.string().min(1).max(512);
 
+// A stage limit of 0 is accepted, as in StageDescriptorSchema: declared but not in use, as a
+// keyword-only build reports its vector stage.
 const HealthSchema = z.object({
   api_version: z.string(),
   index_version: z.string().min(1),

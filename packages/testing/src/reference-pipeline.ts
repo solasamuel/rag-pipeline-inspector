@@ -46,6 +46,16 @@ export interface SeededCorpus {
 export const SEEDED_CORPUS = corpusJson as unknown as SeededCorpus;
 export const SEEDED_QUERIES: readonly SeededQuery[] = SEEDED_CORPUS.queries;
 
+/**
+ * A keyword-only build of the seeded pipeline: the vector stage is declared with limit 0, so
+ * health reports it and every search returns an empty vector list.
+ */
+export function keywordOnlyRemoteCorpus(): SeededCorpus {
+  const corpus = structuredClone(SEEDED_CORPUS);
+  corpus.pipeline.vectorLimit = 0;
+  return corpus;
+}
+
 export const JALINGO_API_VERSION = "1.1";
 const RRF_K = 60;
 

@@ -201,6 +201,12 @@ All notable changes to this project are documented here. The format follows
   characters.
 - In research mode the three panels keep their height above the research report, and the page
   scrolls to the report, instead of shrinking to a sliver.
+- A remote pipeline that declares a stage with limit 0, such as a keyword-only build, no longer
+  fails every run's validation after connecting. A stage with limit 0 is declared but not in use,
+  and the views describe the pipeline by the stages in use: keyword-only retrieval, with no vector
+  list.
+- An invalid streamed payload is reported as `INVALID_RESPONSE` with the schema issue, not as
+  `STREAM_INTERRUPTED`; only a stream that stops early is reported as interrupted.
 
 ## [0.1.0]
 
