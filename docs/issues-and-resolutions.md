@@ -194,6 +194,19 @@ documents of release 0.1.0.
   field; a `budget_tokens` outside 1 to 32 000 fails the run at the profile, naming the range.
   TC-RMT-065 and TC-RMT-066.
 
+### Release 1.0.0 stopped at the dependency audit
+
+- **Cause:** the release workflow runs `pnpm audit --audit-level high`, which found two critical
+  and three high advisories, all in development tooling: the vite dev server, eslint's
+  `cross-spawn` and jsdom's `parse5`. None reached the published package, whose dependencies
+  stay external and install at their latest patched versions. The tag `v1.0.0` was pushed, but no
+  release was made.
+- **Resolution:** release 1.0.1 updates them. Two easier routes failed. Vite 8.4 allows one dev
+  server per project, and the e2e suite starts three, so vite stays on 8.3.8, which has the fix,
+  with one version across the workspace: a second vite gave vitest two copies, and jsdom's
+  matchers lost their types in one. jsdom 31 needs Node 22.22 or later and failed to start on
+  Node 23, so jsdom stays on 29 with `parse5` overridden to 8.1.1, inside its declared range.
+
 ## Documentation corrections
 
 The first drafts had errors, now fixed:
