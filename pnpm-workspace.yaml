@@ -3,3 +3,11 @@ packages:
   - packages/*
 onlyBuiltDependencies:
   - esbuild
+overrides:
+  # eslint asks for ^7.0.6; 7.1.1 and later fix GHSA-w3gc-668g-rf8f and related advisories.
+  cross-spawn@<7.1.1: ^7.1.2
+  # jsdom 29 asks for ^8.0.1; 8.1.1 fixes GHSA-wp8c-jm64-5g84. jsdom 31 needs Node 22.22 or later.
+  parse5@<8.1.1: ^8.1.1
+  # One vite for the dev servers, vitest and msw: 8.3.8 fixes the dev server advisory, and 8.4
+  # allows one dev server per project, where the e2e suite starts three.
+  vite: ~8.3.8
