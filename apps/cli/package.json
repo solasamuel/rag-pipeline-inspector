@@ -1,6 +1,6 @@
 {
   "name": "rag-pipeline-inspector",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "See what your RAG pipeline retrieved, what prompt it built and what Claude answered \u2014 and why.",
   "type": "module",
   "license": "MIT",

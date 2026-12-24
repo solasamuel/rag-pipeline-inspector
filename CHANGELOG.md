@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-24
+
+Release 1.0.0 was tagged but not published: its release check stopped at advisories in
+development dependencies. This release has the same features.
+
+### Security
+
+- `hono` 4.13.28 and `@hono/node-server` 2.2.0 are the lowest versions the CLI installs, with
+  their fixes for path handling, `mount()`, `csrf()` and form validation.
+- Development tooling updated to clear high and critical advisories: eslint 10.17 with
+  `cross-spawn` 7.1.2, `parse5` 8.1.1 under jsdom 29, and vite 8.3.8.
+
+### Changed
+
+- `rag-inspector.config.json`, the local configuration, is ignored by git in every clone;
+  `rag-inspector.config.example.json` stays tracked.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added
