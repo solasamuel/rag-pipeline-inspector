@@ -42,7 +42,8 @@ jobs:
       - run: pnpm smoke:pack
       - name: Pack
         working-directory: apps/cli
-        run: npm pack --pack-destination ../../release
+        # npm pack does not create its destination.
+        run: mkdir -p ../../release && npm pack --pack-destination ../../release
 
       - name: Release notes from CHANGELOG.md
         run: node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > release/NOTES.md
